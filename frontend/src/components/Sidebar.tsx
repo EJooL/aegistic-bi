@@ -91,7 +91,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <>
       <div>
         {/* Clickable Brand Header -> Returns to / */}
-        <div className="px-5 h-[68px] border-b border-[#27272A] flex items-center justify-between gap-2">
+        <div className="px-5 h-[70px] border-b-2 border-[#27272A] flex items-center justify-between gap-2">
           <AegisticLogo
             onClick={onNavigateHome}
             showSubtitle
@@ -103,16 +103,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
               type="button"
               onClick={onCloseMobile}
               aria-label="Close navigation menu"
-              className="lg:hidden p-1.5 rounded text-[#9CA3AF] hover:text-[#FFFFFF] hover:bg-[#141417] transition-colors duration-150"
+              className="lg:hidden p-1.5 border-2 border-[#27272A] text-[#FFFFFF] hover:border-[#FF0F5B] transition-colors duration-150"
             >
               <X className="w-4 h-4" />
             </button>
           )}
         </div>
 
-        {/* Workspace Navigation */}
-        <nav className="py-4" aria-label="Workspace Modules">
-          <div className="space-y-0.5">
+        {/* Neo-Brutalist Workspace Navigation */}
+        <nav className="py-4 px-3" aria-label="Workspace Modules">
+          <div className="space-y-2">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
@@ -129,27 +129,27 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   type="button"
                   onClick={() => handleNavClick(item.id)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`relative w-full flex items-center justify-between pl-5 pr-4 py-2.5 text-left transition-colors duration-150 focus:outline-none focus-visible:bg-[#141417] ${
+                  className={`relative w-full flex items-center justify-between px-3.5 py-2.5 text-left border-2 transition-[background-color,border-color,box-shadow,transform] duration-150 focus:outline-none ${
                     isActive
-                      ? 'bg-[#141417] text-[#FFFFFF]'
-                      : 'text-[#9CA3AF] hover:bg-[#141417] hover:text-[#FFFFFF]'
+                      ? 'bg-[#141417] text-[#FFFFFF] border-[#FFFFFF] shadow-[3px_3px_0px_#FF0F5B]'
+                      : 'bg-transparent border-transparent text-[#9CA3AF] hover:bg-[#141417] hover:border-[#27272A] hover:text-[#FFFFFF]'
                   }`}
                 >
                   {isActive && (
                     <span
-                      className="absolute left-0 top-0 bottom-0 w-[3px] bg-[#FF0F5B]"
+                      className="absolute left-0 top-0 bottom-0 w-[4px] bg-[#FF0F5B]"
                       aria-hidden="true"
                     />
                   )}
                   <span className="flex items-center gap-2.5 min-w-0">
                     <Icon
                       className={`w-[16px] h-[16px] shrink-0 ${
-                        isActive ? 'text-[#FFFFFF]' : 'text-[#9CA3AF]'
+                        isActive ? 'text-[#5BC2F4]' : 'text-[#9CA3AF]'
                       }`}
                     />
                     <span
-                      className={`text-[14px] truncate ${
-                        isActive ? 'font-bold text-[#FFFFFF]' : 'font-medium'
+                      className={`text-[13.5px] truncate ${
+                        isActive ? 'font-bold text-[#FFFFFF]' : 'font-semibold'
                       }`}
                     >
                       {item.label}
@@ -157,8 +157,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   </span>
                   {count && (
                     <span
-                      className={`ml-2 text-[12px] font-semibold tabular-nums ${
-                        isActive ? 'text-[#FFFFFF]' : 'text-[#9CA3AF]'
+                      className={`ml-2 px-1.5 py-0.5 text-[11.5px] font-bold tabular-nums border ${
+                        isActive
+                          ? 'bg-[#5BC2F4] text-[#09090B] border-[#09090B]'
+                          : 'bg-[#141417] text-[#D1D5DB] border-[#27272A]'
                       }`}
                     >
                       {count}
@@ -171,11 +173,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </nav>
       </div>
 
-      {/* Compact Collapsible Engine Info Popover (Obsidian Dark Surface) */}
-      <div className="relative p-3.5 border-t border-[#27272A]" ref={popoverRef}>
+      {/* Neo-Brutalist Collapsible Engine Info Popover */}
+      <div className="relative p-3.5 border-t-2 border-[#27272A]" ref={popoverRef}>
         {infoOpen && (
-          <div className="absolute left-3.5 right-3.5 bottom-[62px] z-30 bg-[#141417] border border-[#27272A] rounded-md p-3.5 space-y-3 text-[#FFFFFF] animate-stage-fade">
-            <div className="flex items-center justify-between border-b border-[#27272A] pb-2">
+          <div className="absolute left-3.5 right-3.5 bottom-[64px] z-30 bg-[#141417] border-2 border-[#5BC2F4] shadow-[4px_4px_0px_#5BC2F4] p-3.5 space-y-3 text-[#FFFFFF] animate-stage-fade">
+            <div className="flex items-center justify-between border-b-2 border-[#27272A] pb-2">
               <span className="text-[12.5px] font-bold text-[#FFFFFF]">
                 Engine status
               </span>
@@ -184,7 +186,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={onRefreshHealth}
                 title="Refresh backend health"
                 aria-label="Refresh backend health"
-                className="p-1 rounded text-[#9CA3AF] hover:text-[#FFFFFF] hover:bg-[#27272A] transition-colors duration-150"
+                className="p-1 border border-[#27272A] text-[#9CA3AF] hover:text-[#FFFFFF] hover:border-[#5BC2F4] transition-colors duration-150"
               >
                 <RefreshCw
                   className={`w-3.5 h-3.5 ${healthLoading ? 'animate-spin' : ''}`}
@@ -195,39 +197,39 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {isOnline && health ? (
               <div className="space-y-2 text-[12.5px]">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-1.5 text-[#9CA3AF]">
+                  <span className="flex items-center gap-1.5 text-[#9CA3AF] font-semibold">
                     <Database className="w-3.5 h-3.5 text-[#5BC2F4] shrink-0" />
                     DuckDB Gold
                   </span>
-                  <span className="font-semibold text-[#FFFFFF] tabular-nums">
+                  <span className="font-bold text-[#FFFFFF] tabular-nums">
                     {health.gold_tables?.length ?? 0} tables
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[#9CA3AF]">Semantic model</span>
-                  <span className="font-semibold text-[#FFFFFF] tabular-nums">
-                    {health.metrics_loaded} metrics · {health.dimensions_loaded} dims
+                  <span className="text-[#9CA3AF] font-semibold">Semantic model</span>
+                  <span className="font-bold text-[#FFFFFF] tabular-nums">
+                    {health.metrics_loaded}M · {health.dimensions_loaded}D
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[#9CA3AF]">Server parser</span>
-                  <span className="font-semibold text-[#FFFFFF] capitalize">
+                  <span className="text-[#9CA3AF] font-semibold">Server parser</span>
+                  <span className="font-bold text-[#FFFFFF] capitalize">
                     {health.parser_mode}
                   </span>
                 </div>
               </div>
             ) : (
-              <p className="text-[12.5px] text-[#FF0F5B] leading-snug">
+              <p className="text-[12.5px] font-semibold text-[#FF0F5B] leading-snug">
                 {healthError
                   ? `API unreachable: ${healthError}`
                   : 'FastAPI offline on localhost:8000.'}
               </p>
             )}
 
-            <div className="pt-2.5 border-t border-[#27272A] space-y-1.5">
+            <div className="pt-2.5 border-t-2 border-[#27272A] space-y-1.5">
               <label
                 htmlFor="sidebar-parser-mode"
-                className="block text-[12px] font-semibold text-[#9CA3AF]"
+                className="block text-[12px] font-bold text-[#9CA3AF]"
               >
                 Parser override
               </label>
@@ -235,7 +237,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 id="sidebar-parser-mode"
                 value={parserMode}
                 onChange={(e) => onParserModeChange(e.target.value as ParserMode | '')}
-                className="w-full text-[12.5px] font-medium text-[#FFFFFF] bg-[#09090B] border border-[#27272A] rounded px-2.5 py-1.5 focus:outline-none focus:border-[#5BC2F4]"
+                className="w-full text-[12.5px] font-bold text-[#FFFFFF] bg-[#09090B] border-2 border-[#FFFFFF] px-2.5 py-1.5 focus:outline-none focus:border-[#5BC2F4]"
               >
                 <option value="">Server default</option>
                 <option value="deterministic">Deterministic</option>
@@ -250,11 +252,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
           type="button"
           onClick={() => setInfoOpen((prev) => !prev)}
           aria-expanded={infoOpen}
-          className="w-full flex items-center justify-between px-3 py-2 rounded border border-[#27272A] bg-[#141417] hover:border-[#4B5563] transition-colors duration-150 text-left focus:outline-none focus-visible:border-[#5BC2F4]"
+          className="brutal-btn-on-dark w-full flex items-center justify-between px-3 py-2 bg-[#141417] text-left"
         >
           <span className="flex items-center gap-2 min-w-0">
             <span
-              className={`w-2 h-2 rounded-full shrink-0 ${
+              className={`w-2.5 h-2.5 shrink-0 ${
                 healthLoading
                   ? 'bg-[#5BC2F4]'
                   : isOnline
@@ -263,14 +265,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }`}
               aria-hidden="true"
             />
-            <span className="text-[13px] font-semibold text-[#FFFFFF] truncate">
+            <span className="text-[13px] font-bold text-[#FFFFFF] truncate">
               {healthLoading ? 'Checking...' : isOnline ? 'Engine Info' : 'Engine Offline'}
             </span>
           </span>
           {infoOpen ? (
-            <ChevronDown className="w-3.5 h-3.5 text-[#9CA3AF] shrink-0" />
+            <ChevronDown className="w-3.5 h-3.5 text-[#FFFFFF] shrink-0" />
           ) : (
-            <ChevronUp className="w-3.5 h-3.5 text-[#9CA3AF] shrink-0" />
+            <ChevronUp className="w-3.5 h-3.5 text-[#FFFFFF] shrink-0" />
           )}
         </button>
       </div>
@@ -281,7 +283,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <>
       {/* Desktop Sticky Deep Obsidian Sidebar */}
       <aside
-        className="hidden lg:flex w-[244px] shrink-0 h-screen sticky top-0 bg-[#09090B] text-[#FFFFFF] border-r border-[#27272A] flex-col justify-between select-none"
+        className="hidden lg:flex w-[248px] shrink-0 h-screen sticky top-0 bg-[#09090B] text-[#FFFFFF] border-r-[3px] border-[#09090B] flex-col justify-between select-none"
         aria-label="Workspace Navigation"
       >
         {sidebarContent}
@@ -297,11 +299,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
         aria-hidden={!mobileOpen}
       >
         <div
-          className="absolute inset-0 bg-[#09090B]/50"
+          className="absolute inset-0 bg-[#09090B]/60"
           onClick={onCloseMobile}
         />
         <aside
-          className={`relative w-[264px] max-w-[82vw] h-full bg-[#09090B] text-[#FFFFFF] border-r border-[#27272A] flex flex-col justify-between select-none transition-transform duration-200 ease-swiss ${
+          className={`relative w-[268px] max-w-[84vw] h-full bg-[#09090B] text-[#FFFFFF] border-r-[3px] border-[#FFFFFF] flex flex-col justify-between select-none transition-transform duration-200 ease-swiss ${
             mobileOpen ? 'translate-x-0' : '-translate-x-full'
           }`}
           aria-label="Mobile Workspace Navigation"

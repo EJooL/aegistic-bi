@@ -111,14 +111,14 @@ export const PinnedDashboardView: React.FC<PinnedDashboardViewProps> = ({
 
   return (
     <div className="flex-1 min-w-0 min-h-screen bg-[#FFFFFF] flex flex-col">
-      {/* Header */}
-      <header className="sticky top-[60px] lg:top-0 z-10 bg-[#FFFFFF]/95 backdrop-blur-sm border-b border-[#E5E7EB] px-5 sm:px-8 h-[68px] flex items-center justify-between gap-4">
-        <div className="flex items-baseline gap-3 min-w-0">
-          <h1 className="font-display text-[20px] font-bold text-[#09090B] leading-tight">
+      {/* Tamed Neo-Brutalist Header */}
+      <header className="sticky top-[62px] lg:top-0 z-10 bg-[#FFFFFF] border-b-[1.5px] border-[#09090B] px-5 sm:px-8 h-[70px] flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3 min-w-0">
+          <h1 className="font-display text-[21px] font-bold text-[#09090B] leading-tight">
             Live Dashboard
           </h1>
           {!loading && cards.length > 0 && (
-            <span className="text-[13px] font-medium text-[#4B5563] tabular-nums">
+            <span className="px-2.5 py-0.5 bg-[#5BC2F4] border border-[#09090B] text-[12px] font-bold text-[#09090B] tabular-nums">
               {cards.length} pinned {cards.length === 1 ? 'view' : 'views'}
             </span>
           )}
@@ -130,7 +130,7 @@ export const PinnedDashboardView: React.FC<PinnedDashboardViewProps> = ({
               type="button"
               onClick={handleRefreshAll}
               disabled={refreshingAll || loading}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded border border-[#BDC4D0] bg-[#FFFFFF] hover:border-[#09090B] text-[13px] font-semibold text-[#09090B] transition-colors duration-150 disabled:opacity-50"
+              className="brutal-btn inline-flex items-center gap-2 px-3.5 py-2 bg-[#FFFFFF] hover:bg-[#F7F8FA] text-[13px] font-bold text-[#09090B] disabled:opacity-50"
             >
               <RefreshCw
                 className={`w-3.5 h-3.5 text-[#09090B] ${
@@ -143,7 +143,7 @@ export const PinnedDashboardView: React.FC<PinnedDashboardViewProps> = ({
           <button
             type="button"
             onClick={() => onAskQuestion('')}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded bg-[#FF0F5B] hover:bg-[#DC0A4D] active:bg-[#BE0842] text-[#FFFFFF] text-[13px] font-semibold transition-colors duration-150"
+            className="brutal-btn-primary inline-flex items-center gap-2 px-4 py-2 text-[13px] font-bold"
           >
             <span>New Query</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -153,15 +153,15 @@ export const PinnedDashboardView: React.FC<PinnedDashboardViewProps> = ({
 
       <div className="flex-1 px-5 sm:px-8 py-6 max-w-[1400px] w-full mx-auto space-y-6">
         {error && (
-          <div className="rounded-md bg-[#09090B] text-[#FFFFFF] px-4 py-3.5 flex items-center justify-between gap-3 text-[13.5px]">
+          <div className="bg-[#09090B] border-2 border-[#09090B] shadow-[5px_5px_0px_#FF0F5B] text-[#FFFFFF] px-4 py-3.5 flex items-center justify-between gap-3 text-[13.5px]">
             <div className="flex items-center gap-2.5">
-              <span className="w-2 h-2 rounded-full bg-[#FF0F5B] shrink-0" />
-              <span>{error}</span>
+              <span className="w-2.5 h-2.5 bg-[#FF0F5B] border border-[#FFFFFF] shrink-0" />
+              <span className="font-semibold">{error}</span>
             </div>
             <button
               type="button"
               onClick={() => void loadCards()}
-              className="font-semibold text-[#FF0F5B] hover:underline shrink-0"
+              className="font-bold text-[#FF0F5B] hover:underline shrink-0"
             >
               Retry
             </button>
@@ -169,32 +169,35 @@ export const PinnedDashboardView: React.FC<PinnedDashboardViewProps> = ({
         )}
 
         {loading ? (
-          <div className="py-12 flex items-center gap-3 text-[#4B5563]">
+          <div className="bg-[#F9FAFB] border-[1.5px] border-[#09090B] p-6 inline-flex items-center gap-3">
             <Loader2 className="w-4 h-4 text-[#FF0F5B] animate-spin" />
-            <span className="text-[14px] font-medium text-[#09090B]">
+            <span className="text-[14px] font-bold text-[#09090B]">
               Loading live dashboard panels...
             </span>
           </div>
         ) : cards.length === 0 ? (
-          <div className="border-t-2 border-t-[#FF0F5B] border border-[#E5E7EB] rounded-md p-8 max-w-lg mt-4 space-y-4">
-            <h2 className="font-display text-[22px] font-bold text-[#09090B]">
-              No pinned views yet
-            </h2>
-            <p className="text-[14.5px] text-[#4B5563] leading-relaxed">
-              Run any verified query in Ask Aegistic and select{' '}
-              <strong className="font-semibold text-[#09090B]">
-                Pin to Dashboard
-              </strong>{' '}
-              to track live Gold warehouse metrics with one-click refresh.
-            </p>
-            <button
-              type="button"
-              onClick={() => onAskQuestion('')}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded bg-[#FF0F5B] hover:bg-[#DC0A4D] active:bg-[#BE0842] text-[#FFFFFF] text-[13.5px] font-semibold transition-colors duration-150"
-            >
-              <span>Ask Aegistic</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
+          <div className="bg-[#FFFFFF] border-[1.5px] border-[#09090B] max-w-lg mt-4 overflow-hidden">
+            <div className="h-2 w-full bg-[#FF0F5B] border-b border-[#09090B]" />
+            <div className="p-8 space-y-4">
+              <h2 className="font-display text-[22px] font-bold text-[#09090B]">
+                No pinned views yet
+              </h2>
+              <p className="text-[14.5px] font-medium text-[#4B5563] leading-relaxed">
+                Run any verified query in Ask Aegistic and select{' '}
+                <strong className="font-bold text-[#09090B]">
+                  Pin to Dashboard
+                </strong>{' '}
+                to track live Gold warehouse metrics with one-click refresh.
+              </p>
+              <button
+                type="button"
+                onClick={() => onAskQuestion('')}
+                className="brutal-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-[13.5px] font-bold"
+              >
+                <span>Ask Aegistic</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         ) : (
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 animate-stage-fade">
@@ -211,35 +214,35 @@ export const PinnedDashboardView: React.FC<PinnedDashboardViewProps> = ({
               return (
                 <article
                   key={card.id}
-                  className="rounded-md bg-[#FFFFFF] border border-[#BDC4D0] flex flex-col overflow-hidden"
+                  className="bg-[#FFFFFF] border-[1.5px] border-[#09090B] flex flex-col overflow-hidden"
                 >
                   {/* Panel Header */}
                   <div className="px-5 py-4 border-b border-[#E5E7EB] flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span
-                          className="w-2 h-2 rounded-full bg-[#5BC2F4] shrink-0"
+                          className="w-2.5 h-2.5 bg-[#5BC2F4] border border-[#09090B] shrink-0"
                           aria-hidden="true"
                         />
-                        <h2 className="font-display text-[16px] font-bold text-[#09090B] leading-snug">
+                        <h2 className="font-display text-[16.5px] font-bold text-[#09090B] leading-snug">
                           {card.title}
                         </h2>
                       </div>
                       <p
-                        className="text-[13px] text-[#4B5563] mt-1 truncate"
+                        className="text-[13px] font-medium text-[#4B5563] mt-1 truncate"
                         title={card.question}
                       >
                         {card.question}
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-1 shrink-0">
+                    <div className="flex items-center gap-1.5 shrink-0">
                       <button
                         type="button"
                         title="Open in Ask Aegistic"
                         aria-label={`Open ${card.title} in Ask Aegistic`}
                         onClick={() => onAskQuestion(card.question)}
-                        className="p-1.5 rounded text-[#4B5563] hover:text-[#09090B] hover:bg-[#F7F8FA] transition-colors duration-150"
+                        className="brutal-chip p-1.5 bg-[#FFFFFF] hover:bg-[#5BC2F4] text-[#09090B]"
                       >
                         <ArrowUpRight className="w-4 h-4" />
                       </button>
@@ -249,7 +252,7 @@ export const PinnedDashboardView: React.FC<PinnedDashboardViewProps> = ({
                         aria-label={`Refresh ${card.title}`}
                         disabled={isRefreshing || isDeleting}
                         onClick={() => void handleRefreshCard(card.id)}
-                        className="p-1.5 rounded text-[#4B5563] hover:text-[#09090B] hover:bg-[#F7F8FA] transition-colors duration-150 disabled:opacity-50"
+                        className="brutal-chip p-1.5 bg-[#FFFFFF] hover:bg-[#F7F8FA] text-[#09090B] disabled:opacity-50"
                       >
                         <RefreshCw
                           className={`w-4 h-4 ${
@@ -263,7 +266,7 @@ export const PinnedDashboardView: React.FC<PinnedDashboardViewProps> = ({
                         aria-label={`Remove ${card.title}`}
                         disabled={isDeleting}
                         onClick={() => void handleDeleteCard(card.id)}
-                        className="p-1.5 rounded text-[#4B5563] hover:text-[#FF0F5B] hover:bg-[#F7F8FA] transition-colors duration-150 disabled:opacity-50"
+                        className="brutal-chip p-1.5 bg-[#FFFFFF] hover:bg-[#FF0F5B] text-[#09090B] hover:text-[#FFFFFF] disabled:opacity-50"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -272,21 +275,21 @@ export const PinnedDashboardView: React.FC<PinnedDashboardViewProps> = ({
 
                   {/* Seamless Docked Tier-A Caveat Band */}
                   {primaryWarning && (
-                    <div className="px-5 py-2 border-b border-[#E5E7EB] bg-[#FFF5F8] flex flex-wrap items-center gap-2 text-[12.5px]">
+                    <div className="px-5 py-2.5 border-b border-[#E5E7EB] bg-[#FFF5F8] flex flex-wrap items-center gap-2 text-[12.5px]">
                       <span
-                        className="relative flex h-2 w-2 shrink-0"
+                        className="relative flex h-2.5 w-2.5 shrink-0"
                         aria-hidden="true"
                       >
-                        <span className="animate-live-ring absolute inline-flex h-full w-full rounded-full bg-[#FF0F5B]" />
-                        <span className="relative inline-flex rounded-full h-2 w-2 bg-[#FF0F5B]" />
+                        <span className="animate-live-ring absolute inline-flex h-full w-full bg-[#FF0F5B]" />
+                        <span className="relative inline-flex h-2.5 w-2.5 bg-[#FF0F5B] border border-[#09090B]" />
                       </span>
                       <span className="font-bold text-[#09090B]">
                         {primaryWarning.label}
                       </span>
-                      <span className="px-2 py-0.5 rounded bg-[#FFFFFF] border border-[#E5E7EB] text-[11.5px] font-semibold text-[#09090B] tabular-nums">
+                      <span className="px-2 py-0.5 bg-[#FFFFFF] border border-[#09090B] text-[11.5px] font-bold text-[#09090B] tabular-nums">
                         {primaryWarning.pill}
                       </span>
-                      <span className="text-[#4B5563] truncate flex-1 min-w-[160px]">
+                      <span className="text-[#4B5563] font-medium truncate flex-1 min-w-[160px]">
                         {primaryWarning.message}
                       </span>
                     </div>
@@ -304,7 +307,7 @@ export const PinnedDashboardView: React.FC<PinnedDashboardViewProps> = ({
                   </div>
 
                   {/* Footer Telemetry */}
-                  <div className="px-5 py-2.5 bg-[#F7F8FA] border-t border-[#E5E7EB] flex items-center justify-between text-[12.5px] font-medium text-[#4B5563] tabular-nums">
+                  <div className="px-5 py-2.5 bg-[#F9FAFB] border-t border-[#E5E7EB] flex items-center justify-between text-[12.5px] font-semibold text-[#4B5563] tabular-nums">
                     <span>Refreshed {formatTimestamp(card.refreshed_at)}</span>
                     <span>
                       {res.audit_trail.row_count} rows ·{' '}

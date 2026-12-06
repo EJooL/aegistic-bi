@@ -24,12 +24,160 @@
   h4 {
     color: var(--color-text-primary);
     font-family: var(--font-display);
-    letter-spacing: -0.025em;
+    letter-spacing: -0.03em;
   }
 
   pre,
   code {
     font-family: var(--font-code);
+  }
+}
+
+@layer components {
+  /* Core Neo-Brutalist Surface Primitives (0px sharp corners, hard ink borders & shadows) */
+  .brutal-card {
+    background-color: var(--color-canvas);
+    border: 2px solid var(--color-obsidian);
+    box-shadow: var(--shadow-brutal-md);
+    border-radius: 0;
+  }
+
+  .brutal-card-sm {
+    background-color: var(--color-canvas);
+    border: 2px solid var(--color-obsidian);
+    box-shadow: var(--shadow-brutal-sm);
+    border-radius: 0;
+  }
+
+  .brutal-card-lg {
+    border: 3px solid var(--color-obsidian);
+    box-shadow: var(--shadow-brutal-lg);
+    border-radius: 0;
+  }
+
+  .brutal-btn {
+    border: 2px solid var(--color-obsidian);
+    box-shadow: var(--shadow-brutal-sm);
+    border-radius: 0;
+    transition:
+      transform 120ms var(--ease-swiss),
+      box-shadow 120ms var(--ease-swiss),
+      background-color 120ms ease,
+      color 120ms ease;
+  }
+
+  .brutal-btn:hover:not(:disabled) {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0px var(--color-obsidian);
+  }
+
+  .brutal-btn:active:not(:disabled) {
+    transform: translate(3px, 3px);
+    box-shadow: 0px 0px 0px var(--color-obsidian);
+  }
+
+  .brutal-btn-primary {
+    background-color: var(--color-cta);
+    color: var(--color-canvas);
+    border: 2px solid var(--color-obsidian);
+    box-shadow: var(--shadow-brutal-sm);
+    border-radius: 0;
+    transition:
+      transform 120ms var(--ease-swiss),
+      box-shadow 120ms var(--ease-swiss),
+      background-color 120ms ease;
+  }
+
+  .brutal-btn-primary:hover:not(:disabled) {
+    background-color: var(--color-cta-hover);
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0px var(--color-obsidian);
+  }
+
+  .brutal-btn-primary:active:not(:disabled) {
+    background-color: var(--color-cta-active);
+    transform: translate(3px, 3px);
+    box-shadow: 0px 0px 0px var(--color-obsidian);
+  }
+
+  .brutal-btn-on-dark {
+    border: 2px solid var(--color-canvas);
+    box-shadow: 3px 3px 0px var(--color-sky);
+    border-radius: 0;
+    transition:
+      transform 120ms var(--ease-swiss),
+      box-shadow 120ms var(--ease-swiss),
+      background-color 120ms ease,
+      color 120ms ease;
+  }
+
+  .brutal-btn-on-dark:hover:not(:disabled) {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0px var(--color-sky);
+  }
+
+  .brutal-btn-on-dark:active:not(:disabled) {
+    transform: translate(3px, 3px);
+    box-shadow: 0px 0px 0px var(--color-sky);
+  }
+
+  .brutal-btn-pink-on-dark {
+    background-color: var(--color-cta);
+    color: var(--color-canvas);
+    border: 2px solid var(--color-canvas);
+    box-shadow: 4px 4px 0px var(--color-canvas);
+    border-radius: 0;
+    transition:
+      transform 120ms var(--ease-swiss),
+      box-shadow 120ms var(--ease-swiss),
+      background-color 120ms ease;
+  }
+
+  .brutal-btn-pink-on-dark:hover:not(:disabled) {
+    background-color: var(--color-cta-hover);
+    transform: translate(-1px, -1px);
+    box-shadow: 5px 5px 0px var(--color-canvas);
+  }
+
+  .brutal-btn-pink-on-dark:active:not(:disabled) {
+    background-color: var(--color-cta-active);
+    transform: translate(3px, 3px);
+    box-shadow: 0px 0px 0px var(--color-canvas);
+  }
+
+  .brutal-chip {
+    border: 2px solid var(--color-obsidian);
+    box-shadow: 2px 2px 0px var(--color-obsidian);
+    border-radius: 0;
+    transition:
+      transform 120ms var(--ease-swiss),
+      box-shadow 120ms var(--ease-swiss),
+      background-color 120ms ease;
+  }
+
+  .brutal-chip:hover:not(:disabled) {
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0px var(--color-obsidian);
+  }
+
+  .brutal-chip:active:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow: 0px 0px 0px var(--color-obsidian);
+  }
+
+  .brutal-input {
+    border: 2px solid var(--color-obsidian);
+    box-shadow: 3px 3px 0px var(--color-obsidian);
+    border-radius: 0;
+    transition:
+      box-shadow 120ms var(--ease-swiss),
+      border-color 120ms ease;
+  }
+
+  .brutal-input:focus {
+    outline: none;
+    border-color: var(--color-obsidian);
+    box-shadow: 3px 3px 0px var(--color-cta);
   }
 }
 
@@ -42,35 +190,40 @@
     color: var(--color-text-primary);
     font-family: var(--font-display);
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.035em;
+    letter-spacing: -0.04em;
   }
 
+  /* Exposed Neo-Brutalist Architectural Grid Canvas */
   .dot-grid-canvas {
     background-color: var(--color-surface-grid);
-    background-image: radial-gradient(#D1D5DB 1px, transparent 1px);
-    background-size: 16px 16px;
+    background-image:
+      linear-gradient(to right, #E5E7EB 1px, transparent 1px),
+      linear-gradient(to bottom, #E5E7EB 1px, transparent 1px);
+    background-size: 24px 24px;
   }
 
   .sql-code-block {
     background-color: var(--color-subtle);
-    border: 1px solid var(--color-border-subtle);
+    border: 2px solid var(--color-obsidian);
     color: var(--color-text-primary);
     font-family: var(--font-code);
     font-size: 12.5px;
     line-height: 1.65;
+    border-radius: 0;
   }
 
   .sql-code-block-dark {
     background-color: var(--color-obsidian-surface);
-    border: 1px solid var(--color-obsidian-border);
+    border: 2px solid var(--color-obsidian-border);
     color: #F9FAFB;
     font-family: var(--font-code);
     font-size: 12.5px;
     line-height: 1.65;
+    border-radius: 0;
   }
 }
 
-/* Calibrated Swiss Micro-Animations */
+/* Calibrated Neo-Brutalist Micro-Animations */
 @keyframes dashFlow {
   from {
     stroke-dashoffset: 16;
@@ -83,7 +236,7 @@
 @keyframes stageFadeIn {
   from {
     opacity: 0;
-    transform: translateY(5px);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -103,7 +256,7 @@
 @keyframes pulseRing {
   0% {
     transform: scale(0.95);
-    opacity: 0.7;
+    opacity: 0.75;
   }
   70% {
     transform: scale(1.9);
@@ -120,7 +273,7 @@
 }
 
 .animate-stage-fade {
-  animation: stageFadeIn 220ms var(--ease-swiss) forwards;
+  animation: stageFadeIn 180ms var(--ease-swiss) forwards;
 }
 
 .animate-tab-progress {
@@ -149,21 +302,22 @@
   }
 }
 
-/* Crisp Minimal Scrollbars */
+/* Bold Brutalist Scrollbars */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--color-canvas);
+  background: var(--color-subtle);
+  border-left: 1px solid var(--color-obsidian);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--color-border-strong);
-  border-radius: 3px;
+  background: var(--color-obsidian);
+  border-radius: 0;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--color-text-secondary);
+  background: var(--color-cta);
 }

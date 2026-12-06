@@ -55,22 +55,30 @@ export const AuditTrailDrawer: React.FC<AuditTrailDrawerProps> = ({
   const isBlocked = status === 'guardrail_blocked';
 
   const drawerInner = (
-    <div className="w-[min(416px,92vw)] xl:w-[416px] h-full bg-[#FFFFFF] flex flex-col overflow-hidden">
-      {/* Header */}
-      <div className="px-5 h-[68px] border-b border-[#E5E7EB] flex items-center justify-between bg-[#FFFFFF] shrink-0">
+    <div className="w-[min(420px,92vw)] xl:w-[420px] h-full bg-[#FFFFFF] flex flex-col overflow-hidden">
+      {/* Tamed Neo-Brutalist Header */}
+      <div className="px-5 h-[70px] border-b-[1.5px] border-[#09090B] flex items-center justify-between bg-[#FFFFFF] shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
-          {isVerified ? (
-            <ShieldCheck className="w-[18px] h-[18px] text-[#5BC2F4] shrink-0" />
-          ) : isBlocked ? (
-            <ShieldAlert className="w-[18px] h-[18px] text-[#FF0F5B] shrink-0" />
-          ) : (
-            <ShieldCheck className="w-[18px] h-[18px] text-[#67689E] shrink-0" />
-          )}
+          <span
+            className={`w-8 h-8 border border-[#09090B] flex items-center justify-center shrink-0 ${
+              isVerified
+                ? 'bg-[#5BC2F4] text-[#09090B]'
+                : isBlocked
+                  ? 'bg-[#FF0F5B] text-[#FFFFFF]'
+                  : 'bg-[#67689E] text-[#FFFFFF]'
+            }`}
+          >
+            {isBlocked ? (
+              <ShieldAlert className="w-4 h-4" />
+            ) : (
+              <ShieldCheck className="w-4 h-4" />
+            )}
+          </span>
           <div className="min-w-0">
-            <h2 className="font-display text-[15px] font-bold text-[#09090B] leading-tight">
+            <h2 className="font-display text-[15.5px] font-bold text-[#09090B] leading-tight">
               Verification &amp; Audit Trail
             </h2>
-            <p className="text-[12px] text-[#4B5563] mt-0.5 truncate">
+            <p className="text-[12px] font-medium text-[#4B5563] mt-0.5 truncate">
               Semantic lineage and SQL AST telemetry
             </p>
           </div>
@@ -80,7 +88,7 @@ export const AuditTrailDrawer: React.FC<AuditTrailDrawerProps> = ({
           onClick={onClose}
           title="Close audit drawer"
           aria-label="Close audit drawer"
-          className="p-1.5 rounded border border-transparent hover:border-[#BDC4D0] text-[#4B5563] hover:text-[#09090B] transition-colors duration-150"
+          className="brutal-chip p-1.5 bg-[#FFFFFF] hover:bg-[#FF0F5B] text-[#09090B] hover:text-[#FFFFFF]"
         >
           <X className="w-4 h-4" />
         </button>
@@ -89,29 +97,29 @@ export const AuditTrailDrawer: React.FC<AuditTrailDrawerProps> = ({
       {/* Scrollable Body */}
       <div className="flex-1 overflow-y-auto divide-y divide-[#E5E7EB]">
         {!auditTrail ? (
-          <div className="p-6 text-[13.5px] text-[#4B5563] leading-relaxed">
+          <div className="p-6 text-[13.5px] font-medium text-[#4B5563] leading-relaxed">
             Run a query to inspect its governed metric definitions, compiled SQL,
             and AST guardrail verification checks.
           </div>
         ) : (
           <>
             {/* Telemetry Strip */}
-            <div className="grid grid-cols-3 divide-x divide-[#E5E7EB] bg-[#F7F8FA]">
+            <div className="grid grid-cols-3 divide-x divide-[#E5E7EB] bg-[#F9FAFB]">
               <div className="px-4 py-3">
-                <div className="text-[12px] font-medium text-[#4B5563]">Latency</div>
+                <div className="text-[12px] font-semibold text-[#4B5563]">Latency</div>
                 <div className="mt-0.5 text-[15px] font-bold text-[#09090B] tabular-nums">
                   {auditTrail.latency_ms.toFixed(1)} ms
                 </div>
               </div>
               <div className="px-4 py-3">
-                <div className="text-[12px] font-medium text-[#4B5563]">Rows</div>
+                <div className="text-[12px] font-semibold text-[#4B5563]">Rows</div>
                 <div className="mt-0.5 text-[15px] font-bold text-[#09090B] tabular-nums">
                   {auditTrail.row_count}
                 </div>
               </div>
               <div className="px-4 py-3">
-                <div className="text-[12px] font-medium text-[#4B5563]">Parser</div>
-                <div className="mt-0.5 text-[13.5px] font-semibold text-[#09090B] truncate capitalize">
+                <div className="text-[12px] font-semibold text-[#4B5563]">Parser</div>
+                <div className="mt-0.5 text-[13.5px] font-bold text-[#09090B] truncate capitalize">
                   {auditTrail.parser_used}
                 </div>
               </div>
@@ -120,7 +128,7 @@ export const AuditTrailDrawer: React.FC<AuditTrailDrawerProps> = ({
             {/* 1. Semantic Definitions */}
             {auditTrail.metrics_used.length > 0 && (
               <section className="px-5 py-4 space-y-4">
-                <h3 className="text-[13px] font-bold text-[#09090B]">
+                <h3 className="text-[13.5px] font-bold text-[#09090B]">
                   Semantic definitions
                 </h3>
                 <div className="space-y-4 divide-y divide-[#E5E7EB]">
@@ -130,27 +138,27 @@ export const AuditTrailDrawer: React.FC<AuditTrailDrawerProps> = ({
                       className={`space-y-2.5 ${mIdx > 0 ? 'pt-4' : ''}`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[13.5px] font-bold text-[#09090B]">
+                        <span className="text-[14px] font-bold text-[#09090B]">
                           {m.label}
                         </span>
-                        <span className="text-[12px] font-semibold text-[#67689E]">
+                        <span className="px-2 py-0.5 bg-[#67689E] text-[#FFFFFF] border border-[#09090B] text-[11.5px] font-bold">
                           {m.key}
                         </span>
                       </div>
 
-                      <pre className="sql-code-block rounded px-3 py-2.5 overflow-x-auto whitespace-pre-wrap break-words">
+                      <pre className="bg-[#F7F8FA] border border-[#09090B] font-mono text-[12px] leading-[1.65] text-[#09090B] px-3 py-2.5 overflow-x-auto whitespace-pre-wrap break-words">
                         <code>{m.formula_display}</code>
                       </pre>
 
                       {m.mandatory_filters.length > 0 && (
                         <div className="flex flex-wrap items-center gap-1.5 text-[12px]">
-                          <span className="font-medium text-[#4B5563]">
+                          <span className="font-semibold text-[#4B5563]">
                             Mandatory filters:
                           </span>
                           {m.mandatory_filters.map((f, i) => (
                             <span
                               key={i}
-                              className="px-2 py-0.5 rounded bg-[#F7F8FA] border border-[#E5E7EB] font-medium text-[#09090B]"
+                              className="px-2 py-0.5 bg-[#F7F8FA] border border-[#09090B] font-semibold text-[#09090B]"
                             >
                               {f}
                             </span>
@@ -159,10 +167,10 @@ export const AuditTrailDrawer: React.FC<AuditTrailDrawerProps> = ({
                       )}
 
                       {m.caveats.length > 0 && (
-                        <div className="rounded bg-[#FFF5F8] border border-[#E5E7EB] px-3 py-2.5 space-y-1">
+                        <div className="bg-[#FFF5F8] border border-[#E5E7EB] px-3 py-2.5 space-y-1">
                           <div className="flex items-center gap-1.5 text-[12px] font-bold text-[#09090B]">
                             <span
-                              className="w-1.5 h-1.5 rounded-full bg-[#FF0F5B]"
+                              className="w-2 h-2 bg-[#FF0F5B] border border-[#09090B]"
                               aria-hidden="true"
                             />
                             <span>Metric caveats</span>
@@ -170,7 +178,7 @@ export const AuditTrailDrawer: React.FC<AuditTrailDrawerProps> = ({
                           {m.caveats.map((caveat, cIdx) => (
                             <p
                               key={cIdx}
-                              className="text-[12.5px] text-[#4B5563] leading-snug"
+                              className="text-[12.5px] font-medium text-[#4B5563] leading-snug"
                             >
                               {caveat}
                             </p>
@@ -186,23 +194,23 @@ export const AuditTrailDrawer: React.FC<AuditTrailDrawerProps> = ({
             {/* 2. Compiled SQL */}
             <section className="px-5 py-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-[13px] font-bold text-[#09090B]">
+                <h3 className="text-[13.5px] font-bold text-[#09090B]">
                   Compiled SQL
                 </h3>
                 {auditTrail.compiled_sql && (
                   <button
                     type="button"
                     onClick={handleCopySql}
-                    className="inline-flex items-center gap-1.5 text-[12px] font-semibold px-2.5 py-1 rounded border border-[#BDC4D0] bg-[#FFFFFF] text-[#09090B] hover:border-[#09090B] transition-colors duration-150"
+                    className="brutal-chip inline-flex items-center gap-1.5 text-[12px] font-bold px-2.5 py-1 bg-[#FFFFFF] hover:bg-[#5BC2F4] text-[#09090B]"
                   >
                     {copied ? (
                       <>
-                        <Check className="w-3.5 h-3.5 text-[#5BC2F4]" />
+                        <Check className="w-3.5 h-3.5" />
                         <span>Copied</span>
                       </>
                     ) : (
                       <>
-                        <Copy className="w-3.5 h-3.5 text-[#4B5563]" />
+                        <Copy className="w-3.5 h-3.5" />
                         <span>Copy SQL</span>
                       </>
                     )}
@@ -211,9 +219,9 @@ export const AuditTrailDrawer: React.FC<AuditTrailDrawerProps> = ({
               </div>
 
               {auditTrail.compiled_sql ? (
-                <div className="rounded-md bg-[#09090B] overflow-hidden border border-[#27272A]">
+                <div className="bg-[#09090B] overflow-hidden border-[1.5px] border-[#09090B]">
                   <div className="px-3.5 py-2 border-b border-[#27272A] flex items-center justify-between text-[12px] text-[#9CA3AF]">
-                    <span>
+                    <span className="font-semibold">
                       {isBlocked
                         ? 'Intercepted SQL input'
                         : isVerified
@@ -221,12 +229,12 @@ export const AuditTrailDrawer: React.FC<AuditTrailDrawerProps> = ({
                           : 'Compiled SQL'}
                     </span>
                     <span
-                      className={`font-semibold ${
+                      className={`px-2 py-0.5 font-bold ${
                         isBlocked
-                          ? 'text-[#FF0F5B]'
+                          ? 'bg-[#FF0F5B] text-[#FFFFFF]'
                           : isVerified
-                            ? 'text-[#5BC2F4]'
-                            : 'text-[#D1D5DB]'
+                            ? 'bg-[#5BC2F4] text-[#09090B]'
+                            : 'bg-[#27272A] text-[#FFFFFF]'
                       }`}
                     >
                       {isBlocked
@@ -241,20 +249,20 @@ export const AuditTrailDrawer: React.FC<AuditTrailDrawerProps> = ({
                   </pre>
                 </div>
               ) : (
-                <div className="rounded bg-[#F7F8FA] border border-[#E5E7EB] px-3.5 py-2.5 text-[12.5px] text-[#4B5563]">
+                <div className="bg-[#F7F8FA] border border-[#D1D5DB] px-3.5 py-2.5 text-[12.5px] font-medium text-[#4B5563]">
                   No SQL compiled for this request.
                 </div>
               )}
 
               {auditTrail.tables_accessed.length > 0 && (
                 <div className="flex items-center flex-wrap gap-1.5 text-[12px]">
-                  <span className="font-medium text-[#4B5563]">
+                  <span className="font-semibold text-[#4B5563]">
                     {isBlocked ? 'Referenced targets:' : 'Gold tables:'}
                   </span>
                   {auditTrail.tables_accessed.map((tbl) => (
                     <span
                       key={tbl}
-                      className="px-2 py-0.5 rounded bg-[#F7F8FA] border border-[#E5E7EB] font-medium text-[#09090B]"
+                      className="px-2 py-0.5 bg-[#F7F8FA] border border-[#09090B] font-semibold text-[#09090B]"
                     >
                       {tbl}
                     </span>
@@ -266,7 +274,7 @@ export const AuditTrailDrawer: React.FC<AuditTrailDrawerProps> = ({
             {/* 3. SQL AST Guardrails */}
             {auditTrail.guardrail_checks.length > 0 && (
               <section className="px-5 py-4 space-y-2.5">
-                <h3 className="text-[13px] font-bold text-[#09090B]">
+                <h3 className="text-[13.5px] font-bold text-[#09090B]">
                   SQL AST guardrails
                 </h3>
                 <div className="divide-y divide-[#E5E7EB] border-t border-[#E5E7EB]">
@@ -283,10 +291,10 @@ export const AuditTrailDrawer: React.FC<AuditTrailDrawerProps> = ({
                         <XCircle className="w-4 h-4 text-[#FF0F5B] shrink-0 mt-0.5" />
                       )}
                       <div className="min-w-0">
-                        <div className="text-[13px] font-semibold text-[#09090B]">
+                        <div className="text-[13px] font-bold text-[#09090B]">
                           {formatGuardrailName(check.name)}
                         </div>
-                        <div className="text-[12.5px] text-[#4B5563] mt-0.5 leading-snug">
+                        <div className="text-[12.5px] font-medium text-[#4B5563] mt-0.5 leading-snug">
                           {check.detail}
                         </div>
                       </div>
@@ -299,7 +307,7 @@ export const AuditTrailDrawer: React.FC<AuditTrailDrawerProps> = ({
             {/* 4. Post-Query Sanity Checks */}
             {auditTrail.sanity_checks.length > 0 && (
               <section className="px-5 py-4 space-y-2.5">
-                <h3 className="text-[13px] font-bold text-[#09090B]">
+                <h3 className="text-[13.5px] font-bold text-[#09090B]">
                   Post-query sanity checks
                 </h3>
                 <div className="divide-y divide-[#E5E7EB] border-t border-[#E5E7EB]">
@@ -321,10 +329,10 @@ export const AuditTrailDrawer: React.FC<AuditTrailDrawerProps> = ({
                           <CheckCircle2 className="w-4 h-4 text-[#5BC2F4] shrink-0 mt-0.5" />
                         )}
                         <div className="min-w-0">
-                          <div className="text-[13px] font-semibold text-[#09090B]">
+                          <div className="text-[13px] font-bold text-[#09090B]">
                             {formatSanityCheckName(check.name)}
                           </div>
-                          <div className="text-[12.5px] text-[#4B5563] mt-0.5 leading-snug">
+                          <div className="text-[12.5px] font-medium text-[#4B5563] mt-0.5 leading-snug">
                             {check.detail}
                           </div>
                         </div>
@@ -348,7 +356,7 @@ export const AuditTrailDrawer: React.FC<AuditTrailDrawerProps> = ({
         aria-hidden={!isOpen}
         className={`hidden xl:block shrink-0 h-screen sticky top-0 overflow-hidden transition-[width,opacity] duration-200 ease-swiss ${
           isOpen
-            ? 'w-[416px] opacity-100 border-l border-[#E5E7EB]'
+            ? 'w-[420px] opacity-100 border-l-[1.5px] border-[#09090B]'
             : 'w-0 opacity-0 border-l-0 pointer-events-none'
         }`}
       >
@@ -371,12 +379,12 @@ export const AuditTrailDrawer: React.FC<AuditTrailDrawerProps> = ({
         aria-hidden={!isOpen}
       >
         <div
-          className="absolute inset-0 bg-[#09090B]/30"
+          className="absolute inset-0 bg-[#09090B]/40"
           onClick={onClose}
         />
         <aside
           aria-label="Verification and Audit Trail"
-          className={`absolute right-0 top-0 bottom-0 border-l border-[#E5E7EB] transition-transform duration-200 ease-swiss ${
+          className={`absolute right-0 top-0 bottom-0 border-l-[3px] border-[#09090B] transition-transform duration-200 ease-swiss ${
             isOpen ? 'translate-x-0' : 'translate-x-full'
           }`}
         >

@@ -33,6 +33,16 @@ const config: Config = {
           subtle: '#E5E7EB',
         },
       },
+      boxShadow: {
+        'brutal-xs': '2px 2px 0px #09090B',
+        'brutal-sm': '3px 3px 0px #09090B',
+        'brutal-md': '5px 5px 0px #09090B',
+        'brutal-lg': '8px 8px 0px #09090B',
+        'brutal-pink': '5px 5px 0px #FF0F5B',
+        'brutal-sky': '5px 5px 0px #5BC2F4',
+        'brutal-indigo': '5px 5px 0px #67689E',
+        'brutal-white': '4px 4px 0px #FFFFFF',
+      },
       fontFamily: {
         display: [
           'Space Grotesk',

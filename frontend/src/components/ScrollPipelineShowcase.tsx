@@ -123,6 +123,7 @@ const GATE_CHAPTERS: GateChapter[] = [
 
 interface ComparisonOutcome {
   category: string;
+  accent: '#5BC2F4' | '#FF0F5B' | '#67689E';
   beforeLabel: string;
   beforeValue: string;
   beforeDetail: string;
@@ -134,6 +135,7 @@ interface ComparisonOutcome {
 const REAL_WORLD_COMPARISONS: ComparisonOutcome[] = [
   {
     category: 'Metric Consistency',
+    accent: '#5BC2F4',
     beforeLabel: 'Ad-hoc AI & Spreadsheets',
     beforeValue: 'Drifting numbers',
     beforeDetail:
@@ -145,6 +147,7 @@ const REAL_WORLD_COMPARISONS: ComparisonOutcome[] = [
   },
   {
     category: 'Decision Speed',
+    accent: '#FF0F5B',
     beforeLabel: 'Analyst Ticket Queue',
     beforeValue: '1–3 days',
     beforeDetail:
@@ -156,6 +159,7 @@ const REAL_WORLD_COMPARISONS: ComparisonOutcome[] = [
   },
   {
     category: 'Data & Query Safety',
+    accent: '#67689E',
     beforeLabel: 'Unchecked AI Chat',
     beforeValue: 'Silent risk',
     beforeDetail:
@@ -342,7 +346,6 @@ export const ScrollPipelineShowcase: React.FC<ScrollPipelineShowcaseProps> = ({
       rafId = 0;
       const vh = window.innerHeight || 900;
 
-      // 1. Update 5-Step vertical rail progress & active focal step
       if (pipelineRef.current) {
         const rect = pipelineRef.current.getBoundingClientRect();
         const totalTrack = Math.max(rect.height - vh * 0.55, 1);
@@ -365,7 +368,6 @@ export const ScrollPipelineShowcase: React.FC<ScrollPipelineShowcaseProps> = ({
         setActiveGate(closestIdx);
       }
 
-      // 2. Scroll-velocity horizontal parallax on metric strip rows (desktop only)
       if (marqueeRef.current) {
         if (window.innerWidth >= 1024) {
           const mRect = marqueeRef.current.getBoundingClientRect();
@@ -401,11 +403,11 @@ export const ScrollPipelineShowcase: React.FC<ScrollPipelineShowcaseProps> = ({
   return (
     <>
       {/* =====================================================================
-          BAND 1: STICKY SCROLL-DRIVEN 5-STEP TRUST ENGINE
+          BAND 1: NEO-BRUTALIST STICKY 5-STEP TRUST ENGINE
           ===================================================================== */}
       <section
         ref={pipelineRef}
-        className="border-t border-[#E5E7EB] bg-[#FFFFFF]"
+        className="border-t-[2px] border-[#09090B] bg-[#FFFFFF]"
         aria-label="How Aegistic Works"
       >
         <div className="max-w-[1280px] mx-auto px-5 sm:px-8 py-20 lg:py-28">
@@ -416,30 +418,30 @@ export const ScrollPipelineShowcase: React.FC<ScrollPipelineShowcaseProps> = ({
                 <h2 className="font-display text-[30px] sm:text-[38px] font-bold leading-[1.06] tracking-[-0.035em] text-[#09090B]">
                   From plain question to boardroom-ready answer in 5 steps.
                 </h2>
-                <p className="text-[15.5px] leading-[1.65] text-[#4B5563]">
+                <p className="text-[15.5px] font-medium leading-[1.65] text-[#4B5563]">
                   Scroll to watch how Aegistic gives business teams instant answers
                   while keeping Finance and Data teams 100% in control.
                 </p>
               </div>
 
-              {/* Morphing Deep Obsidian Status Console */}
-              <div className="rounded-xl bg-[#09090B] border border-[#27272A] text-[#FFFFFF] overflow-hidden">
-                <div className="px-4 py-3 border-b border-[#27272A] flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-[13px] font-semibold">
+              {/* Morphing Deep Obsidian Status Console (Hard Sky Offset Shadow) */}
+              <div className="bg-[#09090B] border-[3px] border-[#09090B] shadow-[6px_6px_0px_#5BC2F4] text-[#FFFFFF] overflow-hidden">
+                <div className="px-4 py-3 border-b-2 border-[#27272A] flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-[13px] font-bold">
                     <span
-                      className="w-2 h-2 rounded-full shrink-0"
+                      className="w-2.5 h-2.5 shrink-0"
                       style={{ backgroundColor: currentGate.accent }}
                       aria-hidden="true"
                     />
                     <span className="text-[#FFFFFF]">{currentGate.gate}</span>
                   </div>
-                  <span className="text-[12px] font-semibold text-[#5BC2F4]">
+                  <span className="px-2 py-0.5 bg-[#5BC2F4] text-[#09090B] text-[12px] font-bold">
                     {currentGate.badge}
                   </span>
                 </div>
 
                 {/* Live Step Selector */}
-                <div className="grid grid-cols-5 border-b border-[#27272A] divide-x divide-[#27272A]">
+                <div className="grid grid-cols-5 border-b-2 border-[#27272A] divide-x-2 divide-[#27272A]">
                   {GATE_CHAPTERS.map((g, idx) => {
                     const isActive = idx === activeGate;
                     const isPassed = idx < activeGate;
@@ -454,7 +456,7 @@ export const ScrollPipelineShowcase: React.FC<ScrollPipelineShowcaseProps> = ({
                             block: 'center',
                           });
                         }}
-                        className={`py-2 text-[12px] font-bold tabular-nums transition-colors duration-150 ${
+                        className={`py-2.5 text-[12.5px] font-bold tabular-nums transition-colors duration-150 ${
                           isActive
                             ? 'bg-[#FF0F5B] text-[#FFFFFF]'
                             : isPassed
@@ -472,15 +474,15 @@ export const ScrollPipelineShowcase: React.FC<ScrollPipelineShowcaseProps> = ({
                   key={currentGate.index}
                   className="p-4 sm:p-5 space-y-3.5 animate-stage-fade"
                 >
-                  <div className="text-[12.5px] font-semibold text-[#9CA3AF]">
+                  <div className="text-[12.5px] font-bold text-[#9CA3AF]">
                     {currentGate.previewLabel}
                   </div>
-                  <pre className="sql-code-block-dark rounded-md p-3.5 overflow-x-auto whitespace-pre-wrap text-[12px] leading-[1.7]">
+                  <pre className="sql-code-block-dark p-3.5 overflow-x-auto whitespace-pre-wrap text-[12px] leading-[1.7]">
                     <code>{currentGate.previewLines.join('\n')}</code>
                   </pre>
-                  <div className="pt-2.5 border-t border-[#27272A] flex items-center justify-between text-[12.5px] text-[#9CA3AF] tabular-nums">
-                    <span>{currentGate.telemetryLeft}</span>
-                    <span className="font-semibold text-[#FFFFFF]">
+                  <div className="pt-2.5 border-t-2 border-[#27272A] flex items-center justify-between text-[12.5px] text-[#9CA3AF] tabular-nums">
+                    <span className="font-semibold">{currentGate.telemetryLeft}</span>
+                    <span className="font-bold text-[#FFFFFF]">
                       {currentGate.telemetryRight}
                     </span>
                   </div>
@@ -488,10 +490,10 @@ export const ScrollPipelineShowcase: React.FC<ScrollPipelineShowcaseProps> = ({
               </div>
             </div>
 
-            {/* Right Scroll Chapters with Live Progress Rail */}
-            <div className="lg:col-span-7 relative pl-6 sm:pl-9">
+            {/* Right Scroll Chapters with Thick Brutalist Progress Rail */}
+            <div className="lg:col-span-7 relative pl-7 sm:pl-10">
               <div
-                className="absolute left-0 top-2 bottom-2 w-[2px] bg-[#E5E7EB]"
+                className="absolute left-0 top-2 bottom-2 w-[3px] bg-[#E5E7EB]"
                 aria-hidden="true"
               >
                 <div
@@ -510,19 +512,20 @@ export const ScrollPipelineShowcase: React.FC<ScrollPipelineShowcaseProps> = ({
                         stepRefs.current[idx] = el;
                       }}
                       onClick={() => setActiveGate(idx)}
-                      className={`relative cursor-pointer rounded-lg border p-6 sm:p-7 transition-[border-color,background-color,transform] duration-200 ease-swiss ${
+                      className={`relative cursor-pointer border-2 p-6 sm:p-7 transition-[border-color,background-color,box-shadow,transform] duration-150 ease-swiss ${
                         isActive
-                          ? 'border-[#09090B] bg-[#FFFFFF] translate-x-0'
-                          : 'border-[#E5E7EB] bg-[#F7F8FA] hover:border-[#BDC4D0]'
+                          ? 'border-[#09090B] bg-[#FFFFFF] shadow-brutal-md -translate-y-0.5'
+                          : 'border-[#BDC4D0] bg-[#F7F8FA] hover:border-[#09090B]'
                       }`}
                     >
+                      {/* Square Brutalist Rail Node */}
                       <span
-                        className={`absolute -left-[31px] sm:-left-[43px] top-8 w-3.5 h-3.5 rounded-full border-2 transition-colors duration-200 ${
+                        className={`absolute -left-[35px] sm:-left-[47px] top-8 w-4 h-4 border-2 border-[#09090B] transition-colors duration-150 ${
                           isActive
-                            ? 'bg-[#FF0F5B] border-[#FFFFFF]'
+                            ? 'bg-[#FF0F5B]'
                             : idx < activeGate
-                              ? 'bg-[#5BC2F4] border-[#FFFFFF]'
-                              : 'bg-[#FFFFFF] border-[#BDC4D0]'
+                              ? 'bg-[#5BC2F4]'
+                              : 'bg-[#FFFFFF]'
                         }`}
                         aria-hidden="true"
                       />
@@ -534,7 +537,7 @@ export const ScrollPipelineShowcase: React.FC<ScrollPipelineShowcaseProps> = ({
                         >
                           {step.gate}
                         </span>
-                        <span className="text-[12.5px] font-semibold text-[#4B5563] tabular-nums">
+                        <span className="px-2 py-0.5 border-2 border-[#09090B] bg-[#FFFFFF] text-[12px] font-bold text-[#09090B] tabular-nums">
                           {step.telemetryRight}
                         </span>
                       </div>
@@ -543,7 +546,7 @@ export const ScrollPipelineShowcase: React.FC<ScrollPipelineShowcaseProps> = ({
                         {step.title}
                       </h3>
 
-                      <p className="mt-2.5 text-[15px] leading-[1.65] text-[#4B5563]">
+                      <p className="mt-2.5 text-[15px] font-medium leading-[1.65] text-[#4B5563]">
                         {step.summary}
                       </p>
                     </div>
@@ -556,10 +559,10 @@ export const ScrollPipelineShowcase: React.FC<ScrollPipelineShowcaseProps> = ({
       </section>
 
       {/* =====================================================================
-          BAND 2: FULL-BLEED OBSIDIAN REAL-WORLD COMPARISON & MISLEADING VS VERIFIED LAB
+          BAND 2: FULL-BLEED OBSIDIAN NEO-BRUTALIST COMPARISON & MISLEADING VS VERIFIED
           ===================================================================== */}
       <section
-        className="bg-[#09090B] text-[#FFFFFF] border-y border-[#27272A]"
+        className="bg-[#09090B] text-[#FFFFFF] border-y-[3px] border-[#09090B]"
         aria-label="Real-World Accuracy Comparison"
       >
         <div className="max-w-[1280px] mx-auto px-5 sm:px-8 py-20 lg:py-28 space-y-14">
@@ -578,32 +581,36 @@ export const ScrollPipelineShowcase: React.FC<ScrollPipelineShowcaseProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('/app?view=benchmark')}
-              className="inline-flex items-center gap-2 px-5 py-3 rounded bg-[#FF0F5B] hover:bg-[#DC0A4D] active:bg-[#BE0842] text-[#FFFFFF] text-[14px] font-semibold transition-colors duration-150 shrink-0"
+              className="brutal-btn-pink-on-dark inline-flex items-center gap-2 px-5 py-3 text-[14px] font-bold shrink-0"
             >
               <span>Inspect 60-Case Test Suite</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
 
-          {/* 3 Realistic Business Outcome Cards (Credible Before vs. After) */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {/* 3 Realistic Business Outcome Cards (Hard Offset Shadows on Dark) */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {REAL_WORLD_COMPARISONS.map((item) => (
               <div
                 key={item.category}
-                className="rounded-xl bg-[#141417] border border-[#27272A] overflow-hidden flex flex-col justify-between"
+                className="bg-[#141417] border-2 border-[#FFFFFF] flex flex-col justify-between"
+                style={{ boxShadow: `5px 5px 0px ${item.accent}` }}
               >
-                <div className="px-5 py-3.5 border-b border-[#27272A] flex items-center justify-between">
-                  <h3 className="font-display text-[16px] font-bold text-[#FFFFFF]">
+                <div className="px-5 py-3.5 border-b-2 border-[#27272A] flex items-center justify-between">
+                  <h3 className="font-display text-[17px] font-bold text-[#FFFFFF]">
                     {item.category}
                   </h3>
-                  <span className="w-2 h-2 rounded-full bg-[#5BC2F4]" aria-hidden="true" />
+                  <span
+                    className="w-3 h-3 border border-[#FFFFFF]"
+                    style={{ backgroundColor: item.accent }}
+                    aria-hidden="true"
+                  />
                 </div>
 
-                <div className="divide-y divide-[#27272A] flex-1 flex flex-col">
-                  {/* Before */}
-                  <div className="p-5 space-y-1.5 bg-[#09090B]/50">
+                <div className="divide-y-2 divide-[#27272A] flex-1 flex flex-col">
+                  <div className="p-5 space-y-1.5 bg-[#09090B]">
                     <div className="flex items-center justify-between gap-2 text-[12.5px]">
-                      <span className="text-[#9CA3AF] font-medium">
+                      <span className="text-[#9CA3AF] font-semibold">
                         {item.beforeLabel}
                       </span>
                       <span className="font-bold text-[#FF0F5B]">
@@ -615,7 +622,6 @@ export const ScrollPipelineShowcase: React.FC<ScrollPipelineShowcaseProps> = ({
                     </p>
                   </div>
 
-                  {/* After (With Aegistic) */}
                   <div className="p-5 space-y-1.5 flex-1">
                     <div className="flex items-center justify-between gap-2 text-[12.5px]">
                       <span className="text-[#5BC2F4] font-bold">
@@ -635,12 +641,12 @@ export const ScrollPipelineShowcase: React.FC<ScrollPipelineShowcaseProps> = ({
           </div>
 
           {/* =================================================================
-              DYNAMIC INTERACTIVE MISLEADING vs. VERIFIED SHOWCASE
+              DYNAMIC NEO-BRUTALIST MISLEADING vs. VERIFIED SHOWCASE
               ================================================================= */}
-          <div className="space-y-5">
-            {/* Interactive Scenario Switcher + Live Prompt Context */}
+          <div className="space-y-6">
+            {/* Interactive Scenario Switcher + Actions */}
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="inline-flex rounded-lg bg-[#141417] p-1 border border-[#27272A] flex-wrap gap-1">
+              <div className="inline-flex border-2 border-[#FFFFFF] divide-x-2 divide-[#FFFFFF] bg-[#141417] flex-wrap">
                 {BENCHMARK_TRAPS.map((trap) => {
                   const isActive = trap.id === activeTrapId;
                   return (
@@ -648,7 +654,7 @@ export const ScrollPipelineShowcase: React.FC<ScrollPipelineShowcaseProps> = ({
                       key={trap.id}
                       type="button"
                       onClick={() => setActiveTrapId(trap.id)}
-                      className={`px-4 py-2 rounded-md text-[13.5px] font-semibold transition-colors duration-150 ${
+                      className={`px-4 py-2 text-[13.5px] font-bold transition-colors duration-150 ${
                         isActive
                           ? 'bg-[#FF0F5B] text-[#FFFFFF]'
                           : 'text-[#D1D5DB] hover:text-[#FFFFFF] hover:bg-[#09090B]'
@@ -664,9 +670,9 @@ export const ScrollPipelineShowcase: React.FC<ScrollPipelineShowcaseProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowSqlDiff((prev) => !prev)}
-                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-md border border-[#27272A] bg-[#141417] hover:border-[#5BC2F4] text-[13px] font-semibold text-[#D1D5DB] hover:text-[#FFFFFF] transition-colors duration-150"
+                  className="brutal-btn-on-dark inline-flex items-center gap-2 px-4 py-2 bg-[#141417] hover:bg-[#FFFFFF] text-[#FFFFFF] hover:text-[#09090B] text-[13px] font-bold"
                 >
-                  <Code2 className="w-4 h-4 text-[#5BC2F4]" />
+                  <Code2 className="w-4 h-4" />
                   <span>{showSqlDiff ? 'Hide SQL Diff' : 'Compare Underlying SQL'}</span>
                   {showSqlDiff ? (
                     <ChevronUp className="w-3.5 h-3.5" />
@@ -678,7 +684,7 @@ export const ScrollPipelineShowcase: React.FC<ScrollPipelineShowcaseProps> = ({
                 <button
                   type="button"
                   onClick={() => onLaunchQuestion(currentTrap.prompt)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-[#5BC2F4] bg-[#09090B] hover:bg-[#5BC2F4] text-[#5BC2F4] hover:text-[#09090B] text-[13px] font-bold transition-colors duration-150"
+                  className="brutal-btn-on-dark inline-flex items-center gap-1.5 px-4 py-2 bg-[#5BC2F4] text-[#09090B] text-[13px] font-bold"
                 >
                   <span>Test Live in Workspace</span>
                   <ArrowUpRight className="w-4 h-4" />
@@ -687,64 +693,62 @@ export const ScrollPipelineShowcase: React.FC<ScrollPipelineShowcaseProps> = ({
             </div>
 
             {/* Active Question Strip */}
-            <div className="rounded-lg bg-[#141417] border border-[#27272A] px-5 py-3.5 flex flex-wrap items-center justify-between gap-2 text-[14px]">
+            <div className="bg-[#141417] border-2 border-[#27272A] px-5 py-3.5 flex flex-wrap items-center justify-between gap-2 text-[14px]">
               <div className="flex flex-wrap items-center gap-2.5">
-                <span className="text-[#9CA3AF] font-medium">Question asked:</span>
-                <span className="font-semibold text-[#FFFFFF]">
+                <span className="text-[#9CA3AF] font-semibold">Question asked:</span>
+                <span className="font-bold text-[#FFFFFF]">
                   &ldquo;{currentTrap.prompt}&rdquo;
                 </span>
               </div>
-              <span className="text-[13px] text-[#9CA3AF] font-medium">
+              <span className="text-[13px] text-[#5BC2F4] font-bold">
                 {currentTrap.metricContext}
               </span>
             </div>
 
-            {/* HIGH-IMPACT SIDE-BY-SIDE OUTCOME CARDS (Big X Misleading vs Big Check Verified) */}
+            {/* HIGH-IMPACT NEO-BRUTALIST SIDE-BY-SIDE CARDS */}
             <div
               key={currentTrap.id}
-              className="grid grid-cols-1 lg:grid-cols-2 gap-6 animate-stage-fade"
+              className="grid grid-cols-1 lg:grid-cols-2 gap-7 animate-stage-fade"
             >
-              {/* LEFT CARD: MISLEADING (#FF0F5B Bold Highlight + Large X Emblem) */}
-              <div className="rounded-xl bg-[#141417] border-2 border-[#FF0F5B] overflow-hidden flex flex-col justify-between">
-                {/* Bold Top Status Header */}
-                <div className="px-6 py-5 bg-[#FF0F5B]/15 border-b border-[#FF0F5B]/40 flex items-center justify-between gap-4">
+              {/* LEFT CARD: MISLEADING (#FF0F5B Border + 7px Pink Hard Shadow + Big Square X) */}
+              <div className="bg-[#141417] border-[3px] border-[#FF0F5B] shadow-[7px_7px_0px_#FF0F5B] overflow-hidden flex flex-col justify-between">
+                <div className="px-6 py-5 bg-[#FF0F5B]/15 border-b-2 border-[#FF0F5B] flex items-center justify-between gap-4">
                   <div className="flex items-center gap-4">
                     <span
-                      className="w-12 h-12 rounded-lg bg-[#FF0F5B] text-[#FFFFFF] flex items-center justify-center shrink-0"
+                      className="w-13 h-13 w-[52px] h-[52px] bg-[#FF0F5B] border-2 border-[#FFFFFF] text-[#FFFFFF] flex items-center justify-center shrink-0"
                       aria-hidden="true"
                     >
-                      <X className="w-7 h-7 stroke-[2.8]" />
+                      <X className="w-8 h-8 stroke-[3]" />
                     </span>
                     <div>
-                      <div className="font-display text-[20px] sm:text-[22px] font-bold text-[#FF0F5B] leading-tight">
+                      <div className="font-display text-[21px] sm:text-[23px] font-bold text-[#FF0F5B] leading-tight">
                         Misleading Result
                       </div>
-                      <div className="text-[13.5px] font-medium text-[#D1D5DB] mt-0.5">
+                      <div className="text-[13.5px] font-semibold text-[#D1D5DB] mt-0.5">
                         Standard AI (Unchecked SQL)
                       </div>
                     </div>
                   </div>
                 </div>
 
-                {/* Big Business Impact Output */}
                 <div className="p-6 space-y-5 flex-1 flex flex-col justify-between">
                   <div className="space-y-4">
-                    <div className="rounded-lg bg-[#09090B] border border-[#27272A] p-5 space-y-2.5">
-                      <div className="text-[13px] font-medium text-[#9CA3AF]">
+                    <div className="bg-[#09090B] border-2 border-[#27272A] p-5 space-y-2.5">
+                      <div className="text-[13px] font-semibold text-[#9CA3AF]">
                         Reported to stakeholder
                       </div>
                       <div className="flex flex-wrap items-baseline justify-between gap-3">
-                        <span className="font-display text-[36px] sm:text-[42px] font-bold text-[#9CA3AF] line-through decoration-[#FF0F5B] decoration-[3px] tabular-nums leading-none">
+                        <span className="font-display text-[36px] sm:text-[42px] font-bold text-[#9CA3AF] line-through decoration-[#FF0F5B] decoration-[4px] tabular-nums leading-none">
                           {currentTrap.wrongMetricValue}
                         </span>
-                        <span className="px-3 py-1 rounded bg-[#FF0F5B] text-[#FFFFFF] text-[13px] font-bold">
+                        <span className="px-3 py-1 bg-[#FF0F5B] border-2 border-[#FFFFFF] text-[#FFFFFF] text-[13px] font-bold">
                           {currentTrap.wrongImpactBadge}
                         </span>
                       </div>
                     </div>
 
                     <div className="space-y-1.5">
-                      <h3 className="font-display text-[17px] font-bold text-[#FFFFFF]">
+                      <h3 className="font-display text-[18px] font-bold text-[#FFFFFF]">
                         {currentTrap.wrongHeadline}
                       </h3>
                       <p className="text-[14.5px] text-[#D1D5DB] leading-relaxed">
@@ -754,11 +758,11 @@ export const ScrollPipelineShowcase: React.FC<ScrollPipelineShowcaseProps> = ({
                   </div>
 
                   {showSqlDiff && (
-                    <div className="pt-4 border-t border-[#27272A] space-y-2 animate-stage-fade">
-                      <div className="text-[12.5px] font-semibold text-[#FF0F5B]">
+                    <div className="pt-4 border-t-2 border-[#27272A] space-y-2 animate-stage-fade">
+                      <div className="text-[12.5px] font-bold text-[#FF0F5B]">
                         Unchecked SQL generated
                       </div>
-                      <pre className="rounded-md bg-[#09090B] border border-[#FF0F5B]/40 p-4 font-mono text-[12px] leading-[1.65] text-[#D1D5DB] overflow-x-auto whitespace-pre-wrap">
+                      <pre className="bg-[#09090B] border-2 border-[#FF0F5B] p-4 font-mono text-[12px] leading-[1.65] text-[#D1D5DB] overflow-x-auto whitespace-pre-wrap">
                         <code>{currentTrap.baselineSql}</code>
                       </pre>
                     </div>
@@ -766,47 +770,45 @@ export const ScrollPipelineShowcase: React.FC<ScrollPipelineShowcaseProps> = ({
                 </div>
               </div>
 
-              {/* RIGHT CARD: VERIFIED (#5BC2F4 Bold Highlight + Large Check Emblem) */}
-              <div className="rounded-xl bg-[#141417] border-2 border-[#5BC2F4] overflow-hidden flex flex-col justify-between">
-                {/* Bold Top Status Header */}
-                <div className="px-6 py-5 bg-[#5BC2F4]/15 border-b border-[#5BC2F4]/40 flex items-center justify-between gap-4">
+              {/* RIGHT CARD: VERIFIED (#5BC2F4 Border + 7px Sky Hard Shadow + Big Square Check) */}
+              <div className="bg-[#141417] border-[3px] border-[#5BC2F4] shadow-[7px_7px_0px_#5BC2F4] overflow-hidden flex flex-col justify-between">
+                <div className="px-6 py-5 bg-[#5BC2F4]/15 border-b-2 border-[#5BC2F4] flex items-center justify-between gap-4">
                   <div className="flex items-center gap-4">
                     <span
-                      className="w-12 h-12 rounded-lg bg-[#5BC2F4] text-[#09090B] flex items-center justify-center shrink-0"
+                      className="w-[52px] h-[52px] bg-[#5BC2F4] border-2 border-[#FFFFFF] text-[#09090B] flex items-center justify-center shrink-0"
                       aria-hidden="true"
                     >
-                      <Check className="w-7 h-7 stroke-[2.8]" />
+                      <Check className="w-8 h-8 stroke-[3]" />
                     </span>
                     <div>
-                      <div className="font-display text-[20px] sm:text-[22px] font-bold text-[#5BC2F4] leading-tight">
+                      <div className="font-display text-[21px] sm:text-[23px] font-bold text-[#5BC2F4] leading-tight">
                         Verified Result
                       </div>
-                      <div className="text-[13.5px] font-medium text-[#D1D5DB] mt-0.5">
+                      <div className="text-[13.5px] font-semibold text-[#D1D5DB] mt-0.5">
                         Aegistic (Governed &amp; Audited)
                       </div>
                     </div>
                   </div>
                 </div>
 
-                {/* Big Business Impact Output */}
                 <div className="p-6 space-y-5 flex-1 flex flex-col justify-between">
                   <div className="space-y-4">
-                    <div className="rounded-lg bg-[#09090B] border border-[#27272A] p-5 space-y-2.5">
-                      <div className="text-[13px] font-medium text-[#9CA3AF]">
+                    <div className="bg-[#09090B] border-2 border-[#27272A] p-5 space-y-2.5">
+                      <div className="text-[13px] font-semibold text-[#9CA3AF]">
                         Verified business output
                       </div>
                       <div className="flex flex-wrap items-baseline justify-between gap-3">
                         <span className="font-display text-[36px] sm:text-[42px] font-bold text-[#FFFFFF] tabular-nums leading-none">
                           {currentTrap.verifiedMetricValue}
                         </span>
-                        <span className="px-3 py-1 rounded bg-[#5BC2F4] text-[#09090B] text-[13px] font-bold">
+                        <span className="px-3 py-1 bg-[#5BC2F4] border-2 border-[#FFFFFF] text-[#09090B] text-[13px] font-bold">
                           {currentTrap.verifiedBadge}
                         </span>
                       </div>
                     </div>
 
                     <div className="space-y-1.5">
-                      <h3 className="font-display text-[17px] font-bold text-[#FFFFFF]">
+                      <h3 className="font-display text-[18px] font-bold text-[#FFFFFF]">
                         {currentTrap.verifiedHeadline}
                       </h3>
                       <p className="text-[14.5px] text-[#D1D5DB] leading-relaxed">
@@ -816,11 +818,11 @@ export const ScrollPipelineShowcase: React.FC<ScrollPipelineShowcaseProps> = ({
                   </div>
 
                   {showSqlDiff && (
-                    <div className="pt-4 border-t border-[#27272A] space-y-2 animate-stage-fade">
-                      <div className="text-[12.5px] font-semibold text-[#5BC2F4]">
+                    <div className="pt-4 border-t-2 border-[#27272A] space-y-2 animate-stage-fade">
+                      <div className="text-[12.5px] font-bold text-[#5BC2F4]">
                         Governed SQL compiled by Aegistic
                       </div>
-                      <pre className="rounded-md bg-[#09090B] border border-[#5BC2F4]/40 p-4 font-mono text-[12px] leading-[1.65] text-[#F9FAFB] overflow-x-auto whitespace-pre-wrap">
+                      <pre className="bg-[#09090B] border-2 border-[#5BC2F4] p-4 font-mono text-[12px] leading-[1.65] text-[#F9FAFB] overflow-x-auto whitespace-pre-wrap">
                         <code>{currentTrap.aegisticSql}</code>
                       </pre>
                     </div>
@@ -833,19 +835,19 @@ export const ScrollPipelineShowcase: React.FC<ScrollPipelineShowcaseProps> = ({
       </section>
 
       {/* =====================================================================
-          BAND 3: SCROLL-KINETIC APPROVED METRICS STRIP
+          BAND 3: NEO-BRUTALIST SCROLL-KINETIC METRIC CONTRACT STRIP
           ===================================================================== */}
       <section
         ref={marqueeRef}
-        className="bg-[#F7F8FA] border-b border-[#E5E7EB] py-16 lg:py-20 overflow-hidden"
+        className="dot-grid-canvas border-b-[2px] border-[#09090B] py-16 lg:py-20 overflow-hidden"
         aria-label="Approved Business Metrics"
       >
         <div className="max-w-[1280px] mx-auto px-5 sm:px-8 mb-10 flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-2">
-            <h2 className="font-display text-[28px] sm:text-[34px] font-bold tracking-[-0.03em] text-[#09090B]">
+            <h2 className="font-display text-[28px] sm:text-[36px] font-bold tracking-[-0.03em] text-[#09090B]">
               Ready-to-explore company metrics. Click any card to try live.
             </h2>
-            <p className="text-[15px] text-[#4B5563]">
+            <p className="text-[15px] font-medium text-[#4B5563]">
               Pre-approved by Finance and Operations so teams get answers immediately
               without waiting in the data request queue.
             </p>
@@ -853,7 +855,7 @@ export const ScrollPipelineShowcase: React.FC<ScrollPipelineShowcaseProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('/app?view=metrics')}
-            className="text-[14px] font-semibold text-[#FF0F5B] hover:text-[#DC0A4D] inline-flex items-center gap-1.5 transition-colors duration-150"
+            className="brutal-btn-primary px-4 py-2 text-[13.5px] font-bold inline-flex items-center gap-1.5"
           >
             <span>Browse Metric Catalog</span>
             <ArrowRight className="w-4 h-4" />
@@ -861,9 +863,9 @@ export const ScrollPipelineShowcase: React.FC<ScrollPipelineShowcaseProps> = ({
         </div>
 
         {/* Two Opposing Scroll-Linked Kinetic Rows */}
-        <div className="space-y-4 px-5 sm:px-8">
+        <div className="space-y-5 px-5 sm:px-8">
           <div
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-[1320px] mx-auto transition-transform duration-150 ease-swiss"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 max-w-[1320px] mx-auto transition-transform duration-150 ease-swiss"
             style={{ transform: `translate3d(${marqueeShift * 0.35}px, 0, 0)` }}
           >
             {METRIC_STRIP_ROW_1.map((item) => (
@@ -871,19 +873,19 @@ export const ScrollPipelineShowcase: React.FC<ScrollPipelineShowcaseProps> = ({
                 key={item.label}
                 type="button"
                 onClick={() => onLaunchQuestion(item.prompt)}
-                className="group text-left rounded-lg border border-[#BDC4D0] bg-[#FFFFFF] hover:border-[#09090B] p-4 space-y-2 transition-colors duration-150 focus:outline-none focus-visible:border-[#FF0F5B]"
+                className="brutal-btn group text-left bg-[#FFFFFF] hover:bg-[#F7F8FA] p-4 space-y-2 focus:outline-none"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[13px] font-semibold text-[#67689E]">
+                  <span className="px-2 py-0.5 bg-[#67689E] text-[#FFFFFF] border border-[#09090B] text-[12px] font-bold">
                     {item.key}
                   </span>
-                  <ArrowUpRight className="w-4 h-4 text-[#4B5563] group-hover:text-[#FF0F5B] transition-colors duration-150" />
+                  <ArrowUpRight className="w-4 h-4 text-[#09090B] group-hover:text-[#FF0F5B] transition-colors duration-150" />
                 </div>
-                <div className="font-display text-[17px] font-bold text-[#09090B]">
+                <div className="font-display text-[17.5px] font-bold text-[#09090B]">
                   {item.label}
                 </div>
-                <div className="text-[13px] text-[#4B5563] flex items-start gap-1.5 leading-snug">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#5BC2F4] shrink-0 mt-0.5" />
+                <div className="text-[13px] font-medium text-[#4B5563] flex items-start gap-1.5 leading-snug">
+                  <CheckCircle2 className="w-4 h-4 text-[#5BC2F4] shrink-0 mt-0.5" />
                   <span>{item.summary}</span>
                 </div>
               </button>
@@ -891,7 +893,7 @@ export const ScrollPipelineShowcase: React.FC<ScrollPipelineShowcaseProps> = ({
           </div>
 
           <div
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-[1320px] mx-auto transition-transform duration-150 ease-swiss"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 max-w-[1320px] mx-auto transition-transform duration-150 ease-swiss"
             style={{ transform: `translate3d(${-marqueeShift * 0.35}px, 0, 0)` }}
           >
             {METRIC_STRIP_ROW_2.map((item) => (
@@ -899,19 +901,19 @@ export const ScrollPipelineShowcase: React.FC<ScrollPipelineShowcaseProps> = ({
                 key={item.label}
                 type="button"
                 onClick={() => onLaunchQuestion(item.prompt)}
-                className="group text-left rounded-lg border border-[#BDC4D0] bg-[#FFFFFF] hover:border-[#09090B] p-4 space-y-2 transition-colors duration-150 focus:outline-none focus-visible:border-[#FF0F5B]"
+                className="brutal-btn group text-left bg-[#FFFFFF] hover:bg-[#F7F8FA] p-4 space-y-2 focus:outline-none"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[13px] font-semibold text-[#67689E]">
+                  <span className="px-2 py-0.5 bg-[#67689E] text-[#FFFFFF] border border-[#09090B] text-[12px] font-bold">
                     {item.key}
                   </span>
-                  <ArrowUpRight className="w-4 h-4 text-[#4B5563] group-hover:text-[#FF0F5B] transition-colors duration-150" />
+                  <ArrowUpRight className="w-4 h-4 text-[#09090B] group-hover:text-[#FF0F5B] transition-colors duration-150" />
                 </div>
-                <div className="font-display text-[17px] font-bold text-[#09090B]">
+                <div className="font-display text-[17.5px] font-bold text-[#09090B]">
                   {item.label}
                 </div>
-                <div className="text-[13px] text-[#4B5563] flex items-start gap-1.5 leading-snug">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#5BC2F4] shrink-0 mt-0.5" />
+                <div className="text-[13px] font-medium text-[#4B5563] flex items-start gap-1.5 leading-snug">
+                  <CheckCircle2 className="w-4 h-4 text-[#5BC2F4] shrink-0 mt-0.5" />
                   <span>{item.summary}</span>
                 </div>
               </button>

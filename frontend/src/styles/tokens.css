@@ -1,5 +1,6 @@
-/* Aegistic Design System
- * Swiss Geometric Editorial Modern — Strict Locked Hex Palette
+/* Aegistic Design System — Neo-Brutalist Edition
+ * Strict Locked Hex Palette — Zero Color Changes
+ * Hard 2px–3px ink borders, 0px architectural corners, tactile hard-offset shadows.
  */
 
 :root {
@@ -30,7 +31,7 @@
   /* Secondary Supporting Series & Accents */
   --color-secondary: #67689E;
 
-  /* Structural Hairline Borders & Gridlines */
+  /* Structural Borders & Gridlines */
   --color-border-strong: #BDC4D0;
   --color-border-subtle: #E5E7EB;
 
@@ -45,6 +46,15 @@
   --font-display: 'Space Grotesk', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
   --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-code: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Neo-Brutalist Hard Offset Shadows */
+  --shadow-brutal-xs: 2px 2px 0px #09090B;
+  --shadow-brutal-sm: 3px 3px 0px #09090B;
+  --shadow-brutal-md: 5px 5px 0px #09090B;
+  --shadow-brutal-lg: 8px 8px 0px #09090B;
+  --shadow-brutal-pink: 5px 5px 0px #FF0F5B;
+  --shadow-brutal-sky: 5px 5px 0px #5BC2F4;
+  --shadow-brutal-indigo: 5px 5px 0px #67689E;
 
   /* Motion */
   --ease-swiss: cubic-bezier(0.22, 1, 0.36, 1);

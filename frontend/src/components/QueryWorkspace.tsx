@@ -91,7 +91,7 @@ function renderHighlightedSqlSnippet(snippet: string): React.ReactNode {
       return (
         <span
           key={idx}
-          className="px-1.5 py-0.5 rounded bg-[#FF0F5B] text-[#FFFFFF] font-semibold"
+          className="px-1.5 py-0.5 bg-[#FF0F5B] text-[#FFFFFF] font-bold"
         >
           {part}
         </span>
@@ -117,7 +117,6 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [response, setResponse] = useState<QueryResponse | null>(null);
 
-  // Audit Trail Drawer starts collapsed by default and slides open smoothly
   const [isAuditOpen, setIsAuditOpen] = useState(false);
 
   const [pinState, setPinState] = useState<'idle' | 'pinning' | 'pinned' | 'error'>('idle');
@@ -154,7 +153,6 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
     }
   };
 
-  // Auto-load verified starter query on first /app visit with Audit Trail staying collapsed
   useEffect(() => {
     if (externalQuestion) {
       didInitialLoad.current = true;
@@ -242,10 +240,10 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
     <div className="flex flex-1 min-w-0 min-h-screen bg-[#FFFFFF]">
       {/* Center Analytics Canvas */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Clean Minimal Workspace Header */}
-        <header className="sticky top-[60px] lg:top-0 z-10 bg-[#FFFFFF]/95 backdrop-blur-sm border-b border-[#E5E7EB] px-5 sm:px-8 h-[68px] flex items-center justify-between gap-4">
+        {/* Tamed Neo-Brutalist Top Header */}
+        <header className="sticky top-[62px] lg:top-0 z-10 bg-[#FFFFFF] border-b-[1.5px] border-[#09090B] px-5 sm:px-8 h-[70px] flex items-center justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="font-display text-[20px] font-bold text-[#09090B] leading-tight">
+            <h1 className="font-display text-[21px] font-bold text-[#09090B] leading-tight">
               Ask Aegistic
             </h1>
           </div>
@@ -254,23 +252,23 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
             type="button"
             onClick={() => setIsAuditOpen((prev) => !prev)}
             aria-expanded={isAuditOpen}
-            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded border text-[13px] font-semibold transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF0F5B] shrink-0 ${
+            className={`brutal-btn inline-flex items-center gap-2 px-3.5 py-2 text-[13px] font-bold shrink-0 ${
               isAuditOpen
-                ? 'border-[#09090B] bg-[#F7F8FA] text-[#09090B]'
-                : 'border-[#BDC4D0] bg-[#FFFFFF] text-[#09090B] hover:border-[#09090B]'
+                ? 'bg-[#5BC2F4] text-[#09090B]'
+                : 'bg-[#FFFFFF] hover:bg-[#F7F8FA] text-[#09090B]'
             }`}
           >
             {isAuditOpen ? (
-              <PanelRightClose className="w-4 h-4 text-[#FF0F5B]" />
+              <PanelRightClose className="w-4 h-4 text-[#09090B]" />
             ) : (
-              <PanelRightOpen className="w-4 h-4 text-[#4B5563]" />
+              <PanelRightOpen className="w-4 h-4 text-[#09090B]" />
             )}
             <span className="hidden sm:inline">Inspect Audit Trail</span>
             <span className="sm:hidden">Audit Trail</span>
             {guardrailTotalCount > 0 && (
-              <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold tabular-nums pl-2 border-l border-[#E5E7EB]">
+              <span className="inline-flex items-center gap-1.5 text-[12px] font-bold tabular-nums pl-2 border-l border-[#09090B]">
                 <span
-                  className={`w-1.5 h-1.5 rounded-full ${
+                  className={`w-2 h-2 border border-[#09090B] ${
                     guardrailPassedCount === guardrailTotalCount
                       ? 'bg-[#5BC2F4]'
                       : 'bg-[#FF0F5B]'
@@ -284,29 +282,29 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
         </header>
 
         {/* Main Workspace Body */}
-        <div className="flex-1 px-5 sm:px-8 py-6 space-y-7 max-w-[1160px] w-full mx-auto">
-          {/* Command Bar & Scenario Chips */}
+        <div className="flex-1 px-5 sm:px-8 py-6 space-y-6 max-w-[1160px] w-full mx-auto">
+          {/* Command Bar & De-Noised Scenario Chips */}
           <section className="space-y-3.5" aria-label="Query Command Bar">
             <form
               onSubmit={handleSubmit}
-              className="flex flex-col sm:flex-row items-stretch gap-2.5"
+              className="flex flex-col sm:flex-row items-stretch gap-3"
             >
-              <div className="relative flex-1">
-                <Search className="w-4 h-4 text-[#4B5563] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <div className="relative flex-1 bg-[#FFFFFF] border-[1.5px] border-[#09090B] transition-shadow duration-100 focus-within:shadow-[3px_3px_0_#09090B]">
+                <Search className="w-4 h-4 text-[#09090B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={question}
                   onChange={(e) => setQuestion(e.target.value)}
                   placeholder="Ask a governed question in Indonesian or English..."
                   aria-label="Analytics question"
-                  className="w-full pl-10 pr-4 py-3 rounded border border-[#09090B] bg-[#FFFFFF] text-[14px] text-[#09090B] placeholder:text-[#4B5563] transition-colors duration-150 focus:outline-none focus:border-[#FF0F5B] focus:ring-1 focus:ring-[#FF0F5B]"
+                  className="w-full pl-10 pr-4 py-3 bg-transparent text-[14px] font-semibold text-[#09090B] placeholder:text-[#4B5563] focus:outline-none"
                   disabled={loading}
                 />
               </div>
               <button
                 type="submit"
                 disabled={loading || !question.trim()}
-                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded bg-[#FF0F5B] hover:bg-[#DC0A4D] active:bg-[#BE0842] disabled:opacity-60 disabled:cursor-not-allowed text-[#FFFFFF] text-[14px] font-semibold transition-colors duration-150 shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF0F5B] focus-visible:ring-offset-1"
+                className="brutal-btn-primary inline-flex items-center justify-center gap-2 px-6 py-3 disabled:opacity-60 disabled:cursor-not-allowed text-[14px] font-bold shrink-0"
               >
                 {loading ? (
                   <>
@@ -322,10 +320,17 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
               </button>
             </form>
 
-            {/* Clean White Scenario Trigger Chips with 6px Solid Color Dots */}
+            {/* De-Noised Scenario Trigger Chips (Flat at rest, hard shadow on hover/active) */}
             <div className="flex flex-wrap items-center gap-2">
               {SAMPLE_QUERIES.map((item) => {
                 const isSelected = response?.question === item.question;
+                const activeClasses =
+                  item.dotColor === '#5BC2F4'
+                    ? 'bg-[#5BC2F4] text-[#09090B] border-[1.5px] border-[#09090B] shadow-[2px_2px_0_#09090B]'
+                    : item.dotColor === '#67689E'
+                      ? 'bg-[#67689E] text-[#FFFFFF] border-[1.5px] border-[#09090B] shadow-[2px_2px_0_#09090B]'
+                      : 'bg-[#09090B] text-[#FFFFFF] border-[1.5px] border-[#09090B] shadow-[2px_2px_0_#FF0F5B]';
+
                 return (
                   <button
                     key={item.question}
@@ -334,21 +339,41 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
                     onClick={() =>
                       void executeQuestion(item.question, { openAudit: true })
                     }
-                    className={`inline-flex items-center gap-2 px-3 py-1.5 rounded border text-left transition-colors duration-150 focus:outline-none focus-visible:border-[#FF0F5B] ${
+                    className={`inline-flex items-center gap-2 px-3 py-1.5 text-left transition-[border-color,box-shadow,transform,background-color] duration-100 ${
                       isSelected
-                        ? 'border-[#09090B] bg-[#F7F8FA]'
-                        : 'border-[#E5E7EB] bg-[#FFFFFF] hover:border-[#09090B] hover:bg-[#F7F8FA]'
+                        ? activeClasses
+                        : 'bg-[#FFFFFF] text-[#09090B] border border-[#BDC4D0] hover:border-[#09090B] hover:shadow-[2px_2px_0_#09090B] hover:-translate-x-[1px] hover:-translate-y-[1px] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none'
                     }`}
                   >
                     <span
-                      className="w-1.5 h-1.5 rounded-full shrink-0"
+                      className={`w-2 h-2 shrink-0 ${
+                        isSelected && item.dotColor !== '#5BC2F4'
+                          ? 'border border-[#FFFFFF]'
+                          : 'border border-[#09090B]'
+                      }`}
                       style={{ backgroundColor: item.dotColor }}
                       aria-hidden="true"
                     />
-                    <span className="text-[12px] font-semibold text-[#4B5563] shrink-0">
+                    <span
+                      className={`text-[12px] font-bold shrink-0 ${
+                        isSelected
+                          ? item.dotColor === '#5BC2F4'
+                            ? 'text-[#09090B]'
+                            : 'text-[#FFFFFF]'
+                          : 'text-[#4B5563]'
+                      }`}
+                    >
                       {item.tag}
                     </span>
-                    <span className="text-[12.5px] font-medium text-[#09090B]">
+                    <span
+                      className={`text-[12.5px] font-semibold ${
+                        isSelected
+                          ? item.dotColor === '#5BC2F4'
+                            ? 'text-[#09090B]'
+                            : 'text-[#FFFFFF]'
+                          : 'text-[#09090B]'
+                      }`}
+                    >
                       {item.question}
                     </span>
                   </button>
@@ -359,9 +384,9 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
 
           {/* Network Error Strip (Dark Obsidian) */}
           {error && (
-            <div className="rounded-md bg-[#09090B] text-[#FFFFFF] px-5 py-4 flex items-start gap-3">
+            <div className="bg-[#09090B] border-[1.5px] border-[#09090B] text-[#FFFFFF] px-5 py-4 flex items-start gap-3">
               <span
-                className="w-2 h-2 rounded-full bg-[#FF0F5B] shrink-0 mt-1.5"
+                className="w-2.5 h-2.5 bg-[#FF0F5B] border border-[#FFFFFF] shrink-0 mt-1"
                 aria-hidden="true"
               />
               <div className="min-w-0">
@@ -375,9 +400,9 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
 
           {/* Loading State */}
           {loading && (
-            <div className="border-t border-[#E5E7EB] py-10 flex items-center gap-3 text-[#4B5563]">
-              <Loader2 className="w-4 h-4 text-[#FF0F5B] animate-spin shrink-0" />
-              <span className="text-[14px] font-medium text-[#09090B]">
+            <div className="bg-[#F9FAFB] border-[1.5px] border-[#09090B] px-5 py-5 flex items-center gap-3">
+              <Loader2 className="w-5 h-5 text-[#FF0F5B] animate-spin shrink-0" />
+              <span className="text-[14px] font-bold text-[#09090B]">
                 Compiling semantic query plan and verifying SQL AST...
               </span>
             </div>
@@ -388,38 +413,34 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
             <div className="space-y-6 animate-stage-fade">
               {response.status === 'verified' ? (
                 <>
-                  {/* Verified Summary Header Strip */}
-                  <div className="border-t border-b border-[#E5E7EB] py-4 flex flex-wrap items-center justify-between gap-4">
+                  {/* Passive Result Summary Banner (Flat 1.5px border, zero shadow) */}
+                  <div className="bg-[#F9FAFB] border-[1.5px] border-[#09090B] px-5 py-4 flex flex-wrap items-center justify-between gap-4">
                     <div className="space-y-1.5 min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-3">
-                        <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#09090B]">
-                          <span
-                            className="w-2 h-2 rounded-full bg-[#5BC2F4]"
-                            aria-hidden="true"
-                          />
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-[#5BC2F4] border border-[#09090B] text-[12px] font-bold text-[#09090B]">
                           Verified by Semantic Layer
                         </span>
-                        <span className="text-[12.5px] font-medium text-[#4B5563] tabular-nums">
+                        <span className="text-[12.5px] font-semibold text-[#4B5563] tabular-nums">
                           {response.audit_trail.row_count} rows ·{' '}
                           {response.audit_trail.latency_ms.toFixed(1)} ms
                         </span>
                       </div>
-                      <p className="text-[15px] font-medium text-[#09090B] leading-snug">
+                      <p className="text-[15px] font-bold text-[#09090B] leading-snug">
                         {response.summary}
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex items-center gap-2.5 shrink-0">
                       {pinState === 'pinned' ? (
                         <>
-                          <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded border border-[#5BC2F4] bg-[#FFFFFF] text-[#09090B] text-[13px] font-semibold">
-                            <Check className="w-3.5 h-3.5 text-[#5BC2F4]" />
+                          <span className="inline-flex items-center gap-1.5 px-3 py-2 border-[1.5px] border-[#09090B] bg-[#5BC2F4] text-[#09090B] text-[13px] font-bold">
+                            <Check className="w-4 h-4" />
                             Pinned
                           </span>
                           <button
                             type="button"
                             onClick={onNavigateDashboard}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded border border-[#BDC4D0] bg-[#FFFFFF] hover:border-[#09090B] text-[#09090B] text-[13px] font-semibold transition-colors duration-150"
+                            className="brutal-btn inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#FFFFFF] hover:bg-[#F7F8FA] text-[#09090B] text-[13px] font-bold"
                           >
                             <span>View Dashboard</span>
                             <ExternalLink className="w-3.5 h-3.5" />
@@ -430,7 +451,7 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
                           type="button"
                           onClick={handlePin}
                           disabled={pinState === 'pinning'}
-                          className="inline-flex items-center gap-2 px-4 py-2 rounded bg-[#FF0F5B] hover:bg-[#DC0A4D] active:bg-[#BE0842] disabled:opacity-60 text-[#FFFFFF] text-[13px] font-semibold transition-colors duration-150"
+                          className="brutal-btn-primary inline-flex items-center gap-2 px-4 py-2 disabled:opacity-60 text-[13px] font-bold"
                         >
                           {pinState === 'pinning' ? (
                             <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -444,31 +465,30 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
                   </div>
 
                   {pinError && (
-                    <div className="rounded bg-[#FFF5F8] border border-[#E5E7EB] px-4 py-2.5 text-[13px] text-[#09090B] flex items-center gap-2">
+                    <div className="bg-[#FFF5F8] border-[1.5px] border-[#09090B] px-4 py-2.5 text-[13px] font-bold text-[#09090B] flex items-center gap-2">
                       <span
-                        className="w-1.5 h-1.5 rounded-full bg-[#FF0F5B] shrink-0"
+                        className="w-2 h-2 bg-[#FF0F5B] border border-[#09090B] shrink-0"
                         aria-hidden="true"
                       />
                       <span>{pinError}</span>
                     </div>
                   )}
 
-                  {/* Primary Visualization Frame with Docked Tier-A Caveat Header Band */}
-                  <section className="rounded-md border border-[#BDC4D0] bg-[#FFFFFF] overflow-hidden">
-                    {/* Chart Title Bar */}
+                  {/* Passive Chart Card (Flat 1.5px outer border, 1px #E5E7EB inner dividers, zero shadow) */}
+                  <section className="bg-[#FFFFFF] border-[1.5px] border-[#09090B] overflow-hidden">
                     <div className="px-5 py-4 border-b border-[#E5E7EB] flex items-center justify-between gap-3">
-                      <h2 className="font-display text-[17px] font-bold text-[#09090B] truncate">
+                      <h2 className="font-display text-[17.5px] font-bold text-[#09090B] truncate">
                         {response.chart_spec?.title || 'Query visualization'}
                       </h2>
                       {response.chart_spec && (
-                        <span className="text-[12px] font-medium text-[#4B5563] shrink-0">
+                        <span className="px-2.5 py-0.5 bg-[#F7F8FA] border border-[#09090B] text-[12px] font-bold text-[#09090B] shrink-0">
                           {CHART_TYPE_LABELS[response.chart_spec.chart_type] ??
                             response.chart_spec.chart_type}
                         </span>
                       )}
                     </div>
 
-                    {/* Tier A — Seamless Docked Data Caveat Band (Zero border-l-4, Zero Raw Enum) */}
+                    {/* Tier A — Docked Partial Period Strip (1px #E5E7EB divider, crisp 1px pill) */}
                     {editorialWarnings.length > 0 && (
                       <div className="divide-y divide-[#E5E7EB] border-b border-[#E5E7EB] bg-[#FFF5F8]">
                         {editorialWarnings.map((warn, idx) => (
@@ -478,20 +498,20 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
                           >
                             <div className="flex items-center gap-2.5 shrink-0">
                               <span
-                                className="relative flex h-2 w-2 shrink-0"
+                                className="relative flex h-2.5 w-2.5 shrink-0"
                                 aria-hidden="true"
                               >
-                                <span className="animate-live-ring absolute inline-flex h-full w-full rounded-full bg-[#FF0F5B]" />
-                                <span className="relative inline-flex rounded-full h-2 w-2 bg-[#FF0F5B]" />
+                                <span className="animate-live-ring absolute inline-flex h-full w-full bg-[#FF0F5B]" />
+                                <span className="relative inline-flex h-2.5 w-2.5 bg-[#FF0F5B] border border-[#09090B]" />
                               </span>
                               <span className="text-[13px] font-bold text-[#09090B]">
                                 {warn.label}
                               </span>
-                              <span className="px-2 py-0.5 rounded bg-[#FFFFFF] border border-[#E5E7EB] text-[12px] font-semibold text-[#09090B] tabular-nums">
+                              <span className="px-2 py-0.5 bg-[#FFFFFF] border border-[#09090B] text-[12px] font-bold text-[#09090B] tabular-nums">
                                 {warn.pill}
                               </span>
                             </div>
-                            <p className="text-[13px] text-[#4B5563] leading-snug">
+                            <p className="text-[13px] font-medium text-[#4B5563] leading-snug">
                               {warn.message}
                             </p>
                           </div>
@@ -510,31 +530,31 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
                     </div>
                   </section>
 
-                  {/* Sortable Data Table */}
+                  {/* Passive Sortable Data Table (Flat 1.5px outer border, 1px #E5E7EB row dividers) */}
                   {response.data.length > 0 &&
                     response.chart_spec?.chart_type !== 'table' && (
                       <section className="space-y-3">
                         <div className="flex items-center justify-between">
-                          <h3 className="font-display text-[15.5px] font-bold text-[#09090B]">
+                          <h3 className="font-display text-[16px] font-bold text-[#09090B]">
                             Verified data table{' '}
-                            <span className="text-[13px] font-medium text-[#4B5563] tabular-nums">
+                            <span className="text-[13px] font-semibold text-[#4B5563] tabular-nums">
                               ({response.data.length} rows)
                             </span>
                           </h3>
                           <button
                             type="button"
                             onClick={() => setShowTableSection((prev) => !prev)}
-                            className="text-[13px] font-semibold text-[#09090B] hover:text-[#FF0F5B] transition-colors duration-150"
+                            className="brutal-chip px-3 py-1 bg-[#FFFFFF] hover:bg-[#5BC2F4] text-[12.5px] font-bold text-[#09090B]"
                           >
                             {showTableSection ? 'Hide table' : 'Show table'}
                           </button>
                         </div>
 
                         {showTableSection && (
-                          <div className="overflow-x-auto rounded border border-[#E5E7EB]">
+                          <div className="overflow-x-auto bg-[#FFFFFF] border-[1.5px] border-[#09090B]">
                             <table className="w-full text-left border-collapse">
                               <thead>
-                                <tr className="bg-[#F7F8FA] border-b border-[#BDC4D0]">
+                                <tr className="bg-[#F7F8FA] border-b border-[#D1D5DB]">
                                   {response.columns.map((col) => {
                                     const numeric =
                                       col.is_metric || isNumericFormat(col.format);
@@ -542,16 +562,16 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
                                     return (
                                       <th
                                         key={col.key}
-                                        className={`px-4 py-3 text-[12.5px] font-semibold text-[#4B5563] whitespace-nowrap ${
+                                        className={`px-4 py-3 text-[12.5px] font-bold text-[#09090B] whitespace-nowrap ${
                                           numeric ? 'text-right' : 'text-left'
                                         }`}
                                       >
                                         <button
                                           type="button"
                                           onClick={() => handleSort(col.key)}
-                                          className={`inline-flex items-center gap-1.5 hover:text-[#09090B] transition-colors duration-150 ${
+                                          className={`inline-flex items-center gap-1.5 hover:text-[#FF0F5B] transition-colors duration-150 ${
                                             numeric ? 'flex-row-reverse' : ''
-                                          } ${isSorted ? 'text-[#09090B]' : ''}`}
+                                          }`}
                                         >
                                           <span>{col.label}</span>
                                           {isSorted ? (
@@ -561,7 +581,7 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
                                               <ArrowDown className="w-3.5 h-3.5 text-[#FF0F5B]" />
                                             )
                                           ) : (
-                                            <ArrowUpDown className="w-3.5 h-3.5 text-[#9CA3AF]" />
+                                            <ArrowUpDown className="w-3.5 h-3.5 text-[#4B5563]" />
                                           )}
                                         </button>
                                       </th>
@@ -583,8 +603,8 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
                                           key={col.key}
                                           className={`px-4 py-2.5 text-[13.5px] whitespace-nowrap ${
                                             numeric
-                                              ? 'text-right font-semibold text-[#09090B] tabular-nums'
-                                              : 'text-left text-[#09090B]'
+                                              ? 'text-right font-bold text-[#09090B] tabular-nums'
+                                              : 'text-left font-medium text-[#09090B]'
                                           }`}
                                         >
                                           {formatValue(row[col.key], col.format)}
@@ -601,11 +621,11 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
                     )}
                 </>
               ) : (
-                /* Tier B — Dark Obsidian Interception Panel (Guardrail Blocks / Ambiguous / Refusals) */
-                <section className="rounded-lg bg-[#09090B] text-[#FFFFFF] p-6 sm:p-7 space-y-5">
+                /* Tier B — Deep Obsidian Interception Panel (Clean 1.5px border, zero passive shadow) */
+                <section className="bg-[#09090B] border-[1.5px] border-[#09090B] text-[#FFFFFF] p-6 sm:p-7 space-y-5">
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-[#FF0F5B] text-[#FFFFFF] text-[12.5px] font-bold">
-                      <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+                    <span className="inline-flex items-center gap-2 px-3 py-1 bg-[#FF0F5B] border-2 border-[#FFFFFF] text-[#FFFFFF] text-[13px] font-bold">
+                      <ShieldAlert className="w-4 h-4 shrink-0" />
                       {response.status === 'guardrail_blocked'
                         ? 'AST Guardrail Blocked'
                         : response.status === 'clarification_required'
@@ -613,7 +633,7 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
                           : 'Metric Out of Scope'}
                     </span>
 
-                    <span className="text-[13px] font-medium text-[#9CA3AF] tabular-nums">
+                    <span className="text-[13px] font-bold text-[#D1D5DB] tabular-nums">
                       {response.status === 'guardrail_blocked'
                         ? 'Gate 3 · 0 rows touched'
                         : 'Gate 1 · 0 rows touched'}{' '}
@@ -622,7 +642,7 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
                   </div>
 
                   <div className="space-y-2">
-                    <h2 className="font-display text-[20px] font-bold text-[#FFFFFF]">
+                    <h2 className="font-display text-[21px] font-bold text-[#FFFFFF]">
                       {response.status === 'guardrail_blocked'
                         ? 'Request intercepted by SQL AST security policy'
                         : response.status === 'clarification_required'
@@ -634,9 +654,8 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
                     </p>
                   </div>
 
-                  {/* Highlighted Intercepted SQL Snippet */}
                   {response.status === 'guardrail_blocked' && (
-                    <pre className="sql-code-block-dark rounded-md px-4 py-3.5 overflow-x-auto whitespace-pre-wrap break-words">
+                    <pre className="sql-code-block-dark px-4 py-3.5 overflow-x-auto whitespace-pre-wrap break-words">
                       <code>
                         {renderHighlightedSqlSnippet(
                           response.audit_trail.compiled_sql || response.question
@@ -645,20 +664,19 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
                     </pre>
                   )}
 
-                  {/* Policy Notes (Humanized, Zero Raw Enums) */}
                   {editorialWarnings.length > 0 && (
-                    <div className="divide-y divide-[#27272A] border-t border-[#27272A] pt-2">
+                    <div className="divide-y-2 divide-[#27272A] border-t-2 border-[#27272A] pt-2">
                       {editorialWarnings.map((w, idx) => (
                         <div
                           key={`${w.label}-${idx}`}
                           className="py-2.5 text-[13px] text-[#D1D5DB] flex items-start gap-2.5"
                         >
                           <span
-                            className="w-1.5 h-1.5 rounded-full bg-[#FF0F5B] shrink-0 mt-1.5"
+                            className="w-2.5 h-2.5 bg-[#FF0F5B] border border-[#FFFFFF] shrink-0 mt-1"
                             aria-hidden="true"
                           />
                           <div>
-                            <span className="font-semibold text-[#FFFFFF]">
+                            <span className="font-bold text-[#FFFFFF]">
                               {w.label}:
                             </span>{' '}
                             <span>{w.message}</span>
@@ -668,13 +686,12 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
                     </div>
                   )}
 
-                  {/* One-Click Dark Refinement Chips */}
                   {response.suggestions.length > 0 && (
-                    <div className="pt-4 border-t border-[#27272A] space-y-3">
-                      <div className="text-[13px] font-semibold text-[#9CA3AF]">
+                    <div className="pt-4 border-t-2 border-[#27272A] space-y-3">
+                      <div className="text-[13px] font-bold text-[#9CA3AF]">
                         Recover with a governed query
                       </div>
-                      <div className="flex flex-wrap gap-2">
+                      <div className="flex flex-wrap gap-2.5">
                         {response.suggestions.map((rawItem, idx) => {
                           const s = normalizeSuggestion(rawItem);
                           if (!s.question) return null;
@@ -685,14 +702,14 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
                               onClick={() =>
                                 void executeQuestion(s.question, { openAudit: true })
                               }
-                              className="inline-flex items-center gap-2 px-3.5 py-2 rounded bg-[#141417] border border-[#27272A] hover:border-[#FF0F5B] text-[13px] font-semibold text-[#FFFFFF] transition-colors duration-150"
+                              className="brutal-btn-on-dark inline-flex items-center gap-2 px-3.5 py-2 bg-[#141417] hover:bg-[#FFFFFF] text-[#FFFFFF] hover:text-[#09090B] text-[13px] font-bold"
                             >
                               <span
-                                className="w-1.5 h-1.5 rounded-full bg-[#5BC2F4] shrink-0"
+                                className="w-2 h-2 bg-[#5BC2F4] shrink-0"
                                 aria-hidden="true"
                               />
                               <span>{s.label}</span>
-                              <ArrowRight className="w-3.5 h-3.5 text-[#9CA3AF]" />
+                              <ArrowRight className="w-3.5 h-3.5" />
                             </button>
                           );
                         })}
