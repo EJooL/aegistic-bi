@@ -1,0 +1,245 @@
+model_name: indonesia_coffee_chain_wars_enriched_2026_model
+display_name: Indonesia Coffee Chain Wars Enriched 2026 (Indonesia Coffee Chain Wars
+  Enriched 2026)
+version: 1.0.0
+currency: IDR
+description: Auto-generated Semantic Model for gold.indonesia_coffee_chain_wars_enriched_2026
+  on Indonesia Coffee Chain Wars Enriched 2026.
+reference_date: '2026-12-06'
+source_id: src_e620fba444
+tables:
+  gold.indonesia_coffee_chain_wars_enriched_2026:
+    alias: t0
+    role: fact
+    grain: row
+    primary_key: store_transaction_id
+    description: Uploaded/connected table gold.indonesia_coffee_chain_wars_enriched_2026.
+joins: []
+metrics:
+- key: total_competitor_density_500m
+  label: Total Competitor Density 500m
+  description: SUM of competitor_density_500m from gold.indonesia_coffee_chain_wars_enriched_2026.
+  formula_display: SUM(competitor_density_500m)
+  sql_expression: SUM(t0.competitor_density_500m)
+  format: integer
+  grain: row
+  base_table: gold.indonesia_coffee_chain_wars_enriched_2026
+  mandatory_filters: []
+  allowed_dimensions: &id001
+  - coffee_brand
+  - city_location
+  - store_format
+  - order_method
+  - coffee_beans_type
+  - store_amenities
+  caveats:
+  - Auto-generated from Indonesia Coffee Chain Wars Enriched 2026 (gold.indonesia_coffee_chain_wars_enriched_2026).
+    Review formula in Semantic Studio.
+  synonyms:
+  - competitor density 500m
+  - competitor density 500m
+  - total competitor density 500m
+  owner: Self-Service BYO Data
+- key: avg_base_price_idr
+  label: Avg Base Price Idr
+  description: AVG of base_price_idr from gold.indonesia_coffee_chain_wars_enriched_2026.
+  formula_display: AVG(base_price_idr)
+  sql_expression: AVG(t0.base_price_idr)
+  format: currency_idr
+  grain: row
+  base_table: gold.indonesia_coffee_chain_wars_enriched_2026
+  mandatory_filters: []
+  allowed_dimensions: *id001
+  caveats:
+  - Auto-generated from Indonesia Coffee Chain Wars Enriched 2026 (gold.indonesia_coffee_chain_wars_enriched_2026).
+    Review formula in Semantic Studio.
+  synonyms:
+  - base price idr
+  - base price idr
+  - avg base price idr
+  owner: Self-Service BYO Data
+- key: avg_discount_voucher_pct
+  label: Avg Discount Voucher Pct
+  description: AVG of discount_voucher_pct from gold.indonesia_coffee_chain_wars_enriched_2026.
+  formula_display: AVG(discount_voucher_pct)
+  sql_expression: AVG(t0.discount_voucher_pct)
+  format: percentage
+  grain: row
+  base_table: gold.indonesia_coffee_chain_wars_enriched_2026
+  mandatory_filters: []
+  allowed_dimensions: *id001
+  caveats:
+  - Auto-generated from Indonesia Coffee Chain Wars Enriched 2026 (gold.indonesia_coffee_chain_wars_enriched_2026).
+    Review formula in Semantic Studio.
+  synonyms:
+  - discount voucher pct
+  - discount voucher pct
+  - avg discount voucher pct
+  owner: Self-Service BYO Data
+- key: total_daily_cups_sold
+  label: Total Daily Cups Sold
+  description: SUM of daily_cups_sold from gold.indonesia_coffee_chain_wars_enriched_2026.
+  formula_display: SUM(daily_cups_sold)
+  sql_expression: SUM(t0.daily_cups_sold)
+  format: integer
+  grain: row
+  base_table: gold.indonesia_coffee_chain_wars_enriched_2026
+  mandatory_filters: []
+  allowed_dimensions: *id001
+  caveats:
+  - Auto-generated from Indonesia Coffee Chain Wars Enriched 2026 (gold.indonesia_coffee_chain_wars_enriched_2026).
+    Review formula in Semantic Studio.
+  synonyms:
+  - daily cups sold
+  - daily cups sold
+  - total daily cups sold
+  owner: Self-Service BYO Data
+- key: total_customer_review_rating
+  label: Total Customer Review Rating
+  description: SUM of customer_review_rating from gold.indonesia_coffee_chain_wars_enriched_2026.
+  formula_display: SUM(customer_review_rating)
+  sql_expression: SUM(t0.customer_review_rating)
+  format: integer
+  grain: row
+  base_table: gold.indonesia_coffee_chain_wars_enriched_2026
+  mandatory_filters: []
+  allowed_dimensions: *id001
+  caveats:
+  - Auto-generated from Indonesia Coffee Chain Wars Enriched 2026 (gold.indonesia_coffee_chain_wars_enriched_2026).
+    Review formula in Semantic Studio.
+  synonyms:
+  - customer review rating
+  - customer review rating
+  - total customer review rating
+  owner: Self-Service BYO Data
+- key: total_records
+  label: Total Records
+  description: Total row count in gold.indonesia_coffee_chain_wars_enriched_2026.
+  formula_display: COUNT(*)
+  sql_expression: COUNT(*)
+  format: integer
+  grain: row
+  base_table: gold.indonesia_coffee_chain_wars_enriched_2026
+  mandatory_filters: []
+  allowed_dimensions: *id001
+  caveats: []
+  synonyms:
+  - total records
+  - row count
+  - jumlah baris
+  - jumlah data
+  - count
+  - total
+  - distribusi
+  - sebaran
+  - penjualan
+  owner: Self-Service BYO Data
+dimensions:
+- key: coffee_brand
+  label: Coffee Brand
+  table: gold.indonesia_coffee_chain_wars_enriched_2026
+  alias: t0
+  column: coffee_brand
+  type: categorical
+  supported_grains: []
+  description: Categorical breakdown by coffee_brand.
+  synonyms:
+  - coffee brand
+  - coffee brand
+  known_values:
+  - Kopi Kenangan
+  - Fore Coffee
+  - Tomoro Coffee
+  - Point Coffee
+  - Kopi Janji Jiwa
+- key: city_location
+  label: City Location
+  table: gold.indonesia_coffee_chain_wars_enriched_2026
+  alias: t0
+  column: city_location
+  type: categorical
+  supported_grains: []
+  description: Categorical breakdown by city_location.
+  synonyms:
+  - city location
+  - city location
+  known_values:
+  - Yogyakarta
+  - Bali Badung
+  - Depok
+  - Malang
+  - Jakarta Selatan
+  - Tangerang Selatan
+  - Batam
+  - Semarang
+  - Makassar
+  - Bandung
+  - Jakarta Pusat
+  - Palembang
+  - Bekasi
+  - Jakarta Barat
+  - Medan
+  - Surabaya
+- key: store_format
+  label: Store Format
+  table: gold.indonesia_coffee_chain_wars_enriched_2026
+  alias: t0
+  column: store_format
+  type: categorical
+  supported_grains: []
+  description: Categorical breakdown by store_format.
+  synonyms:
+  - store format
+  - store format
+  known_values:
+  - Standalone Shophouse / Ruko
+  - Office Tower Lobby
+  - Mall Kiosk
+  - Cloud Kitchen / Delivery Only
+  - Drive-Thru Highway
+- key: order_method
+  label: Order Method
+  table: gold.indonesia_coffee_chain_wars_enriched_2026
+  alias: t0
+  column: order_method
+  type: categorical
+  supported_grains: []
+  description: Categorical breakdown by order_method.
+  synonyms:
+  - order method
+  - order method
+  known_values:
+  - Dine-In POS Cashier
+  - Online Ojol Delivery
+  - Mobile App Pickup
+- key: coffee_beans_type
+  label: Coffee Beans Type
+  table: gold.indonesia_coffee_chain_wars_enriched_2026
+  alias: t0
+  column: coffee_beans_type
+  type: categorical
+  supported_grains: []
+  description: Categorical breakdown by coffee_beans_type.
+  synonyms:
+  - coffee beans type
+  - coffee beans type
+  known_values:
+  - 100% Arabica Specialty
+  - Robusta Blend Commercial
+  - House Blend 70-30
+- key: store_amenities
+  label: Store Amenities
+  table: gold.indonesia_coffee_chain_wars_enriched_2026
+  alias: t0
+  column: store_amenities
+  type: categorical
+  supported_grains: []
+  description: Categorical breakdown by store_amenities.
+  synonyms:
+  - store amenities
+  - store amenities
+  known_values:
+  - Outdoor Smoking Area
+  - Full AC & High-Speed WiFi & Power Outlets
+  - Grab-and-Go Counter Only
+  - Basic Seating AC

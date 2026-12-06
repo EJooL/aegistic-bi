@@ -92,10 +92,155 @@ def _common_mandatory_filters(metrics: list[MetricDef]) -> list[str]:
     return []
 
 
+def _compile_generic_query(plan: QueryPlan, model: SemanticModel) -> CompiledQuery:
+    """Compile a QueryPlan for any custom / BYO-Data SemanticModel."""
+    metric_defs: list[MetricDef] = [model.get_metric(key) for key in plan.metrics]
+    dim_defs: list[DimensionDef] = [model.get_dimension(key) for key in plan.dimensions]
+
+    for metric in metric_defs:
+        for dim_key in plan.dimensions:
+            if dim_key not in metric.allowed_dimensions:
+                raise ValueError(
+                    f"Dimension '{dim_key}' is not allowed for metric '{metric.key}'."
+                )
+
+    filter_dims: list[DimensionDef] = [
+        model.get_dimension(flt.dimension) for flt in plan.filters
+    ]
+    base_table = metric_defs[0].base_table
+    base_table_def = model.tables[base_table]
+    base_alias = base_table_def.alias
+
+    select_parts: list[str] = []
+    group_by_parts: list[str] = []
+    columns: list[ColumnMeta] = []
+
+    for dim in dim_defs:
+        dim_expr = _dimension_select_expr(dim, plan.time_grain)
+        select_parts.append(f"{dim_expr} AS {dim.key}")
+        group_by_parts.append(dim_expr)
+        col_format = (
+            "string"
+            if (dim.type == "time" and plan.time_grain == "quarter")
+            else ("date" if dim.type == "time" else "string")
+        )
+        columns.append(
+            ColumnMeta(
+                key=dim.key,
+                label=dim.label,
+                format=col_format,
+                is_metric=False,
+            )
+        )
+
+    for metric in metric_defs:
+        select_parts.append(f"{metric.sql_expression} AS {metric.key}")
+        columns.append(
+            ColumnMeta(
+                key=metric.key,
+                label=metric.label,
+                format=metric.format,
+                is_metric=True,
+            )
+        )
+
+    tables_used: list[str] = [base_table]
+    join_clauses: list[str] = []
+    needed_tables = {d.table for d in dim_defs} | {d.table for d in filter_dims}
+    for tbl in sorted(needed_tables):
+        if tbl == base_table:
+            continue
+        join_def = next(
+            (
+                j
+                for j in model.joins
+                if j.from_table == base_table and j.to_table == tbl
+            ),
+            None,
+        )
+        if join_def is not None:
+            join_clauses.append(
+                f"{join_def.join_type} JOIN {join_def.to_table} AS {join_def.to_alias} ON {join_def.on}"
+            )
+            tables_used.append(tbl)
+
+    where_clauses: list[str] = []
+    first_mandatory = list(metric_defs[0].mandatory_filters)
+    if first_mandatory and all(
+        list(m.mandatory_filters) == first_mandatory for m in metric_defs[1:]
+    ):
+        for clause in first_mandatory:
+            where_clauses.append(clause)
+
+    time_dims = [d for d in model.dimensions if d.type == "time"]
+    if plan.date_range is not None and time_dims:
+        td = time_dims[0]
+        td_col = f"CAST({td.alias}.{td.column} AS DATE)"
+        dr = plan.date_range
+        if dr.start_date and dr.end_date:
+            if _DATE_RE.match(dr.start_date) and _DATE_RE.match(dr.end_date):
+                where_clauses.append(
+                    f"{td_col} BETWEEN DATE '{dr.start_date}' AND DATE '{dr.end_date}'"
+                )
+        elif dr.start_date and _DATE_RE.match(dr.start_date):
+            where_clauses.append(f"{td_col} >= DATE '{dr.start_date}'")
+        elif dr.end_date and _DATE_RE.match(dr.end_date):
+            where_clauses.append(f"{td_col} <= DATE '{dr.end_date}'")
+
+    for flt in plan.filters:
+        dim = model.get_dimension(flt.dimension)
+        where_clauses.append(_compile_filter(flt, dim))
+
+    valid_fields = {d.key for d in dim_defs} | {m.key for m in metric_defs}
+    order_parts: list[str] = []
+    for sort_spec in plan.sort:
+        if sort_spec.field in valid_fields:
+            direction = "ASC" if sort_spec.direction.lower() == "asc" else "DESC"
+            order_parts.append(f"{sort_spec.field} {direction}")
+
+    if not order_parts:
+        first_time_dim = next((d.key for d in dim_defs if d.type == "time"), None)
+        if first_time_dim:
+            order_parts.append(f"{first_time_dim} ASC")
+        elif dim_defs and metric_defs:
+            order_parts.append(f"{metric_defs[0].key} DESC")
+
+    limit_val = max(1, min(int(plan.limit), 1000))
+    sql_lines = [
+        "SELECT",
+        "    " + ",\n    ".join(select_parts),
+        f"FROM {base_table} AS {base_alias}",
+    ]
+    sql_lines.extend(join_clauses)
+    if where_clauses:
+        sql_lines.append("WHERE " + "\n  AND ".join(where_clauses))
+    if group_by_parts:
+        sql_lines.append("GROUP BY " + ", ".join(group_by_parts))
+    if order_parts:
+        sql_lines.append("ORDER BY " + ", ".join(order_parts))
+    sql_lines.append(f"LIMIT {limit_val}")
+
+    raw_sql = "\n".join(sql_lines)
+    pretty_sql = sqlglot.transpile(
+        raw_sql, read="duckdb", write="duckdb", pretty=True
+    )[0]
+    return CompiledQuery(
+        sql=pretty_sql,
+        columns=columns,
+        tables_used=sorted(set(tables_used)),
+        item_grain_used=False,
+    )
+
+
 def compile_query(plan: QueryPlan, model: SemanticModel) -> CompiledQuery:
     """Deterministically compile a validated QueryPlan into DuckDB SQL targeting gold.* only."""
     if not plan.metrics:
         raise ValueError("QueryPlan must contain at least one metric.")
+
+    if model.model_name != "nusantara_commerce" or (
+        "gold.fact_orders" not in model.tables
+    ):
+        return _compile_generic_query(plan, model)
 
     metric_defs: list[MetricDef] = [model.get_metric(key) for key in plan.metrics]
     dim_defs: list[DimensionDef] = [model.get_dimension(key) for key in plan.dimensions]

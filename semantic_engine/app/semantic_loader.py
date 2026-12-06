@@ -52,8 +52,8 @@ class MetricDef(BaseModel):
     formula_display: str
     sql_expression: str
     item_grain_sql_expression: Optional[str] = None
-    format: Literal["currency_idr", "percentage", "integer", "float"]
-    grain: Literal["order", "order_item"]
+    format: Literal["currency_idr", "currency_usd", "percentage", "integer", "float", "decimal"]
+    grain: Literal["order", "order_item", "row"] = "row"
     base_table: str
     mandatory_filters: list[str] = Field(default_factory=list)
     allowed_dimensions: list[str] = Field(default_factory=list)
@@ -83,6 +83,7 @@ class SemanticModel(BaseModel):
     currency: str = "IDR"
     description: str
     reference_date: str = "2026-11-24"
+    source_id: str = "nusantara_dwh"
     tables: dict[str, TableDef]
     joins: list[JoinDef] = Field(default_factory=list)
     metrics: list[MetricDef]
@@ -91,7 +92,11 @@ class SemanticModel(BaseModel):
     @model_validator(mode="after")
     def validate_model_integrity(self) -> "SemanticModel":
         for table_name in self.tables:
-            if not table_name.startswith("gold."):
+            if "." not in table_name:
+                raise ValueError(
+                    f"Semantic model table '{table_name}' must be schema-qualified (e.g. gold.table_name)."
+                )
+            if self.source_id == "nusantara_dwh" and not table_name.startswith("gold."):
                 raise ValueError(f"Semantic model table '{table_name}' must be in gold.* schema.")
 
         metric_keys: set[str] = set()
@@ -188,13 +193,17 @@ class SemanticModel(BaseModel):
         )
 
 
+def parse_semantic_yaml(yaml_content: str) -> SemanticModel:
+    """Parse and validate a semantic model from raw YAML string."""
+    raw = yaml.safe_load(yaml_content)
+    if not isinstance(raw, dict):
+        raise ValueError("Semantic model YAML must be a mapping.")
+    return SemanticModel.model_validate(raw)
+
+
 def load_semantic_model(path: Path | str) -> SemanticModel:
     """Load and validate a semantic model YAML file."""
     model_path = Path(path)
     if not model_path.exists():
         raise FileNotFoundError(f"Semantic model YAML not found at: {model_path}")
-    with model_path.open("r", encoding="utf-8") as fh:
-        raw = yaml.safe_load(fh)
-    if not isinstance(raw, dict):
-        raise ValueError(f"Semantic model YAML at {model_path} must be a mapping.")
-    return SemanticModel.model_validate(raw)
+    return parse_semantic_yaml(model_path.read_text(encoding="utf-8"))

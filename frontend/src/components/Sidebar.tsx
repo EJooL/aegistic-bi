@@ -13,7 +13,7 @@ import {
 import type { HealthResponse, ParserMode } from '../lib/api';
 import { AegisticLogo } from './AegisticLogo';
 
-export type NavTab = 'ask' | 'dashboard' | 'metrics' | 'benchmark';
+export type NavTab = 'ask' | 'dashboard' | 'metrics' | 'sources' | 'benchmark';
 
 interface SidebarProps {
   activeTab: NavTab;
@@ -38,6 +38,7 @@ const NAV_ITEMS: {
   { id: 'ask', label: 'Ask Aegistic', icon: Terminal },
   { id: 'dashboard', label: 'Live Dashboard', icon: LayoutGrid },
   { id: 'metrics', label: 'Metric Catalog', icon: BookOpen },
+  { id: 'sources', label: 'Data & Studio', icon: Database },
   { id: 'benchmark', label: 'Evaluation Benchmark', icon: BarChart3 },
 ];
 

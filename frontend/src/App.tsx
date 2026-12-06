@@ -3,8 +3,10 @@ import { Menu } from 'lucide-react';
 import {
   fetchHealth,
   fetchDashboards,
+  fetchModels,
   type HealthResponse,
   type ParserMode,
+  type SemanticModelSummary,
 } from './lib/api';
 import { AegisticLogo } from './components/AegisticLogo';
 import { LandingPage } from './components/LandingPage';
@@ -12,6 +14,7 @@ import { Sidebar, type NavTab } from './components/Sidebar';
 import { QueryWorkspace } from './components/QueryWorkspace';
 import { PinnedDashboardView } from './components/PinnedDashboardView';
 import { MetricCatalogView } from './components/MetricCatalogView';
+import { DataSourcesView } from './components/DataSourcesView';
 import { BenchmarkView } from './components/BenchmarkView';
 
 interface RouteState {
@@ -28,6 +31,9 @@ function parseLocation(): RouteState {
     if (rawView === 'metrics' || rawView === 'catalog') {
       return { page: 'app', view: 'metrics' };
     }
+    if (rawView === 'sources' || rawView === 'studio') {
+      return { page: 'app', view: 'sources' };
+    }
     if (rawView === 'benchmark') return { page: 'app', view: 'benchmark' };
     return { page: 'app', view: 'ask' };
   }
@@ -42,6 +48,8 @@ export const App: React.FC = () => {
   const [pinnedCount, setPinnedCount] = useState(0);
   const [queuedQuestion, setQueuedQuestion] = useState<string | null>(null);
   const [parserMode, setParserMode] = useState<ParserMode | ''>('');
+  const [models, setModels] = useState<SemanticModelSummary[]>([]);
+  const [activeModelName, setActiveModelName] = useState<string>('nusantara_commerce');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const navigate = useCallback((targetPath: string) => {
@@ -88,12 +96,28 @@ export const App: React.FC = () => {
     }
   }, []);
 
+  const loadModels = useCallback(async () => {
+    try {
+      const data = await fetchModels();
+      setModels(data.models);
+      if (
+        data.models.length > 0 &&
+        !data.models.some((m) => m.model_name === activeModelName)
+      ) {
+        setActiveModelName(data.default_model || data.models[0].model_name);
+      }
+    } catch {
+      // Handled via sidebar health indicator
+    }
+  }, [activeModelName]);
+
   useEffect(() => {
     if (route.page === 'app') {
       void loadHealth();
       void loadPinnedCount();
+      void loadModels();
     }
-  }, [route.page, loadHealth, loadPinnedCount]);
+  }, [route.page, loadHealth, loadPinnedCount, loadModels]);
 
   const handleSelectTab = useCallback(
     (tab: NavTab) => {
@@ -165,6 +189,9 @@ export const App: React.FC = () => {
             onCardPinned={() => void loadPinnedCount()}
             onNavigateDashboard={() => handleSelectTab('dashboard')}
             parserMode={parserMode}
+            models={models}
+            activeModelName={activeModelName}
+            onSelectModel={setActiveModelName}
           />
         )}
 
@@ -176,7 +203,24 @@ export const App: React.FC = () => {
         )}
 
         {route.view === 'metrics' && (
-          <MetricCatalogView onAskMetric={handleAskQuestion} />
+          <MetricCatalogView
+            onAskMetric={handleAskQuestion}
+            models={models}
+            activeModelName={activeModelName}
+            onSelectModel={setActiveModelName}
+          />
+        )}
+
+        {route.view === 'sources' && (
+          <DataSourcesView
+            activeModelName={activeModelName}
+            onSelectModelAndQuery={(modelName, starterQ) => {
+              setActiveModelName(modelName);
+              if (starterQ) setQueuedQuestion(starterQ);
+              handleSelectTab('ask');
+            }}
+            onModelsChanged={() => void loadModels()}
+          />
         )}
 
         {route.view === 'benchmark' && <BenchmarkView />}

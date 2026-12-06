@@ -36,12 +36,21 @@ class DashboardStore:
                     id TEXT PRIMARY KEY,
                     title TEXT NOT NULL,
                     question TEXT NOT NULL,
+                    model_name TEXT NOT NULL DEFAULT 'nusantara_commerce',
                     created_at TEXT NOT NULL,
                     refreshed_at TEXT NOT NULL,
                     response_json TEXT NOT NULL
                 )
                 """
             )
+            cols = {
+                r["name"]
+                for r in conn.execute("PRAGMA table_info(dashboard_cards)").fetchall()
+            }
+            if "model_name" not in cols:
+                conn.execute(
+                    "ALTER TABLE dashboard_cards ADD COLUMN model_name TEXT NOT NULL DEFAULT 'nusantara_commerce'"
+                )
             conn.commit()
 
     def _row_to_card(self, row: sqlite3.Row) -> DashboardCard:
@@ -49,6 +58,7 @@ class DashboardStore:
             id=row["id"],
             title=row["title"],
             question=row["question"],
+            model_name=row["model_name"] if "model_name" in row.keys() else "nusantara_commerce",
             created_at=row["created_at"],
             refreshed_at=row["refreshed_at"],
             response=QueryResponse.model_validate_json(row["response_json"]),
@@ -58,7 +68,7 @@ class DashboardStore:
         with self._connect() as conn:
             rows = conn.execute(
                 """
-                SELECT id, title, question, created_at, refreshed_at, response_json
+                SELECT id, title, question, model_name, created_at, refreshed_at, response_json
                 FROM dashboard_cards
                 ORDER BY created_at DESC
                 """
@@ -69,7 +79,7 @@ class DashboardStore:
         with self._connect() as conn:
             row = conn.execute(
                 """
-                SELECT id, title, question, created_at, refreshed_at, response_json
+                SELECT id, title, question, model_name, created_at, refreshed_at, response_json
                 FROM dashboard_cards
                 WHERE id = ?
                 """,
@@ -80,7 +90,11 @@ class DashboardStore:
         return self._row_to_card(row)
 
     def create_card(
-        self, title: str, question: str, response: QueryResponse
+        self,
+        title: str,
+        question: str,
+        response: QueryResponse,
+        model_name: str = "nusantara_commerce",
     ) -> DashboardCard:
         card_id = f"card-{uuid.uuid4().hex[:12]}"
         now = _utc_now_iso()
@@ -88,16 +102,17 @@ class DashboardStore:
         with self._connect() as conn:
             conn.execute(
                 """
-                INSERT INTO dashboard_cards (id, title, question, created_at, refreshed_at, response_json)
-                VALUES (?, ?, ?, ?, ?, ?)
+                INSERT INTO dashboard_cards (id, title, question, model_name, created_at, refreshed_at, response_json)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
                 """,
-                (card_id, title.strip(), question.strip(), now, now, response_json),
+                (card_id, title.strip(), question.strip(), model_name, now, now, response_json),
             )
             conn.commit()
         return DashboardCard(
             id=card_id,
             title=title.strip(),
             question=question.strip(),
+            model_name=model_name,
             created_at=now,
             refreshed_at=now,
             response=response,
@@ -125,6 +140,7 @@ class DashboardStore:
             id=existing.id,
             title=existing.title,
             question=existing.question,
+            model_name=existing.model_name,
             created_at=existing.created_at,
             refreshed_at=now,
             response=response,

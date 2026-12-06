@@ -12,6 +12,8 @@ from pathlib import Path
 from typing import Any, Optional
 
 import duckdb
+import psycopg
+import sqlglot
 
 from semantic_engine.app.schemas import ColumnMeta, QueryPlan, SanityCheck, WarningItem
 
@@ -63,7 +65,7 @@ def _detect_partial_period_overlap(
             """
         ).fetchone()
     except Exception:
-        return False, "2026-11"
+        return False, ""
 
     if not meta or meta[0] is None:
         return False, ""
@@ -348,6 +350,50 @@ def execute_safe_sql(
         partial_period_label=partial_label,
     )
 
+    return ExecutionResult(
+        rows=rows,
+        latency_ms=latency_ms,
+        row_count=len(rows),
+        sanity_checks=sanity_checks,
+        warnings=warnings,
+    )
+
+
+def execute_postgres_safe_sql(
+    safe_sql: str,
+    pg_dsn: str,
+    plan: QueryPlan,
+    columns: list[ColumnMeta],
+    timeout_seconds: float = 10.0,
+) -> ExecutionResult:
+    """Transpile DuckDB-verified SQL to PostgreSQL and execute in READ ONLY mode."""
+    pg_sql = sqlglot.transpile(safe_sql, read="duckdb", write="postgres")[0]
+    timeout_ms = max(1000, int(timeout_seconds * 1000))
+    start_time = time.perf_counter()
+
+    with psycopg.connect(
+        pg_dsn,
+        connect_timeout=5,
+        options="-c default_transaction_read_only=on",
+    ) as conn:
+        with conn.cursor() as cur:
+            cur.execute(f"SET LOCAL statement_timeout = {timeout_ms}")
+            cur.execute(pg_sql)
+            col_names = [desc.name for desc in (cur.description or [])]
+            raw_rows = cur.fetchall()
+
+    latency_ms = round((time.perf_counter() - start_time) * 1000.0, 2)
+    rows = [
+        {col_names[i]: _serialize_cell(val) for i, val in enumerate(raw_row)}
+        for raw_row in raw_rows
+    ]
+    sanity_checks, warnings = run_sanity_checks(
+        rows=rows,
+        columns=columns,
+        plan=plan,
+        includes_partial_period=False,
+        partial_period_label="",
+    )
     return ExecutionResult(
         rows=rows,
         latency_ms=latency_ms,

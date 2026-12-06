@@ -56,6 +56,22 @@ class Settings:
     def benchmark_path(self) -> Path:
         return resolve_repo_path(self.benchmark_path_raw)
 
+    @property
+    def semantic_models_dir(self) -> Path:
+        return self.semantic_model_path.parent
+
+    @property
+    def data_dir(self) -> Path:
+        return self.dashboard_db_path.parent
+
+    @property
+    def sources_db_path(self) -> Path:
+        return self.data_dir / "data_sources.sqlite3"
+
+    @property
+    def sources_dir(self) -> Path:
+        return self.data_dir / "sources"
+
 
 def load_settings() -> Settings:
     """Build Settings from current environment variables."""

@@ -5,22 +5,36 @@ from __future__ import annotations
 import json
 from typing import Any, Optional
 
-from fastapi import FastAPI, HTTPException, status
+from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
 
 from semantic_engine.app.config import Settings, get_settings
 from semantic_engine.app.dashboard_store import DashboardStore
+from semantic_engine.app.data_sources import generate_semantic_yaml_for_table
 from semantic_engine.app.executor import check_duckdb_health
 from semantic_engine.app.pipeline import SemanticPipeline
 from semantic_engine.app.schemas import (
     DashboardCard,
     DashboardListResponse,
+    DataSourceListResponse,
     DeleteDashboardResponse,
+    DeleteDataSourceResponse,
+    DeleteModelResponse,
     HealthResponse,
     MetricCatalogResponse,
     PinRequest,
+    PostgresCreateRequest,
+    PostgresTestRequest,
+    PostgresTestResponse,
     QueryRequest,
     QueryResponse,
+    SaveModelRequest,
+    SemanticModelDetailResponse,
+    SemanticModelListResponse,
+    SemanticModelSummary,
+    UploadDataResponse,
+    ValidateYamlRequest,
+    ValidateYamlResponse,
 )
 
 
@@ -67,8 +81,17 @@ def create_app(settings_override: Optional[Settings] = None) -> FastAPI:
         )
 
     @app.get("/api/v1/metrics", response_model=MetricCatalogResponse, tags=["Semantic Layer"])
-    def get_metrics() -> MetricCatalogResponse:
-        return pipeline.model.to_catalog_response()
+    def get_metrics(
+        model_name: Optional[str] = Query(default=None),
+    ) -> MetricCatalogResponse:
+        try:
+            active_model = pipeline.get_active_model(model_name)
+        except FileNotFoundError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=str(exc),
+            ) from exc
+        return active_model.to_catalog_response()
 
     @app.post("/api/v1/query", response_model=QueryResponse, tags=["Analytics"])
     def post_query(request: QueryRequest) -> QueryResponse:
@@ -76,6 +99,8 @@ def create_app(settings_override: Optional[Settings] = None) -> FastAPI:
             return pipeline.run_query(
                 question=request.question,
                 parser_mode=request.parser_mode,
+                model_name=request.model_name,
+                previous_plan=request.previous_plan,
             )
         except FileNotFoundError as exc:
             raise HTTPException(
@@ -99,7 +124,11 @@ def create_app(settings_override: Optional[Settings] = None) -> FastAPI:
         tags=["Dashboards"],
     )
     def pin_dashboard_card(request: PinRequest) -> DashboardCard:
-        response = pipeline.run_query(question=request.question)
+        resolved_model = request.model_name or pipeline.model.model_name
+        response = pipeline.run_query(
+            question=request.question,
+            model_name=resolved_model,
+        )
         if response.status != "verified":
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -112,6 +141,7 @@ def create_app(settings_override: Optional[Settings] = None) -> FastAPI:
             title=request.title,
             question=request.question,
             response=response,
+            model_name=resolved_model,
         )
 
     @app.post(
@@ -126,7 +156,10 @@ def create_app(settings_override: Optional[Settings] = None) -> FastAPI:
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=f"Dashboard card '{card_id}' not found.",
             )
-        fresh_response = pipeline.run_query(question=existing.question)
+        fresh_response = pipeline.run_query(
+            question=existing.question,
+            model_name=existing.model_name,
+        )
         updated = dashboard_store.update_card(card_id, fresh_response)
         if updated is None:
             raise HTTPException(
@@ -162,6 +195,184 @@ def create_app(settings_override: Optional[Settings] = None) -> FastAPI:
             )
         with benchmark_path.open("r", encoding="utf-8") as fh:
             return json.load(fh)
+
+    # ------------------------------------------------------------------
+    # Milestone 1 — Data Sources (CSV/Parquet Upload & Live PostgreSQL)
+    # ------------------------------------------------------------------
+    @app.get(
+        "/api/v1/sources",
+        response_model=DataSourceListResponse,
+        tags=["Data Sources"],
+    )
+    def list_data_sources() -> DataSourceListResponse:
+        return DataSourceListResponse(sources=pipeline.data_sources.list_sources())
+
+    @app.post(
+        "/api/v1/sources/upload",
+        response_model=UploadDataResponse,
+        status_code=status.HTTP_201_CREATED,
+        tags=["Data Sources"],
+    )
+    async def upload_data_source(
+        file: UploadFile = File(...),
+        source_name: Optional[str] = Form(default=None),
+        table_name: Optional[str] = Form(default=None),
+        auto_generate_model: bool = Form(default=True),
+    ) -> UploadDataResponse:
+        raw_bytes = await file.read()
+        try:
+            source_item, db_file = pipeline.data_sources.upload_tabular_file(
+                file_bytes=raw_bytes,
+                filename=file.filename or "dataset.csv",
+                source_name=source_name,
+                table_name=table_name,
+            )
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=str(exc),
+            ) from exc
+
+        generated_model_name: Optional[str] = None
+        yaml_preview: Optional[str] = None
+        if auto_generate_model and source_item.tables:
+            _, yaml_text = generate_semantic_yaml_for_table(
+                source_id=source_item.id,
+                source_name=source_item.name,
+                table_info=source_item.tables[0],
+                duckdb_path=db_file,
+            )
+            summary = pipeline.model_registry.save_model(yaml_text, overwrite=True)
+            generated_model_name = summary.model_name
+            yaml_preview = yaml_text
+
+        return UploadDataResponse(
+            source=source_item,
+            generated_model_name=generated_model_name,
+            yaml_preview=yaml_preview,
+        )
+
+    @app.post(
+        "/api/v1/sources/postgres/test",
+        response_model=PostgresTestResponse,
+        tags=["Data Sources"],
+    )
+    def test_postgres_source(request: PostgresTestRequest) -> PostgresTestResponse:
+        return pipeline.data_sources.test_postgres(request)
+
+    @app.post(
+        "/api/v1/sources/postgres",
+        status_code=status.HTTP_201_CREATED,
+        tags=["Data Sources"],
+    )
+    def create_postgres_source(request: PostgresCreateRequest) -> dict[str, Any]:
+        try:
+            source_item = pipeline.data_sources.create_postgres_source(request)
+        except ConnectionError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=str(exc),
+            ) from exc
+        return {"source": source_item.model_dump()}
+
+    @app.delete(
+        "/api/v1/sources/{source_id}",
+        response_model=DeleteDataSourceResponse,
+        tags=["Data Sources"],
+    )
+    def delete_data_source(source_id: str) -> DeleteDataSourceResponse:
+        try:
+            deleted = pipeline.data_sources.delete_source(source_id)
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=str(exc),
+            ) from exc
+        if not deleted:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Data source '{source_id}' not found.",
+            )
+        return DeleteDataSourceResponse(deleted=True, id=source_id)
+
+    # ------------------------------------------------------------------
+    # Milestone 1 — Multi-Model Semantic Studio
+    # ------------------------------------------------------------------
+    @app.get(
+        "/api/v1/models",
+        response_model=SemanticModelListResponse,
+        tags=["Semantic Studio"],
+    )
+    def list_semantic_models() -> SemanticModelListResponse:
+        return SemanticModelListResponse(
+            models=pipeline.model_registry.list_models(),
+            default_model=pipeline.model.model_name,
+        )
+
+    @app.get(
+        "/api/v1/models/{model_name}",
+        response_model=SemanticModelDetailResponse,
+        tags=["Semantic Studio"],
+    )
+    def get_semantic_model_detail(model_name: str) -> SemanticModelDetailResponse:
+        try:
+            return pipeline.model_registry.get_model_detail(model_name)
+        except FileNotFoundError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=str(exc),
+            ) from exc
+
+    @app.post(
+        "/api/v1/models/validate",
+        response_model=ValidateYamlResponse,
+        tags=["Semantic Studio"],
+    )
+    def validate_semantic_yaml(request: ValidateYamlRequest) -> ValidateYamlResponse:
+        return pipeline.model_registry.validate_yaml(request.yaml_content)
+
+    @app.post(
+        "/api/v1/models",
+        response_model=SemanticModelSummary,
+        status_code=status.HTTP_201_CREATED,
+        tags=["Semantic Studio"],
+    )
+    def save_semantic_model(request: SaveModelRequest) -> SemanticModelSummary:
+        try:
+            return pipeline.model_registry.save_model(
+                yaml_content=request.yaml_content,
+                overwrite=request.overwrite,
+            )
+        except FileExistsError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=str(exc),
+            ) from exc
+        except Exception as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Invalid semantic model YAML: {exc}",
+            ) from exc
+
+    @app.delete(
+        "/api/v1/models/{model_name}",
+        response_model=DeleteModelResponse,
+        tags=["Semantic Studio"],
+    )
+    def delete_semantic_model(model_name: str) -> DeleteModelResponse:
+        try:
+            deleted = pipeline.model_registry.delete_model(model_name)
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=str(exc),
+            ) from exc
+        if not deleted:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Semantic model '{model_name}' not found.",
+            )
+        return DeleteModelResponse(deleted=True, model_name=model_name)
 
     return app
 

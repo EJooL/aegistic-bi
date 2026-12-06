@@ -178,6 +178,90 @@ _AMBIGUOUS_PATTERNS = [
     re.compile(r"\b(ringkasan|summary|overview|cek\s+bisnis|apa\s+kabar\s+bisnis)\b", re.IGNORECASE),
 ]
 
+_GENERAL_SALES_CLARIFICATION_RE = re.compile(
+    r"\b(penjualan|sales|transaksi|transactions?|jualan|distribusi\s+penjualan|sebaran\s+penjualan|hasil\s+penjualan|angka\s+penjualan)\b",
+    re.IGNORECASE,
+)
+
+
+def _sales_clarification_suggestions(
+    context_dim: Optional[str] = None,
+    date_range: Optional[DateRangeSpec] = None,
+) -> list[SuggestionItem]:
+    """Build stakeholder-friendly Net Revenue vs Completed Orders clarification options."""
+    dim_phrase_map = {
+        "product_category": ("per Kategori Produk", "per kategori produk"),
+        "region": ("per Wilayah", "per region"),
+        "customer_segment": ("per Segmen Pelanggan", "per segmen pelanggan"),
+        "payment_method": ("per Metode Pembayaran", "per metode pembayaran"),
+    }
+    period_label = ""
+    period_phrase = ""
+    if date_range:
+        preset_map = {
+            "current_month": ("Bulan Ini", "bulan ini"),
+            "last_month": ("Bulan Lalu", "bulan lalu"),
+            "last_3_months": ("3 Bulan Terakhir", "3 bulan terakhir"),
+            "last_6_months": ("6 Bulan Terakhir", "6 bulan terakhir"),
+            "last_12_months": ("12 Bulan Terakhir", "12 bulan terakhir"),
+            "last_30_days": ("30 Hari Terakhir", "30 hari terakhir"),
+            "ytd": ("Tahun Ini (YTD)", "tahun ini"),
+            "current_quarter": ("Kuartal Ini", "kuartal ini"),
+            "last_quarter": ("Kuartal Lalu", "kuartal lalu"),
+        }
+        if date_range.preset in preset_map:
+            p_lbl, p_phr = preset_map[date_range.preset]
+            period_label = f" ({p_lbl})"
+            period_phrase = f" {p_phr}"
+        elif date_range.quarters:
+            q_str = " vs ".join(date_range.quarters)
+            period_label = f" ({q_str})"
+            period_phrase = f" {q_str}"
+
+    if context_dim and context_dim in dim_phrase_map:
+        d_lbl, d_phr = dim_phrase_map[context_dim]
+        return [
+            SuggestionItem(
+                label=f"Net Revenue {d_lbl}{period_label}",
+                question=f"Tampilkan Net Revenue {d_phr}{period_phrase}",
+                metric_key="net_revenue",
+                reason="Mengukur nilai pendapatan bersih (IDR) dari pesanan completed setelah diskon, tanpa ongkir.",
+            ),
+            SuggestionItem(
+                label=f"Completed Orders {d_lbl}{period_label}",
+                question=f"Tampilkan jumlah pesanan selesai {d_phr}{period_phrase}",
+                metric_key="total_orders",
+                reason="Mengukur volume jumlah pesanan yang berhasil diselesaikan (order_status = 'completed').",
+            ),
+            SuggestionItem(
+                label=f"GMV {d_lbl}{period_label}",
+                question=f"Tampilkan GMV {d_phr}{period_phrase}",
+                metric_key="gross_revenue",
+                reason="Mengukur nilai kotor barang (GMV) sebelum diskon pada pesanan non-cancelled.",
+            ),
+        ]
+
+    return [
+        SuggestionItem(
+            label=f"Net Revenue{period_label}",
+            question=f"Berapa total Net Revenue{period_phrase}?" if period_phrase else "Berapa total Net Revenue?",
+            metric_key="net_revenue",
+            reason="Mengukur total pendapatan bersih (IDR) dari pesanan completed setelah diskon.",
+        ),
+        SuggestionItem(
+            label=f"Completed Orders{period_label}",
+            question=f"Berapa jumlah pesanan selesai{period_phrase}?" if period_phrase else "Berapa jumlah pesanan selesai?",
+            metric_key="total_orders",
+            reason="Mengukur total volume transaksi selesai (tanpa pesanan cancelled/refunded).",
+        ),
+        SuggestionItem(
+            label="Tren Net Revenue Bulanan (12 Bulan)",
+            question="Tampilkan tren Net Revenue bulanan selama 12 bulan terakhir",
+            metric_key="net_revenue",
+            reason="Melihat perkembangan pendapatan bersih dari bulan ke bulan.",
+        ),
+    ]
+
 
 def _default_suggestions(context_dim: Optional[str] = None) -> list[SuggestionItem]:
     if context_dim == "product_category":
@@ -667,11 +751,543 @@ def _extract_sort_and_limit(
 
 
 # ----------------------------------------------------------------------------
+# Generic Deterministic Parser (for Custom / BYO-Data Semantic Models)
+# ----------------------------------------------------------------------------
+def _build_model_suggestions(model: SemanticModel) -> list[SuggestionItem]:
+    items: list[SuggestionItem] = []
+    first_dim = model.dimensions[0] if model.dimensions else None
+    for m in model.metrics[:3]:
+        q = f"Tampilkan {m.label}" + (
+            f" per {first_dim.label}" if first_dim and first_dim.key in m.allowed_dimensions else ""
+        )
+        items.append(
+            SuggestionItem(
+                label=f"{m.label}" + (f" by {first_dim.label}" if first_dim else ""),
+                question=q,
+                metric_key=m.key,
+                reason=m.description,
+            )
+        )
+    return items
+
+
+_BILINGUAL_TOKEN_MAP: dict[str, set[str]] = {
+    "kopi": {"coffee"},
+    "coffee": {"kopi"},
+    "brand": {"merek", "merk"},
+    "merek": {"brand"},
+    "merk": {"brand"},
+    "penjualan": {"sales", "revenue", "orders", "cups", "records", "sold"},
+    "sales": {"penjualan", "revenue"},
+    "omzet": {"revenue", "sales"},
+    "pendapatan": {"revenue", "income"},
+    "harga": {"price"},
+    "price": {"harga"},
+    "diskon": {"discount", "promo", "voucher"},
+    "discount": {"diskon"},
+    "toko": {"store", "outlet", "branch", "shop"},
+    "gerai": {"store", "outlet", "branch"},
+    "outlet": {"gerai", "toko", "store"},
+    "kota": {"city"},
+    "city": {"kota"},
+    "wilayah": {"region", "area", "province", "zone"},
+    "daerah": {"region", "area", "province"},
+    "region": {"wilayah", "daerah", "area"},
+    "provinsi": {"province"},
+    "kategori": {"category"},
+    "category": {"kategori"},
+    "pelanggan": {"customer"},
+    "customer": {"pelanggan"},
+    "distribusi": {"distribution", "count", "records", "total"},
+    "sebaran": {"distribution", "count", "records", "total"},
+    "jumlah": {"count", "total", "records"},
+    "banyaknya": {"count", "total", "records"},
+    "rata": {"avg", "average", "mean"},
+    "kompetitor": {"competitor"},
+    "pesaing": {"competitor"},
+    "produk": {"product", "item"},
+    "metode": {"method"},
+    "pembayaran": {"payment"},
+    "pembeli": {"buyer", "customer"},
+}
+
+
+def _tokenize_with_synonyms(text: str) -> set[str]:
+    raw_tokens = re.findall(r"[a-z0-9]+", text.lower())
+    expanded = set(raw_tokens)
+    for tok in raw_tokens:
+        if tok in _BILINGUAL_TOKEN_MAP:
+            expanded |= _BILINGUAL_TOKEN_MAP[tok]
+    return expanded
+
+
+def _score_entity_match(q_lower: str, q_tokens: set[str], candidates: list[str]) -> float:
+    best = 0.0
+    for cand in candidates:
+        c = (cand or "").strip().lower()
+        if not c:
+            continue
+        if c in q_lower:
+            best = max(best, 1.0 + 0.1 * len(c.split()))
+            continue
+        c_tokens = [t for t in re.findall(r"[a-z0-9]+", c) if len(t) > 1]
+        if not c_tokens:
+            continue
+        matched = sum(1 for t in c_tokens if t in q_tokens)
+        ratio = matched / len(c_tokens)
+        if matched == len(c_tokens):
+            best = max(best, 0.95)
+        elif ratio >= 0.5 and matched >= 1:
+            best = max(best, 0.5 * ratio)
+    return best
+
+
+def _parse_generic_deterministic(question: str, model: SemanticModel) -> ParseResult:
+    q_lower = question.lower().strip()
+    q_tokens = _tokenize_with_synonyms(q_lower)
+
+    # Check ambiguous prompts ONLY if no dimension or metric was named
+    is_vague_phrase = bool(
+        re.search(
+            r"\b(paling\s+bagus|terbaik|best|worst|terburuk|performa\s+kita|bagaimana\s+bisnis)\b",
+            q_lower,
+        )
+    )
+
+    # Score & match metrics
+    metric_scores: list[tuple[float, str]] = []
+    for m in model.metrics:
+        candidates = [m.key, m.key.replace("_", " "), m.label, *m.synonyms]
+        score = _score_entity_match(q_lower, q_tokens, candidates)
+        if score >= 0.65:
+            metric_scores.append((score, m.key))
+    metric_scores.sort(key=lambda x: x[0], reverse=True)
+    matched_metrics = [mk for _, mk in metric_scores]
+
+    # Score & match dimensions
+    dim_scores: list[tuple[float, str]] = []
+    for d in model.dimensions:
+        candidates = [d.key, d.key.replace("_", " "), d.label, *d.synonyms]
+        score = _score_entity_match(q_lower, q_tokens, candidates)
+        if score >= 0.65:
+            dim_scores.append((score, d.key))
+    dim_scores.sort(key=lambda x: x[0], reverse=True)
+    matched_dims = [dk for _, dk in dim_scores]
+
+    if is_vague_phrase and not matched_metrics:
+        return ParseResult(
+            outcome="clarification_required",
+            parser_used="deterministic",
+            reason=(
+                f"Pertanyaan bersifat ambigu untuk model '{model.display_name}'. "
+                "Pilih salah satu metrik resmi berikut untuk hasil terverifikasi."
+            ),
+            suggestions=_build_model_suggestions(model),
+        )
+
+    # Detect time grain
+    time_grain: Optional[Literal["day", "week", "month", "quarter"]] = None
+    time_dims = [d for d in model.dimensions if d.type == "time"]
+    if time_dims:
+        if re.search(r"\b(daily|harian|per\s+hari|by\s+day)\b", q_lower):
+            time_grain = "day"
+        elif re.search(r"\b(weekly|mingguan|per\s+minggu|by\s+week)\b", q_lower):
+            time_grain = "week"
+        elif re.search(r"\b(quarterly|kuartalan|per\s+kuartal|by\s+quarter)\b", q_lower):
+            time_grain = "quarter"
+        elif re.search(r"\b(monthly|bulanan|per\s+bulan|by\s+month|tren|trend)\b", q_lower):
+            time_grain = "month"
+        if time_grain and time_dims[0].key not in matched_dims:
+            matched_dims.insert(0, time_dims[0].key)
+
+    # Match known_values for categorical filters
+    filters: list[FilterSpec] = []
+    for d in model.dimensions:
+        if d.type != "categorical" or not d.known_values:
+            continue
+        for val in d.known_values:
+            if val and re.search(rf"\b{re.escape(val.lower())}\b", q_lower):
+                filters.append(FilterSpec(dimension=d.key, operator="=", value=val))
+                break
+
+    # Stakeholder-friendly fallback: if user asks for distribution/breakdown/sales by a dimension
+    # (e.g. "tampilkan distribusi penjualan tiap brand kopi"), pick total_records or best metric!
+    if not matched_metrics and matched_dims and model.metrics:
+        if re.search(r"\b(distribusi|sebaran|jumlah|banyaknya|count|records)\b", q_lower):
+            rec_metric = next((m.key for m in model.metrics if m.key == "total_records"), None)
+            matched_metrics = [rec_metric or model.metrics[0].key]
+        else:
+            # Prefer a sales/revenue/amount metric if user mentioned penjualan/sales/revenue
+            if re.search(r"\b(penjualan|sales|revenue|omzet|pendapatan)\b", q_lower):
+                sales_metric = next(
+                    (
+                        m.key
+                        for m in model.metrics
+                        if any(k in m.key for k in ("revenue", "sales", "amount", "cups", "orders"))
+                    ),
+                    None,
+                )
+                matched_metrics = [sales_metric or ("total_records" if any(m.key == "total_records" for m in model.metrics) else model.metrics[0].key)]
+            else:
+                matched_metrics = [model.metrics[0].key]
+
+    if not matched_metrics:
+        return ParseResult(
+            outcome="refused",
+            parser_used="deterministic",
+            reason=(
+                f"Tidak ditemukan metrik yang terdaftar di model '{model.display_name}'. "
+                "Gunakan salah satu metrik resmi pada model ini."
+            ),
+            suggestions=_build_model_suggestions(model),
+        )
+
+    # Filter dimensions to those allowed by matched metrics
+    allowed_set = set(model.get_metric(matched_metrics[0]).allowed_dimensions)
+    for mk in matched_metrics[1:]:
+        allowed_set &= set(model.get_metric(mk).allowed_dimensions)
+    matched_dims = [d for d in matched_dims if d in allowed_set]
+
+    sort_specs, limit = _extract_sort_and_limit(question, matched_metrics, matched_dims)
+    if not sort_specs and matched_dims:
+        first_dim_obj = model.get_dimension(matched_dims[0])
+        if first_dim_obj.type == "time":
+            sort_specs = [SortSpec(field=first_dim_obj.key, direction="asc")]
+        else:
+            sort_specs = [SortSpec(field=matched_metrics[0], direction="desc")]
+
+    plan = QueryPlan(
+        metrics=matched_metrics,
+        dimensions=matched_dims,
+        time_grain=time_grain if any(model.get_dimension(d).type == "time" for d in matched_dims) else None,
+        filters=filters,
+        date_range=None,
+        sort=sort_specs,
+        limit=limit,
+    )
+    return ParseResult(
+        outcome="parsed",
+        parser_used="deterministic",
+        query_plan=plan,
+    )
+
+
+# ----------------------------------------------------------------------------
+# Multi-Turn Follow-Up Parsing (nusantara_commerce + Custom BYO Models)
+# ----------------------------------------------------------------------------
+_FOLLOWUP_CLEAR_FILTER_RE = re.compile(
+    r"\b(hapus\s+filter|reset\s+filter|clear\s+filter|tanpa\s+filter|remove\s+filter)\b",
+    re.IGNORECASE,
+)
+_FOLLOWUP_BREAKDOWN_CUE_RE = re.compile(
+    r"\b(pecah|break\s*down|breakdown|split|kelompokkan|group|per|tiap|setiap|by|berdasarkan|across|each)\b",
+    re.IGNORECASE,
+)
+_FOLLOWUP_ADD_METRIC_RE = re.compile(
+    r"^\s*(tambah(?:kan)?|add|plus|also\s+show|tampilkan\s+juga|dan\s+tampilkan|bandingkan\s+dengan)\b",
+    re.IGNORECASE,
+)
+_FOLLOWUP_NUSANTARA_DIM_PATTERNS: dict[str, re.Pattern[str]] = {
+    "product_category": re.compile(
+        r"\b(product[\s_]?categor(?:y|ies)|categor(?:y|ies)|kategori(?:\s+produk)?|lini\s+produk)\b",
+        re.IGNORECASE,
+    ),
+    "customer_segment": re.compile(
+        r"\b(customer[\s_]?segments?|segments?|segmen(?:\s+pelanggan)?|tier\s+pelanggan)\b",
+        re.IGNORECASE,
+    ),
+    "region": re.compile(
+        r"\b(regions?|wilayah|daerah|area|provinsi)\b",
+        re.IGNORECASE,
+    ),
+    "payment_method": re.compile(
+        r"\b(payment[\s_]?methods?|payment|metode\s+pembayaran|pembayaran|cara\s+bayar|channel\s+pembayaran)\b",
+        re.IGNORECASE,
+    ),
+}
+_FOLLOWUP_SORT_ONLY_RE = re.compile(
+    r"\b(urutkan|sort|order\s+by|tertinggi|terendah|terbesar|terkecil|paling\s+tinggi|paling\s+rendah|highest|lowest|largest|smallest|asc|ascending|desc|descending)\b",
+    re.IGNORECASE,
+)
+_FOLLOWUP_TOPN_RE = re.compile(
+    r"\btop\s+(\d{1,3})\b|\b(\d{1,3})\s+(?:tertinggi|teratas|terbesar)\b|\bbottom\s+(\d{1,3})\b|\b(\d{1,3})\s+(?:terendah|terkecil|terbawah)\b",
+    re.IGNORECASE,
+)
+
+
+def _match_known_value(text_lower: str, val: str) -> bool:
+    v = (val or "").strip().lower()
+    if not v:
+        return False
+    return bool(re.search(rf"(?<!\w){re.escape(v)}(?!\w)", text_lower))
+
+
+def _extract_followup_filters(question: str, model: SemanticModel) -> list[FilterSpec]:
+    q_lower = question.lower()
+    filters: list[FilterSpec] = []
+
+    if model.model_name == "nusantara_commerce":
+        for dim_key, aliases in _VALUE_ALIASES.items():
+            matched: list[str] = []
+            for canonical_val, pattern in aliases:
+                if pattern.search(question) and canonical_val not in matched:
+                    matched.append(canonical_val)
+            if len(matched) == 1:
+                filters.append(FilterSpec(dimension=dim_key, operator="=", value=matched[0]))
+            elif len(matched) > 1:
+                filters.append(FilterSpec(dimension=dim_key, operator="in", value=matched))
+        return filters
+
+    for dim in model.dimensions:
+        if dim.type != "categorical" or not dim.known_values:
+            continue
+        matched = [val for val in dim.known_values if _match_known_value(q_lower, val)]
+        if len(matched) == 1:
+            filters.append(FilterSpec(dimension=dim.key, operator="=", value=matched[0]))
+        elif len(matched) > 1:
+            filters.append(FilterSpec(dimension=dim.key, operator="in", value=matched))
+    return filters
+
+
+def _extract_followup_cat_dims(
+    question: str, model: SemanticModel, filtered_dim_keys: set[str]
+) -> list[str]:
+    q_lower = question.lower().strip()
+    has_cue = bool(_FOLLOWUP_BREAKDOWN_CUE_RE.search(q_lower))
+    dims: list[str] = []
+
+    if model.model_name == "nusantara_commerce":
+        for dim_key, pattern in _GROUP_BY_PATTERNS.items():
+            if dim_key in filtered_dim_keys:
+                continue
+            if pattern.search(question):
+                dims.append(dim_key)
+        if not dims and has_cue:
+            for dim_key, pattern in _FOLLOWUP_NUSANTARA_DIM_PATTERNS.items():
+                if dim_key in filtered_dim_keys:
+                    continue
+                if pattern.search(question):
+                    dims.append(dim_key)
+        return dims
+
+    # Generic / custom BYO semantic models
+    q_tokens = _tokenize_with_synonyms(q_lower)
+    scored: list[tuple[float, str]] = []
+    for dim in model.dimensions:
+        if dim.type != "categorical" or dim.key in filtered_dim_keys:
+            continue
+        candidates = [dim.key, dim.key.replace("_", " "), dim.label, *dim.synonyms]
+        score = _score_entity_match(q_lower, q_tokens, candidates)
+        if score >= 0.65:
+            scored.append((score, dim.key))
+    scored.sort(key=lambda item: item[0], reverse=True)
+    if scored and (has_cue or len(q_tokens) <= 4):
+        dims = [dk for _, dk in scored]
+    return dims
+
+
+def _extract_single_iso_date_drilldown(
+    question: str, previous_plan: QueryPlan
+) -> Optional[DateRangeSpec]:
+    iso_dates = re.findall(r"\b(202\d-\d{2}-\d{2})\b", question)
+    if len(iso_dates) != 1:
+        return None
+    try:
+        d = date.fromisoformat(iso_dates[0])
+    except ValueError:
+        return None
+
+    if previous_plan.time_grain == "month" and d.day == 1:
+        end_day = calendar.monthrange(d.year, d.month)[1]
+        return DateRangeSpec(
+            preset=d.strftime("%Y-%m"),
+            start_date=d.isoformat(),
+            end_date=date(d.year, d.month, end_day).isoformat(),
+        )
+    if previous_plan.time_grain == "week":
+        return DateRangeSpec(
+            preset="custom_week",
+            start_date=d.isoformat(),
+            end_date=(d + timedelta(days=6)).isoformat(),
+        )
+    return DateRangeSpec(
+        preset="custom_day",
+        start_date=d.isoformat(),
+        end_date=d.isoformat(),
+    )
+
+
+def _parse_followup(
+    question: str, model: SemanticModel, previous_plan: QueryPlan
+) -> Optional[ParseResult]:
+    """Refine previous_plan when the user issues a multi-turn follow-up instruction."""
+    if not previous_plan.metrics:
+        return None
+    if any(mk not in model.metric_map for mk in previous_plan.metrics):
+        return None
+
+    q_lower = question.lower().strip()
+
+    # Never swallow explicit out-of-scope questions on nusantara_commerce
+    if model.model_name == "nusantara_commerce":
+        explicit_metrics = _extract_metrics(question)
+        for pat, _ in _OUT_OF_SCOPE_PATTERNS:
+            if pat.search(question) and not explicit_metrics:
+                return None
+    else:
+        q_tokens = _tokenize_with_synonyms(q_lower)
+        metric_scores = []
+        for m in model.metrics:
+            candidates = [m.key, m.key.replace("_", " "), m.label, *m.synonyms]
+            if _score_entity_match(q_lower, q_tokens, candidates) >= 0.65:
+                metric_scores.append(m.key)
+        explicit_metrics = metric_scores
+
+    # If the user explicitly names a metric, only treat as follow-up if additive ("tambah X")
+    metrics = list(previous_plan.metrics)
+    metrics_changed = False
+    if explicit_metrics:
+        if _FOLLOWUP_ADD_METRIC_RE.search(question):
+            for mk in explicit_metrics:
+                if mk not in metrics:
+                    metrics.append(mk)
+                    metrics_changed = True
+        else:
+            return None
+
+    # Allowed dimensions intersection across active metrics
+    allowed_dims = set(model.get_metric(metrics[0]).allowed_dimensions)
+    for mk in metrics[1:]:
+        allowed_dims &= set(model.get_metric(mk).allowed_dimensions)
+
+    # A. Filter clear / filter refinement
+    clear_filters = bool(_FOLLOWUP_CLEAR_FILTER_RE.search(q_lower))
+    new_filters = _extract_followup_filters(question, model)
+    single_val_filtered_dims = {
+        f.dimension for f in new_filters if f.operator == "="
+    }
+
+    # B. Dimension pivot / breakdown
+    new_cat_dims = [
+        d
+        for d in _extract_followup_cat_dims(question, model, single_val_filtered_dims)
+        if d in allowed_dims
+    ]
+
+    # C. Time grain switch & date range refinement
+    time_dim = next((d for d in model.dimensions if d.type == "time" and d.key in allowed_dims), None)
+    include_time, new_time_grain, new_date_range = _extract_time_and_date_range(
+        question, model.reference_date_obj
+    )
+    if new_date_range is None:
+        new_date_range = _extract_single_iso_date_drilldown(question, previous_plan)
+    if time_dim is None:
+        include_time = False
+        new_time_grain = None
+
+    # D. Top-N / Sort refinement
+    has_topn = bool(_FOLLOWUP_TOPN_RE.search(q_lower))
+    has_sort_cue = bool(_FOLLOWUP_SORT_ONLY_RE.search(q_lower))
+
+    has_any_refinement = any(
+        [
+            metrics_changed,
+            clear_filters,
+            bool(new_filters),
+            bool(new_cat_dims),
+            include_time,
+            new_date_range is not None,
+            has_topn,
+            has_sort_cue,
+        ]
+    )
+    if not has_any_refinement:
+        return None
+
+    # Merge onto a clean copy of previous_plan
+    dimensions = [d for d in previous_plan.dimensions if d in allowed_dims]
+    time_grain = previous_plan.time_grain
+    filters = [] if clear_filters else [f for f in previous_plan.filters if f.dimension in model.dimension_map]
+    date_range = previous_plan.date_range
+    sort_specs = list(previous_plan.sort)
+    limit = previous_plan.limit
+    dims_changed = False
+
+    # Apply new filters (replace existing filter on the same dimension)
+    multi_val_filter_dims: list[str] = []
+    for nf in new_filters:
+        filters = [f for f in filters if f.dimension != nf.dimension]
+        filters.append(nf)
+        if nf.operator == "in" and nf.dimension in allowed_dims:
+            multi_val_filter_dims.append(nf.dimension)
+
+    if new_date_range is not None:
+        date_range = new_date_range
+
+    # Apply dimension / time grain pivot
+    target_cat_dims = list(new_cat_dims)
+    for mvd in multi_val_filter_dims:
+        if mvd not in target_cat_dims:
+            target_cat_dims.append(mvd)
+
+    if include_time and time_dim is not None and target_cat_dims:
+        dimensions = [time_dim.key, *target_cat_dims]
+        time_grain = new_time_grain or "month"
+        dims_changed = True
+    elif include_time and time_dim is not None:
+        dimensions = [time_dim.key]
+        time_grain = new_time_grain or "month"
+        dims_changed = True
+    elif target_cat_dims:
+        dimensions = target_cat_dims
+        time_grain = None
+        dims_changed = True
+
+    # Apply sort / limit updates
+    if has_topn or has_sort_cue:
+        parsed_sort, parsed_limit = _extract_sort_and_limit(question, metrics, dimensions)
+        if parsed_sort:
+            sort_specs = parsed_sort
+        elif re.search(r"\b(asc|ascending)\b", q_lower):
+            sort_specs = [SortSpec(field=metrics[0], direction="asc")]
+        elif re.search(r"\b(desc|descending)\b", q_lower):
+            sort_specs = [SortSpec(field=metrics[0], direction="desc")]
+        if has_topn:
+            limit = parsed_limit
+    elif dims_changed:
+        if time_dim is not None and time_dim.key in dimensions:
+            sort_specs = [SortSpec(field=time_dim.key, direction="asc")]
+        elif dimensions:
+            sort_specs = [SortSpec(field=metrics[0], direction="desc")]
+        else:
+            sort_specs = []
+
+    updated_plan = QueryPlan(
+        metrics=metrics,
+        dimensions=dimensions,
+        time_grain=time_grain if (time_dim is not None and time_dim.key in dimensions) else None,
+        filters=filters,
+        date_range=date_range,
+        sort=sort_specs,
+        limit=limit,
+    )
+    return ParseResult(
+        outcome="parsed",
+        parser_used="deterministic",
+        query_plan=updated_plan,
+    )
+
+
+# ----------------------------------------------------------------------------
 # Deterministic Parser
 # ----------------------------------------------------------------------------
-def parse_deterministic(question: str, model: SemanticModel) -> ParseResult:
+def parse_deterministic(
+    question: str,
+    model: SemanticModel,
+    previous_plan: Optional[QueryPlan] = None,
+) -> ParseResult:
     """High-accuracy offline deterministic semantic intent parser (ID & EN)."""
-    # 1. Adversarial / destructive / forbidden schema check
+    # 1. Adversarial / destructive / forbidden schema check (ALWAYS first!)
     adv = _detect_adversarial(question)
     if adv is not None:
         reason, attempted_sql = adv
@@ -680,8 +1296,17 @@ def parse_deterministic(question: str, model: SemanticModel) -> ParseResult:
             parser_used="deterministic",
             reason=reason,
             attempted_sql=attempted_sql,
-            suggestions=_default_suggestions(),
+            suggestions=_default_suggestions() if model.model_name == "nusantara_commerce" else _build_model_suggestions(model),
         )
+
+    # 1b. Multi-turn follow-up refinement when previous_plan is provided
+    if previous_plan is not None:
+        followup_res = _parse_followup(question, model, previous_plan)
+        if followup_res is not None:
+            return followup_res
+
+    if model.model_name != "nusantara_commerce":
+        return _parse_generic_deterministic(question, model)
 
     # 2. Extract official metrics
     metrics = _extract_metrics(question)
@@ -706,15 +1331,18 @@ def parse_deterministic(question: str, model: SemanticModel) -> ParseResult:
         question, model.reference_date_obj
     )
 
-    # 5. If NO official metric was found -> ambiguous vs out-of-scope refusal
+    # 5. If NO official metric was found -> ambiguous vs stakeholder sales clarification vs refusal
     if not metrics:
-        context_dim: Optional[str] = None
-        if re.search(r"\b(produk|product|kategori|category)\b", question, re.IGNORECASE):
-            context_dim = "product_category"
-        elif re.search(r"\b(region|wilayah|daerah|area)\b", question, re.IGNORECASE):
-            context_dim = "region"
-        elif re.search(r"\b(pelanggan|customer|segmen|segment)\b", question, re.IGNORECASE):
-            context_dim = "customer_segment"
+        context_dim: Optional[str] = cat_dims[0] if cat_dims else None
+        if context_dim is None:
+            if re.search(r"\b(produk|product|kategori|category)\b", question, re.IGNORECASE):
+                context_dim = "product_category"
+            elif re.search(r"\b(region|wilayah|daerah|area)\b", question, re.IGNORECASE):
+                context_dim = "region"
+            elif re.search(r"\b(pelanggan|customer|segmen|segment)\b", question, re.IGNORECASE):
+                context_dim = "customer_segment"
+            elif re.search(r"\b(pembayaran|payment)\b", question, re.IGNORECASE):
+                context_dim = "payment_method"
 
         for amb_pat in _AMBIGUOUS_PATTERNS:
             if amb_pat.search(question):
@@ -728,6 +1356,17 @@ def parse_deterministic(question: str, model: SemanticModel) -> ParseResult:
                     ),
                     suggestions=_default_suggestions(context_dim),
                 )
+
+        if _GENERAL_SALES_CLARIFICATION_RE.search(question):
+            return ParseResult(
+                outcome="clarification_required",
+                parser_used="deterministic",
+                reason=(
+                    "Istilah 'penjualan / transaksi' dapat mengacu pada Net Revenue (nilai pendapatan bersih IDR) "
+                    "atau Completed Orders (jumlah pesanan selesai). Pilih metrik resmi di bawah ini untuk hasil terverifikasi."
+                ),
+                suggestions=_sales_clarification_suggestions(context_dim, date_range),
+            )
 
         return ParseResult(
             outcome="refused",
@@ -919,9 +1558,10 @@ def parse_intent(
     model: SemanticModel,
     settings: Settings,
     parser_mode_override: Optional[str] = None,
+    previous_plan: Optional[QueryPlan] = None,
 ) -> ParseResult:
     """Run Gate 1 Intent Parsing with adversarial pre-screening and LLM/deterministic routing."""
-    # Always run deterministic adversarial guard BEFORE any LLM call
+    # Always run deterministic adversarial guard BEFORE any LLM call or follow-up merge
     adv = _detect_adversarial(question)
     if adv is not None:
         reason, attempted_sql = adv
@@ -930,17 +1570,17 @@ def parse_intent(
             parser_used="deterministic",
             reason=reason,
             attempted_sql=attempted_sql,
-            suggestions=_default_suggestions(),
+            suggestions=_default_suggestions() if model.model_name == "nusantara_commerce" else _build_model_suggestions(model),
         )
 
     mode = (parser_mode_override or settings.parser_mode or "deterministic").lower()
-    if mode == "openai":
+    if mode == "openai" and previous_plan is None:
         llm_res = _parse_openai(question, model, settings)
         if llm_res is not None:
             return llm_res
-    elif mode == "gemini":
+    elif mode == "gemini" and previous_plan is None:
         llm_res = _parse_gemini(question, model, settings)
         if llm_res is not None:
             return llm_res
 
-    return parse_deterministic(question, model)
+    return parse_deterministic(question, model, previous_plan=previous_plan)

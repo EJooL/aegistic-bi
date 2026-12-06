@@ -97,8 +97,14 @@ def _extract_limit_value(limit_expr: exp.Limit) -> Optional[int]:
     return None
 
 
-def verify_sql_guardrails(sql: str, max_limit: int = MAX_ROW_LIMIT) -> GuardrailResult:
+def verify_sql_guardrails(
+    sql: str,
+    max_limit: int = MAX_ROW_LIMIT,
+    allowed_schemas: tuple[str, ...] = ("gold",),
+) -> GuardrailResult:
     """Parse SQL with sqlglot (DuckDB dialect) and enforce all 4 mandatory AST guardrails."""
+    allowed_set = {s.strip().lower() for s in allowed_schemas if s.strip()} or {"gold"}
+    schema_label = ", ".join(f"{s}.*" for s in sorted(allowed_set))
     cleaned_sql = (sql or "").strip()
     if not cleaned_sql:
         checks = [
@@ -223,11 +229,11 @@ def verify_sql_guardrails(sql: str, max_limit: int = MAX_ROW_LIMIT) -> Guardrail
 
         if catalog_name:
             forbidden_tables.append(f"{catalog_name}.{schema_name}.{table_name}")
-        elif schema_name != "gold":
+        elif schema_name not in allowed_set:
             full_ref = f"{schema_name}.{table_name}" if schema_name else table_name
             forbidden_tables.append(full_ref)
         else:
-            gold_tables.add(f"gold.{table_name.lower()}")
+            gold_tables.add(f"{schema_name}.{table_name.lower()}")
 
     forbidden_funcs: set[str] = set()
     for func in stmt.find_all(exp.Anonymous, exp.Func):
@@ -245,7 +251,7 @@ def verify_sql_guardrails(sql: str, max_limit: int = MAX_ROW_LIMIT) -> Guardrail
         reasons: list[str] = []
         if forbidden_tables:
             reasons.append(
-                f"Blocked table access outside gold.* schema: {', '.join(sorted(set(forbidden_tables)))}"
+                f"Blocked table access outside {schema_label} schema: {', '.join(sorted(set(forbidden_tables)))}"
             )
         if forbidden_funcs:
             reasons.append(
@@ -254,10 +260,14 @@ def verify_sql_guardrails(sql: str, max_limit: int = MAX_ROW_LIMIT) -> Guardrail
         gold_detail = "; ".join(reasons) + "."
     elif not tables_accessed and read_only_passed:
         gold_passed = False
-        gold_detail = "Query must reference at least one governed gold.* table."
+        gold_detail = f"Query must reference at least one governed {schema_label} table."
     else:
         gold_passed = True
-        gold_detail = "All tables belong to gold.* schema."
+        gold_detail = (
+            "All tables belong to gold.* schema."
+            if allowed_set == {"gold"}
+            else f"All tables belong to allowed schema ({schema_label})."
+        )
 
     # ------------------------------------------------------------------
     # Check 3: no_cross_join

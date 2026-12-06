@@ -30,7 +30,7 @@ class MetricCatalogItem(BaseModel):
     description: str
     formula_display: str
     sql_expression: str
-    format: Literal["currency_idr", "percentage", "integer", "float"]
+    format: Literal["currency_idr", "currency_usd", "percentage", "integer", "float", "decimal"]
     grain: str
     base_table: str
     mandatory_filters: list[str] = Field(default_factory=list)
@@ -62,11 +62,6 @@ class MetricCatalogResponse(BaseModel):
 # ----------------------------------------------------------------------------
 # 3. Conversational Analytics Query (5-Gate Pipeline)
 # ----------------------------------------------------------------------------
-class QueryRequest(BaseModel):
-    question: str = Field(..., min_length=1, description="Natural language question in ID or EN.")
-    parser_mode: Optional[Literal["deterministic", "openai", "gemini"]] = None
-
-
 class FilterSpec(BaseModel):
     dimension: str
     operator: Literal["=", "!=", "in", "not_in"] = "="
@@ -93,6 +88,13 @@ class QueryPlan(BaseModel):
     date_range: Optional[DateRangeSpec] = None
     sort: list[SortSpec] = Field(default_factory=list)
     limit: int = Field(default=100, ge=1, le=1000)
+
+
+class QueryRequest(BaseModel):
+    question: str = Field(..., min_length=1, description="Natural language question in ID or EN.")
+    parser_mode: Optional[Literal["deterministic", "openai", "gemini"]] = None
+    model_name: Optional[str] = None
+    previous_plan: Optional[QueryPlan] = None
 
 
 class ColumnMeta(BaseModel):
@@ -183,12 +185,14 @@ class QueryResponse(BaseModel):
 class PinRequest(BaseModel):
     title: str = Field(..., min_length=1, max_length=200)
     question: str = Field(..., min_length=1)
+    model_name: Optional[str] = None
 
 
 class DashboardCard(BaseModel):
     id: str
     title: str
     question: str
+    model_name: str = "nusantara_commerce"
     created_at: str
     refreshed_at: str
     response: QueryResponse
@@ -201,3 +205,120 @@ class DashboardListResponse(BaseModel):
 class DeleteDashboardResponse(BaseModel):
     deleted: bool
     id: str
+
+
+# ----------------------------------------------------------------------------
+# 5. Milestone 1 — Data Sources (BYO CSV/Parquet & PostgreSQL)
+# ----------------------------------------------------------------------------
+class DataSourceTableColumn(BaseModel):
+    name: str
+    type: str
+
+
+class DataSourceTableInfo(BaseModel):
+    name: str
+    schema_name: str = "gold"
+    row_count: int = 0
+    columns: list[DataSourceTableColumn] = Field(default_factory=list)
+
+
+class DataSourceItem(BaseModel):
+    id: str
+    name: str
+    source_type: Literal["duckdb", "duckdb_upload", "postgres"]
+    schema_name: str = "gold"
+    description: str = ""
+    is_default: bool = False
+    status: Literal["connected", "error"] = "connected"
+    tables: list[DataSourceTableInfo] = Field(default_factory=list)
+    created_at: str
+    host: Optional[str] = None
+    port: Optional[int] = None
+    database: Optional[str] = None
+    username: Optional[str] = None
+
+
+class DataSourceListResponse(BaseModel):
+    sources: list[DataSourceItem] = Field(default_factory=list)
+
+
+class DeleteDataSourceResponse(BaseModel):
+    deleted: bool
+    id: str
+
+
+class PostgresTestRequest(BaseModel):
+    host: str = Field(..., min_length=1)
+    port: int = Field(default=5432, ge=1, le=65535)
+    database: str = Field(..., min_length=1)
+    username: str = Field(..., min_length=1)
+    password: str = ""
+    schema_name: str = Field(default="public", min_length=1)
+    sslmode: str = Field(default="prefer")
+
+
+class PostgresCreateRequest(PostgresTestRequest):
+    name: str = Field(..., min_length=1, max_length=120)
+    description: str = ""
+
+
+class PostgresTestResponse(BaseModel):
+    ok: bool
+    message: str
+    tables: list[DataSourceTableInfo] = Field(default_factory=list)
+
+
+class UploadDataResponse(BaseModel):
+    source: DataSourceItem
+    generated_model_name: Optional[str] = None
+    yaml_preview: Optional[str] = None
+
+
+# ----------------------------------------------------------------------------
+# 6. Milestone 1 — Multi-Model Semantic Studio
+# ----------------------------------------------------------------------------
+class SemanticModelSummary(BaseModel):
+    model_name: str
+    display_name: str
+    version: str
+    currency: str
+    description: str
+    source_id: str = "nusantara_dwh"
+    metrics_count: int
+    dimensions_count: int
+    file_name: str
+    is_builtin: bool = False
+
+
+class SemanticModelListResponse(BaseModel):
+    models: list[SemanticModelSummary] = Field(default_factory=list)
+    default_model: str = "nusantara_commerce"
+
+
+class SemanticModelDetailResponse(BaseModel):
+    summary: SemanticModelSummary
+    yaml_content: str
+    catalog: MetricCatalogResponse
+
+
+class ValidateYamlRequest(BaseModel):
+    yaml_content: str = Field(..., min_length=1)
+
+
+class ValidateYamlResponse(BaseModel):
+    valid: bool
+    error: Optional[str] = None
+    model_name: Optional[str] = None
+    display_name: Optional[str] = None
+    metrics_count: int = 0
+    dimensions_count: int = 0
+
+
+class SaveModelRequest(BaseModel):
+    yaml_content: str = Field(..., min_length=1)
+    overwrite: bool = True
+
+
+class DeleteModelResponse(BaseModel):
+    deleted: bool
+    model_name: str

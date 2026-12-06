@@ -4,10 +4,14 @@ import {
   fetchMetrics,
   humanizeIdentifier,
   type MetricCatalogResponse,
+  type SemanticModelSummary,
 } from '../lib/api';
 
 interface MetricCatalogViewProps {
   onAskMetric: (question: string) => void;
+  models?: SemanticModelSummary[];
+  activeModelName?: string;
+  onSelectModel?: (modelName: string) => void;
 }
 
 const FORMAT_LABELS: Record<string, string> = {
@@ -20,6 +24,9 @@ const FORMAT_LABELS: Record<string, string> = {
 
 export const MetricCatalogView: React.FC<MetricCatalogViewProps> = ({
   onAskMetric,
+  models = [],
+  activeModelName = 'nusantara_commerce',
+  onSelectModel,
 }) => {
   const [catalog, setCatalog] = useState<MetricCatalogResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -32,7 +39,7 @@ export const MetricCatalogView: React.FC<MetricCatalogViewProps> = ({
     setLoading(true);
     setError(null);
     try {
-      const data = await fetchMetrics();
+      const data = await fetchMetrics(activeModelName);
       setCatalog(data);
     } catch (err) {
       setError(
@@ -41,7 +48,7 @@ export const MetricCatalogView: React.FC<MetricCatalogViewProps> = ({
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [activeModelName]);
 
   useEffect(() => {
     void loadCatalog();
@@ -89,10 +96,25 @@ export const MetricCatalogView: React.FC<MetricCatalogViewProps> = ({
           <h1 className="font-display text-[21px] font-bold text-[#09090B] leading-tight shrink-0">
             Metric Catalog
           </h1>
-          {catalog && (
-            <span className="hidden sm:inline px-2.5 py-0.5 bg-[#F7F8FA] border border-[#09090B] text-[12px] font-bold text-[#09090B] truncate">
-              {catalog.model_name} v{catalog.version} · {catalog.currency}
-            </span>
+          {models.length > 0 && onSelectModel ? (
+            <select
+              value={activeModelName}
+              onChange={(e) => onSelectModel(e.target.value)}
+              aria-label="Select Semantic Model"
+              className="hidden sm:inline px-2.5 py-1 bg-[#F7F8FA] border-[1.5px] border-[#09090B] text-[12px] font-bold text-[#09090B] truncate max-w-[260px] cursor-pointer"
+            >
+              {models.map((m) => (
+                <option key={m.model_name} value={m.model_name}>
+                  {m.display_name} v{m.version}
+                </option>
+              ))}
+            </select>
+          ) : (
+            catalog && (
+              <span className="hidden sm:inline px-2.5 py-0.5 bg-[#F7F8FA] border border-[#09090B] text-[12px] font-bold text-[#09090B] truncate">
+                {catalog.model_name} v{catalog.version} · {catalog.currency}
+              </span>
+            )
           )}
         </div>
 

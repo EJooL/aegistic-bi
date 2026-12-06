@@ -28,6 +28,7 @@ interface ChartRendererProps {
   data: DataRow[];
   compact?: boolean;
   hasPartialPeriod?: boolean;
+  onDrillDown?: (value: string) => void;
 }
 
 interface CustomTooltipPayloadItem {
@@ -153,7 +154,7 @@ const renderSeriesDot = ({
       height={7}
       fill={color}
       stroke="#09090B"
-      strokeWidth={1.5}
+      strokeWidth={1}
     />
   );
 };
@@ -186,6 +187,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
   data,
   compact = false,
   hasPartialPeriod = false,
+  onDrillDown,
 }) => {
   if (!data || data.length === 0) {
     return (
@@ -378,20 +380,28 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
               left: 8,
               bottom: 6,
             }}
+            onClick={(state) => {
+              if (!onDrillDown) return;
+              const rawLabel = state?.activeLabel;
+              if (rawLabel !== undefined && rawLabel !== null && String(rawLabel).trim()) {
+                onDrillDown(String(rawLabel));
+              }
+            }}
+            style={onDrillDown ? { cursor: 'pointer' } : undefined}
           >
             <CartesianGrid stroke="#BDC4D0" strokeDasharray="3 3" vertical={false} />
             <XAxis
               dataKey={xKey}
               tick={AXIS_TICK_STYLE}
-              tickLine={{ stroke: '#09090B', strokeWidth: 1.5 }}
-              axisLine={{ stroke: '#09090B', strokeWidth: 2 }}
+              tickLine={{ stroke: '#09090B', strokeWidth: 1 }}
+              axisLine={{ stroke: '#09090B', strokeWidth: 1 }}
               minTickGap={22}
             />
             <YAxis
               yAxisId="left"
               tick={AXIS_TICK_STYLE}
               tickLine={false}
-              axisLine={{ stroke: '#09090B', strokeWidth: 2 }}
+              axisLine={{ stroke: '#09090B', strokeWidth: 1 }}
               width={82}
               tickFormatter={(v: number) => formatAxisTick(v, yKeys[0].format)}
             />
@@ -401,7 +411,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
                 orientation="right"
                 tick={AXIS_TICK_STYLE}
                 tickLine={false}
-                axisLine={{ stroke: '#09090B', strokeWidth: 2 }}
+                axisLine={{ stroke: '#09090B', strokeWidth: 1 }}
                 width={54}
                 tickFormatter={(v: number) =>
                   formatAxisTick(v, secondarySeries.format)
@@ -442,7 +452,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
                   dataKey={series.key}
                   name={series.label}
                   stroke={color}
-                  strokeWidth={3}
+                  strokeWidth={2.25}
                   dot={(dotProps) =>
                     renderSeriesDot({
                       cx: dotProps.cx,
@@ -453,7 +463,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
                       hasPartialPeriod,
                     })
                   }
-                  activeDot={{ r: 6, fill: color, stroke: '#09090B', strokeWidth: 2 }}
+                  activeDot={{ r: 5.5, fill: color, stroke: '#09090B', strokeWidth: 1.25 }}
                 />
               );
             })}
@@ -474,13 +484,21 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
             left: 8,
             bottom: 6,
           }}
+          onClick={(state) => {
+            if (!onDrillDown) return;
+            const rawLabel = state?.activeLabel;
+            if (rawLabel !== undefined && rawLabel !== null && String(rawLabel).trim()) {
+              onDrillDown(String(rawLabel));
+            }
+          }}
+          style={onDrillDown ? { cursor: 'pointer' } : undefined}
         >
           <CartesianGrid stroke="#BDC4D0" strokeDasharray="3 3" vertical={false} />
           <XAxis
             dataKey={xKey}
             tick={AXIS_TICK_STYLE}
-            tickLine={{ stroke: '#09090B', strokeWidth: 1.5 }}
-            axisLine={{ stroke: '#09090B', strokeWidth: 2 }}
+            tickLine={{ stroke: '#09090B', strokeWidth: 1 }}
+            axisLine={{ stroke: '#09090B', strokeWidth: 1 }}
             interval={0}
             angle={chartData.length > 6 ? -18 : 0}
             textAnchor={chartData.length > 6 ? 'end' : 'middle'}
@@ -490,7 +508,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
             yAxisId="left"
             tick={AXIS_TICK_STYLE}
             tickLine={false}
-            axisLine={{ stroke: '#09090B', strokeWidth: 2 }}
+            axisLine={{ stroke: '#09090B', strokeWidth: 1 }}
             width={82}
             tickFormatter={(v: number) => formatAxisTick(v, yKeys[0].format)}
           />
@@ -500,7 +518,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
               orientation="right"
               tick={AXIS_TICK_STYLE}
               tickLine={false}
-              axisLine={{ stroke: '#09090B', strokeWidth: 2 }}
+              axisLine={{ stroke: '#09090B', strokeWidth: 1 }}
               width={54}
               tickFormatter={(v: number) => formatAxisTick(v, secondarySeries.format)}
             />
@@ -534,9 +552,10 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
                 name={series.label}
                 fill={color}
                 stroke="#09090B"
-                strokeWidth={2}
+                strokeWidth={1}
                 radius={[0, 0, 0, 0]}
                 maxBarSize={52}
+                cursor={onDrillDown ? 'pointer' : undefined}
               />
             );
           })}

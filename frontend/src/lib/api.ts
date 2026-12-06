@@ -82,6 +82,8 @@ export type ParserMode = 'deterministic' | 'openai' | 'gemini';
 export interface QueryRequest {
   question: string;
   parser_mode?: ParserMode | null;
+  model_name?: string | null;
+  previous_plan?: QueryPlan | null;
 }
 
 export type QueryStatus =
@@ -213,6 +215,7 @@ export interface DashboardCard {
   id: string;
   title: string;
   question: string;
+  model_name?: string;
   created_at: string;
   refreshed_at: string;
   response: QueryResponse;
@@ -225,6 +228,7 @@ export interface DashboardListResponse {
 export interface PinRequest {
   title: string;
   question: string;
+  model_name?: string | null;
 }
 
 export interface DeleteDashboardResponse {
@@ -329,17 +333,22 @@ export function fetchHealth(): Promise<HealthResponse> {
   return apiFetch<HealthResponse>('/api/v1/health');
 }
 
-export function fetchMetrics(): Promise<MetricCatalogResponse> {
-  return apiFetch<MetricCatalogResponse>('/api/v1/metrics');
+export function fetchMetrics(modelName?: string | null): Promise<MetricCatalogResponse> {
+  const qs = modelName ? `?model_name=${encodeURIComponent(modelName)}` : '';
+  return apiFetch<MetricCatalogResponse>(`/api/v1/metrics${qs}`);
 }
 
 export function runQuery(
   question: string,
-  parserMode?: ParserMode | null
+  parserMode?: ParserMode | null,
+  modelName?: string | null,
+  previousPlan?: QueryPlan | null
 ): Promise<QueryResponse> {
   const body: QueryRequest = {
     question,
     parser_mode: parserMode ?? null,
+    model_name: modelName ?? null,
+    previous_plan: previousPlan ?? null,
   };
   return apiFetch<QueryResponse>('/api/v1/query', {
     method: 'POST',
@@ -376,6 +385,206 @@ export function deleteDashboardCard(
 
 export function fetchBenchmark(): Promise<BenchmarkReport> {
   return apiFetch<BenchmarkReport>('/api/v1/benchmark');
+}
+
+// ---------------------------------------------------------------------------
+// 6. Milestone 1 — Data Sources & Multi-Model Semantic Studio
+// ---------------------------------------------------------------------------
+export interface DataSourceTableColumn {
+  name: string;
+  type: string;
+}
+
+export interface DataSourceTableInfo {
+  name: string;
+  schema_name: string;
+  row_count: number;
+  columns: DataSourceTableColumn[];
+}
+
+export interface DataSourceItem {
+  id: string;
+  name: string;
+  source_type: 'duckdb' | 'duckdb_upload' | 'postgres';
+  schema_name: string;
+  description: string;
+  is_default: boolean;
+  status: 'connected' | 'error';
+  tables: DataSourceTableInfo[];
+  created_at: string;
+  host?: string | null;
+  port?: number | null;
+  database?: string | null;
+  username?: string | null;
+}
+
+export interface DataSourceListResponse {
+  sources: DataSourceItem[];
+}
+
+export interface PostgresTestRequest {
+  host: string;
+  port: number;
+  database: string;
+  username: string;
+  password: string;
+  schema_name: string;
+  sslmode?: string;
+}
+
+export interface PostgresCreateRequest extends PostgresTestRequest {
+  name: string;
+  description?: string;
+}
+
+export interface PostgresTestResponse {
+  ok: boolean;
+  message: string;
+  tables: DataSourceTableInfo[];
+}
+
+export interface UploadDataResponse {
+  source: DataSourceItem;
+  generated_model_name?: string | null;
+  yaml_preview?: string | null;
+}
+
+export interface SemanticModelSummary {
+  model_name: string;
+  display_name: string;
+  version: string;
+  currency: string;
+  description: string;
+  source_id: string;
+  metrics_count: number;
+  dimensions_count: number;
+  file_name: string;
+  is_builtin: boolean;
+}
+
+export interface SemanticModelListResponse {
+  models: SemanticModelSummary[];
+  default_model: string;
+}
+
+export interface SemanticModelDetailResponse {
+  summary: SemanticModelSummary;
+  yaml_content: string;
+  catalog: MetricCatalogResponse;
+}
+
+export interface ValidateYamlResponse {
+  valid: boolean;
+  error?: string | null;
+  model_name?: string | null;
+  display_name?: string | null;
+  metrics_count: number;
+  dimensions_count: number;
+}
+
+export function fetchSources(): Promise<DataSourceListResponse> {
+  return apiFetch<DataSourceListResponse>('/api/v1/sources');
+}
+
+export async function uploadDataSource(
+  file: File,
+  options?: {
+    sourceName?: string;
+    tableName?: string;
+    autoGenerateModel?: boolean;
+  }
+): Promise<UploadDataResponse> {
+  const formData = new FormData();
+  formData.append('file', file);
+  if (options?.sourceName) formData.append('source_name', options.sourceName);
+  if (options?.tableName) formData.append('table_name', options.tableName);
+  formData.append(
+    'auto_generate_model',
+    String(options?.autoGenerateModel ?? true)
+  );
+
+  const res = await fetch(`${API_BASE_URL}/api/v1/sources/upload`, {
+    method: 'POST',
+    body: formData,
+  });
+  if (!res.ok) {
+    let detail = `HTTP ${res.status} ${res.statusText}`;
+    try {
+      const payload = await res.json();
+      if (typeof payload?.detail === 'string') detail = payload.detail;
+    } catch {
+      // ignore
+    }
+    throw new ApiError(res.status, detail);
+  }
+  return (await res.json()) as UploadDataResponse;
+}
+
+export function testPostgresSource(
+  payload: PostgresTestRequest
+): Promise<PostgresTestResponse> {
+  return apiFetch<PostgresTestResponse>('/api/v1/sources/postgres/test', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function createPostgresSource(
+  payload: PostgresCreateRequest
+): Promise<{ source: DataSourceItem }> {
+  return apiFetch<{ source: DataSourceItem }>('/api/v1/sources/postgres', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteDataSource(
+  sourceId: string
+): Promise<{ deleted: boolean; id: string }> {
+  return apiFetch<{ deleted: boolean; id: string }>(
+    `/api/v1/sources/${encodeURIComponent(sourceId)}`,
+    { method: 'DELETE' }
+  );
+}
+
+export function fetchModels(): Promise<SemanticModelListResponse> {
+  return apiFetch<SemanticModelListResponse>('/api/v1/models');
+}
+
+export function fetchModelDetail(
+  modelName: string
+): Promise<SemanticModelDetailResponse> {
+  return apiFetch<SemanticModelDetailResponse>(
+    `/api/v1/models/${encodeURIComponent(modelName)}`
+  );
+}
+
+export function validateModelYaml(
+  yamlContent: string
+): Promise<ValidateYamlResponse> {
+  return apiFetch<ValidateYamlResponse>('/api/v1/models/validate', {
+    method: 'POST',
+    body: JSON.stringify({ yaml_content: yamlContent }),
+  });
+}
+
+export function saveModelYaml(
+  yamlContent: string,
+  overwrite = true
+): Promise<SemanticModelSummary> {
+  return apiFetch<SemanticModelSummary>('/api/v1/models', {
+    method: 'POST',
+    body: JSON.stringify({ yaml_content: yamlContent, overwrite }),
+  });
+}
+
+export function deleteSemanticModel(
+  modelName: string
+): Promise<{ deleted: boolean; model_name: string }> {
+  return apiFetch<{ deleted: boolean; model_name: string }>(
+    `/api/v1/models/${encodeURIComponent(modelName)}`,
+    { method: 'DELETE' }
+  );
 }
 
 // ---------------------------------------------------------------------------
