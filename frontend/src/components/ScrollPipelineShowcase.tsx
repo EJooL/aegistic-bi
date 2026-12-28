@@ -260,10 +260,10 @@ export const ScrollPipelineShowcase: React.FC<ScrollPipelineShowcaseProps> = ({
           ===================================================================== */}
       <section
         ref={pipelineRef}
-        className="border-t-[2px] border-[#09090B] bg-[#FFFFFF]"
+        className="bg-[#FFFFFF]"
         aria-label="How Aegistic Works"
       >
-        <div className="max-w-[1200px] mx-auto px-5 sm:px-8 py-16 lg:py-22">
+        <div className="max-w-7xl mx-auto px-6 py-14">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
             {/* Minimal Sticky Left Preview Card */}
             <div className="lg:col-span-5 lg:sticky lg:top-[96px] space-y-5">
@@ -415,10 +415,10 @@ export const ScrollPipelineShowcase: React.FC<ScrollPipelineShowcaseProps> = ({
           SECTION 3: SIMPLIFIED DARK OBSIDIAN TRAP COMPARISON
           ===================================================================== */}
       <section
-        className="bg-[#09090B] text-[#FFFFFF] border-y-[3px] border-[#09090B]"
+        className="bg-[#09090B] text-[#FFFFFF] border-t-2 border-[#09090B]"
         aria-label="Real-World Accuracy Comparison"
       >
-        <div className="max-w-[1200px] mx-auto px-5 sm:px-8 py-16 lg:py-22 space-y-8">
+        <div className="max-w-7xl mx-auto px-6 py-14 space-y-8">
           {/* Header Row */}
           <div className="flex flex-wrap items-end justify-between gap-5">
             <div className="space-y-2 max-w-[600px]">
