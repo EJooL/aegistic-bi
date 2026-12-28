@@ -92,7 +92,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <>
       <div>
         {/* Clickable Brand Header -> Returns to / */}
-        <div className="px-5 h-[70px] border-b-2 border-[#27272A] flex items-center justify-between gap-2">
+        <div className="px-4 h-[58px] border-b border-white/[0.08] flex items-center justify-between gap-2">
           <AegisticLogo
             onClick={onNavigateHome}
             showSubtitle
@@ -104,16 +104,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
               type="button"
               onClick={onCloseMobile}
               aria-label="Close navigation menu"
-              className="lg:hidden p-1.5 border-2 border-[#27272A] text-[#FFFFFF] hover:border-[#FF0F5B] transition-colors duration-150"
+              className="lg:hidden p-1.5 rounded-md border border-white/[0.1] text-[#8A8F98] hover:text-[#F7F8F8] transition-colors"
             >
               <X className="w-4 h-4" />
             </button>
           )}
         </div>
 
-        {/* Neo-Brutalist Workspace Navigation */}
-        <nav className="py-4 px-3" aria-label="Workspace Modules">
-          <div className="space-y-2">
+        {/* Linear Workspace Navigation */}
+        <nav className="py-3 px-2.5" aria-label="Workspace Modules">
+          <div className="space-y-0.5">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
@@ -130,40 +130,28 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   type="button"
                   onClick={() => handleNavClick(item.id)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`relative w-full flex items-center justify-between px-3.5 py-2.5 text-left border-2 transition-[background-color,border-color,box-shadow,transform] duration-150 focus:outline-none ${
+                  className={`relative w-full flex items-center justify-between px-3 py-2 rounded-md text-left transition-colors duration-150 focus:outline-none ${
                     isActive
-                      ? 'bg-[#141417] text-[#FFFFFF] border-[#FFFFFF] shadow-[3px_3px_0px_#FF0F5B]'
-                      : 'bg-transparent border-transparent text-[#9CA3AF] hover:bg-[#141417] hover:border-[#27272A] hover:text-[#FFFFFF]'
+                      ? 'bg-[#1A1B1F] text-[#F7F8F8]'
+                      : 'bg-transparent text-[#8A8F98] hover:bg-[#141518] hover:text-[#F7F8F8]'
                   }`}
                 >
-                  {isActive && (
-                    <span
-                      className="absolute left-0 top-0 bottom-0 w-[4px] bg-[#FF0F5B]"
-                      aria-hidden="true"
-                    />
-                  )}
                   <span className="flex items-center gap-2.5 min-w-0">
                     <Icon
-                      className={`w-[16px] h-[16px] shrink-0 ${
-                        isActive ? 'text-[#5BC2F4]' : 'text-[#9CA3AF]'
+                      className={`w-[15px] h-[15px] shrink-0 ${
+                        isActive ? 'text-[#5E6AD2]' : 'text-[#5F646D]'
                       }`}
                     />
                     <span
-                      className={`text-[13.5px] truncate ${
-                        isActive ? 'font-bold text-[#FFFFFF]' : 'font-semibold'
+                      className={`text-[13px] truncate ${
+                        isActive ? 'font-medium text-[#F7F8F8]' : 'font-normal'
                       }`}
                     >
                       {item.label}
                     </span>
                   </span>
                   {count && (
-                    <span
-                      className={`ml-2 px-1.5 py-0.5 text-[11.5px] font-bold tabular-nums border ${
-                        isActive
-                          ? 'bg-[#5BC2F4] text-[#09090B] border-[#09090B]'
-                          : 'bg-[#141417] text-[#D1D5DB] border-[#27272A]'
-                      }`}
-                    >
+                    <span className="ml-2 px-1.5 py-0.5 rounded text-[11px] font-medium tabular-nums text-[#8A8F98] bg-white/[0.05]">
                       {count}
                     </span>
                   )}
@@ -177,7 +165,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Neo-Brutalist Collapsible Engine Info Popover */}
       <div className="relative p-3.5 border-t-2 border-[#27272A]" ref={popoverRef}>
         {infoOpen && (
-          <div className="absolute left-3.5 right-3.5 bottom-[64px] z-30 bg-[#141417] border-2 border-[#5BC2F4] shadow-[4px_4px_0px_#5BC2F4] p-3.5 space-y-3 text-[#FFFFFF] animate-stage-fade">
+          <div className="absolute left-3.5 right-3.5 bottom-[64px] z-30 bg-[#141417] border-2 border-[#4EA7FC]  p-3.5 space-y-3 text-[#FFFFFF] animate-stage-fade">
             <div className="flex items-center justify-between border-b-2 border-[#27272A] pb-2">
               <span className="text-[12.5px] font-bold text-[#FFFFFF]">
                 Engine status
@@ -187,7 +175,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={onRefreshHealth}
                 title="Refresh backend health"
                 aria-label="Refresh backend health"
-                className="p-1 border border-[#27272A] text-[#9CA3AF] hover:text-[#FFFFFF] hover:border-[#5BC2F4] transition-colors duration-150"
+                className="p-1 border border-[#27272A] text-[#9CA3AF] hover:text-[#FFFFFF] hover:border-[#4EA7FC] transition-colors duration-150"
               >
                 <RefreshCw
                   className={`w-3.5 h-3.5 ${healthLoading ? 'animate-spin' : ''}`}
@@ -199,7 +187,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <div className="space-y-2 text-[12.5px]">
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-1.5 text-[#9CA3AF] font-semibold">
-                    <Database className="w-3.5 h-3.5 text-[#5BC2F4] shrink-0" />
+                    <Database className="w-3.5 h-3.5 text-[#4EA7FC] shrink-0" />
                     DuckDB Gold
                   </span>
                   <span className="font-bold text-[#FFFFFF] tabular-nums">
@@ -220,7 +208,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </div>
               </div>
             ) : (
-              <p className="text-[12.5px] font-semibold text-[#FF0F5B] leading-snug">
+              <p className="text-[12.5px] font-semibold text-[#E5484D] leading-snug">
                 {healthError
                   ? `API unreachable: ${healthError}`
                   : 'FastAPI offline on localhost:8000.'}
@@ -238,7 +226,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 id="sidebar-parser-mode"
                 value={parserMode}
                 onChange={(e) => onParserModeChange(e.target.value as ParserMode | '')}
-                className="w-full text-[12.5px] font-bold text-[#FFFFFF] bg-[#09090B] border-2 border-[#FFFFFF] px-2.5 py-1.5 focus:outline-none focus:border-[#5BC2F4]"
+                className="w-full text-[12.5px] font-bold text-[#FFFFFF] bg-[#09090B] border-2 border-[#FFFFFF] px-2.5 py-1.5 focus:outline-none focus:border-[#4EA7FC]"
               >
                 <option value="">Server default</option>
                 <option value="deterministic">Deterministic</option>
@@ -259,10 +247,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <span
               className={`w-2.5 h-2.5 shrink-0 ${
                 healthLoading
-                  ? 'bg-[#5BC2F4]'
+                  ? 'bg-[#4EA7FC]/15'
                   : isOnline
-                    ? 'bg-[#5BC2F4]'
-                    : 'bg-[#FF0F5B]'
+                    ? 'bg-[#4EA7FC]/15'
+                    : 'bg-[#5E6AD2]'
               }`}
               aria-hidden="true"
             />

@@ -1,4 +1,4 @@
-import React, { useId } from 'react';
+import React from 'react';
 
 interface AegisticLogoProps {
   onClick?: () => void;
@@ -11,68 +11,49 @@ export const AegisticLogo: React.FC<AegisticLogoProps> = ({
   onClick,
   showSubtitle = false,
   size = 'md',
-  variant = 'light',
 }) => {
-  const clipId = useId();
-  const isDark = variant === 'dark';
-  const shieldStroke = isDark ? '#FFFFFF' : '#09090B';
-  const wordmarkPrimary = isDark ? 'text-[#FFFFFF]' : 'text-[#09090B]';
-  const subtitleColor = isDark ? 'text-[#9CA3AF]' : 'text-[#4B5563]';
-
-  const iconWidth = size === 'sm' ? 30 : 34;
-  const iconHeight = size === 'sm' ? 33 : 38;
+  const iconPx = size === 'sm' ? 22 : 24;
+  const wordmarkClass = size === 'sm' ? 'text-[15.5px]' : 'text-[16.5px]';
 
   const content = (
-    <span className="inline-flex items-center gap-2.5 text-left">
+    <span className="inline-flex items-center gap-2.5 select-none">
+      {/* Minimal Geometric "A" Apex Monogram */}
       <svg
-        width={iconWidth}
-        height={iconHeight}
-        viewBox="0 0 40 44"
+        width={iconPx}
+        height={iconPx}
+        viewBox="0 0 32 32"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"
         className="shrink-0"
       >
-        <defs>
-          <clipPath id={clipId}>
-            <path d="M7.2 0H30.8V22.8C30.8 31.2 27.1 35.8 19 38.8C10.9 35.8 7.2 31.2 7.2 22.8V0Z" />
-          </clipPath>
-        </defs>
-
-        {/* Three ascending bars clipped cleanly to the inner curved shield bottom */}
-        <g clipPath={`url(#${clipId})`}>
-          {/* Left slate bar */}
-          <rect x="9.6" y="21.5" width="4.8" height="19" fill="#BDC4D0" />
-          {/* Center sky-blue bar */}
-          <rect x="16.1" y="16.2" width="4.9" height="24" fill="#5BC2F4" />
-          {/* Right vibrant pink-red breakout arrow bar */}
-          <path
-            d="M19.6 12.6L28.0 2.0V39.5H22.8V12.6H19.6Z"
-            fill="#FF0F5B"
-          />
-        </g>
-
-        {/* Architectural shield outline with crisp top-right breakout opening */}
-        <path
-          d="M29.9 8.2L32.4 9.3V19.6C32.4 30.8 27.6 36.8 19 40.6C10.4 36.8 5.6 30.8 5.6 19.6V9.3L19 3.6L23.5 5.5"
-          stroke={shieldStroke}
-          strokeWidth="2.9"
-          strokeLinecap="butt"
-          strokeLinejoin="miter"
+        <rect
+          x="1.5"
+          y="1.5"
+          width="29"
+          height="29"
+          rx="7"
+          fill="#111215"
+          stroke="rgba(255,255,255,0.14)"
+          strokeWidth="1.25"
         />
+        {/* Clean architectural A-apex */}
+        <path
+          d="M16 7.5L8.75 23.5H12.1L16 14.4L19.9 23.5H23.25L16 7.5Z"
+          fill="#F7F8F8"
+        />
+        {/* Subtle Linear-indigo precision crossbar */}
+        <rect x="13.2" y="19.2" width="5.6" height="2.2" rx="1.1" fill="#5E6AD2" />
       </svg>
 
-      <span className="flex flex-col leading-none">
+      <span className="flex flex-col text-left leading-none">
         <span
-          className={`font-display font-bold tracking-[-0.035em] ${
-            size === 'sm' ? 'text-[20px]' : 'text-[23px]'
-          }`}
+          className={`font-display ${wordmarkClass} font-semibold tracking-[-0.03em] text-[#F7F8F8]`}
         >
-          <span className={wordmarkPrimary}>Aegis</span>
-          <span className="text-[#FF0F5B]">tic</span>
+          Aegistic
         </span>
         {showSubtitle && (
-          <span className={`text-[11.5px] font-medium mt-1 ${subtitleColor}`}>
+          <span className="text-[11px] font-normal tracking-[-0.01em] text-[#8A8F98] mt-1">
             Verified Semantic BI
           </span>
         )}
@@ -85,7 +66,8 @@ export const AegisticLogo: React.FC<AegisticLogoProps> = ({
       <button
         type="button"
         onClick={onClick}
-        className="inline-flex items-center rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF0F5B] focus-visible:ring-offset-2"
+        className="inline-flex items-center focus:outline-none hover:opacity-85 transition-opacity"
+        aria-label="Aegistic Home"
       >
         {content}
       </button>

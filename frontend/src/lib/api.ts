@@ -1,11 +1,11 @@
 // Strict TypeScript API Client & Data Formatters matching docs/api_contract.md
 
 export const SERIES_PALETTE = [
-  '#5BC2F4',
-  '#67689E',
-  '#FF0F5B',
-  '#09090B',
-  '#BDC4D0',
+  '#4EA7FC',
+  '#5E6AD2',
+  '#26B5CE',
+  '#E5484D',
+  '#8A8F98',
 ] as const;
 
 export const API_BASE_URL: string = (

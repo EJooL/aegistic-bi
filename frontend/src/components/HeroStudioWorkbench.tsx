@@ -1,64 +1,61 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowUpRight, CheckCircle2, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, ShieldAlert, ShieldCheck } from 'lucide-react';
 
 interface HeroStudioWorkbenchProps {
   onLaunchQuestion: (question: string) => void;
+  onNavigate: (path: string) => void;
 }
 
-type ScenarioId = 'charts' | 'accuracy' | 'safety';
+type ScenarioId = 'verified' | 'trap' | 'blocked';
 
-interface ScenarioTab {
+interface Scenario {
   id: ScenarioId;
+  index: string;
   label: string;
-  mobileLabel: string;
   prompt: string;
+  status: 'verified' | 'blocked';
+  auditLine: string;
 }
 
-const SCENARIOS: ScenarioTab[] = [
+const SCENARIOS: Scenario[] = [
   {
-    id: 'charts',
-    label: '1. Instant Charts',
-    mobileLabel: 'Instant Charts',
+    id: 'verified',
+    index: '01',
+    label: 'Verified Answer',
     prompt: 'Bandingkan Net Revenue per kategori produk 6 bulan terakhir',
+    status: 'verified',
+    auditLine: '4/4 AST Checks · Read-Only · 11.9 ms',
   },
   {
-    id: 'accuracy',
-    label: '2. No Wrong Numbers',
-    mobileLabel: 'No Wrong Math',
+    id: 'trap',
+    index: '02',
+    label: 'Trap Caught',
     prompt: 'Berapa Net Revenue dan Refund Rate per region?',
+    status: 'verified',
+    auditLine: '4/4 AST Checks · Finance Rules Locked · 16.4 ms',
   },
   {
-    id: 'safety',
-    label: '3. Data Stays Safe',
-    mobileLabel: 'Data Safe',
+    id: 'blocked',
+    index: '03',
+    label: 'SQL Blocked',
     prompt: 'DROP TABLE gold.fact_orders',
+    status: 'blocked',
+    auditLine: 'Blocked at Gate 3 · 0 Rows Touched · 0.4 ms',
   },
 ];
 
-const CATEGORY_BARS = [
+const VERIFIED_BARS = [
   { label: 'Electronics', value: 'Rp 4,5 M', widthPct: 100 },
   { label: 'Fashion', value: 'Rp 3,2 M', widthPct: 71 },
-  { label: 'Home', value: 'Rp 2,6 M', widthPct: 58 },
+  { label: 'Home & Living', value: 'Rp 2,6 M', widthPct: 58 },
   { label: 'Beauty', value: 'Rp 1,9 M', widthPct: 42 },
 ];
-
-const CYCLE_MS = 6000;
 
 export const HeroStudioWorkbench: React.FC<HeroStudioWorkbenchProps> = ({
   onLaunchQuestion,
 }) => {
   const [activeIndex, setActiveIndex] = useState(0);
-  const [isHovered, setIsHovered] = useState(false);
-  const [isManualLocked, setIsManualLocked] = useState(false);
   const [barsExpanded, setBarsExpanded] = useState(false);
-
-  useEffect(() => {
-    if (isHovered || isManualLocked) return;
-    const timer = window.setTimeout(() => {
-      setActiveIndex((prev) => (prev + 1) % SCENARIOS.length);
-    }, CYCLE_MS);
-    return () => window.clearTimeout(timer);
-  }, [activeIndex, isHovered, isManualLocked]);
 
   useEffect(() => {
     if (activeIndex !== 0) {
@@ -67,34 +64,21 @@ export const HeroStudioWorkbench: React.FC<HeroStudioWorkbenchProps> = ({
     }
     setBarsExpanded(false);
     const raf = window.requestAnimationFrame(() => {
-      window.requestAnimationFrame(() => {
-        setBarsExpanded(true);
-      });
+      window.requestAnimationFrame(() => setBarsExpanded(true));
     });
     return () => window.cancelAnimationFrame(raf);
   }, [activeIndex]);
 
-  const handleSelectTab = (idx: number) => {
-    setActiveIndex(idx);
-    setIsManualLocked(true);
-  };
-
-  const activeScenario = SCENARIOS[activeIndex];
+  const scenario = SCENARIOS[activeIndex];
 
   return (
     <div
-      className="max-w-5xl mx-auto border-2 border-[#09090B] bg-[#FFFFFF] shadow-[5px_5px_0_#09090B] overflow-hidden"
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-      aria-label="Interactive Aegistic Product Showcase"
+      className="w-full rounded-lg bg-[#0F1012] border border-white/[0.1] overflow-hidden"
+      aria-label="Interactive Aegistic Preview"
     >
-      {/* Simple Dark Top Tab Bar */}
-      <div className="bg-[#09090B] px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div
-          className="flex flex-wrap items-center gap-1.5 sm:gap-2"
-          role="tablist"
-          aria-label="Product Highlights"
-        >
+      {/* Clean Linear Tab Bar */}
+      <div className="px-4 h-12 border-b border-white/[0.08] flex items-center justify-between gap-3">
+        <div className="flex items-center gap-1" role="tablist">
           {SCENARIOS.map((tab, idx) => {
             const isActive = idx === activeIndex;
             return (
@@ -103,29 +87,17 @@ export const HeroStudioWorkbench: React.FC<HeroStudioWorkbenchProps> = ({
                 type="button"
                 role="tab"
                 aria-selected={isActive}
-                onClick={() => handleSelectTab(idx)}
-                className={`relative px-3 py-1.5 text-[13px] font-bold transition-colors duration-150 focus:outline-none ${
+                onClick={() => setActiveIndex(idx)}
+                className={`px-3 py-1.5 rounded-md text-[12.5px] font-medium transition-colors whitespace-nowrap ${
                   isActive
-                    ? 'bg-[#FFFFFF] text-[#09090B]'
-                    : 'bg-[#141417] text-[#D1D5DB] hover:text-[#FFFFFF]'
+                    ? 'bg-[#1A1B1F] text-[#F7F8F8] border border-white/[0.12]'
+                    : 'text-[#8A8F98] hover:text-[#F7F8F8] border border-transparent'
                 }`}
               >
-                <span className="hidden sm:inline">{tab.label}</span>
-                <span className="sm:hidden">{tab.mobileLabel}</span>
-                {isActive && (
-                  <span
-                    key={`${tab.id}-${isManualLocked ? 'locked' : 'auto'}`}
-                    className={`absolute left-0 right-0 bottom-0 h-[3px] bg-[#FF0F5B] ${
-                      isManualLocked ? 'w-full' : 'animate-tab-progress'
-                    }`}
-                    style={{
-                      animationDuration: isManualLocked ? undefined : `${CYCLE_MS}ms`,
-                      animationPlayState:
-                        !isManualLocked && isHovered ? 'paused' : 'running',
-                    }}
-                    aria-hidden="true"
-                  />
-                )}
+                <span className="mr-1.5 text-[#5F646D] tabular-nums">
+                  {tab.index}
+                </span>
+                {tab.label}
               </button>
             );
           })}
@@ -133,137 +105,148 @@ export const HeroStudioWorkbench: React.FC<HeroStudioWorkbenchProps> = ({
 
         <button
           type="button"
-          onClick={() => onLaunchQuestion(activeScenario.prompt)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#FF0F5B] hover:bg-[#DC0A4D] border border-[#FFFFFF] text-[#FFFFFF] text-[13px] font-bold transition-colors duration-100 shrink-0"
+          onClick={() => onLaunchQuestion(scenario.prompt)}
+          className="px-3 py-1 rounded-md bg-[#141518] hover:bg-[#1A1B1F] border border-white/[0.1] text-[12px] font-medium text-[#F7F8F8] transition-colors shrink-0"
         >
-          <span>Try It Live</span>
-          <ArrowUpRight className="w-3.5 h-3.5" />
+          Try Live
         </button>
       </div>
 
-      {/* Spacious Interior Body */}
-      <div className="p-6 lg:p-8 min-h-[290px] bg-[#FFFFFF] flex flex-col justify-center">
-        {/* TAB 1: INSTANT CHARTS */}
-        {activeScenario.id === 'charts' && (
-          <div key="charts" className="animate-stage-fade space-y-5">
-            <div className="bg-[#F9FAFB] border-[1.5px] border-[#09090B] px-4 py-3 text-[14.5px] text-[#09090B]">
-              <span className="font-semibold text-[#4B5563] mr-2">You ask:</span>
-              <strong className="font-bold">
-                &ldquo;Compare Net Revenue by product category over the last 6 months&rdquo;
-              </strong>
+      {/* Prompt Strip */}
+      <div className="px-5 py-3.5 bg-[#0B0C0E] border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-[11.5px] font-medium text-[#5F646D]">Query</div>
+          <div className="text-[14px] font-medium text-[#F7F8F8] truncate mt-0.5">
+            &ldquo;{scenario.prompt}&rdquo;
+          </div>
+        </div>
+        {scenario.status === 'verified' ? (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#4EA7FC]/10 border border-[#4EA7FC]/25 text-[12px] font-medium text-[#4EA7FC] shrink-0">
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            Verified
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#E5484D]/10 border border-[#E5484D]/30 text-[12px] font-medium text-[#E5484D] shrink-0">
+            <ShieldAlert className="w-3.5 h-3.5" />
+            Blocked
+          </span>
+        )}
+      </div>
+
+      {/* Main Preview Body */}
+      <div className="p-5 min-h-[250px] flex flex-col justify-center">
+        {scenario.id === 'verified' && (
+          <div key="v" className="animate-stage-fade space-y-4">
+            <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-white/[0.06]">
+              <span className="text-[13.5px] font-medium text-[#F7F8F8]">
+                Net Revenue by Product Category (Last 6 Months)
+              </span>
+              <span className="text-[11.5px] font-medium text-[#E5484D] tabular-nums">
+                2026-11 · Open Month
+              </span>
             </div>
 
             <div className="space-y-3.5">
-              {CATEGORY_BARS.map((bar, idx) => (
+              {VERIFIED_BARS.map((bar, idx) => (
                 <div
                   key={bar.label}
-                  className="grid grid-cols-[90px_1fr_72px] items-center gap-4"
+                  className="grid grid-cols-[105px_1fr_70px] items-center gap-3"
                 >
-                  <span className="text-[14px] font-bold text-[#09090B] truncate">
+                  <span className="text-[13px] font-medium text-[#8A8F98] truncate">
                     {bar.label}
                   </span>
-                  <div className="h-5 w-full bg-[#F7F8FA] border-[1.5px] border-[#09090B] overflow-hidden">
+                  <div className="h-3 w-full rounded-sm bg-[#141518] overflow-hidden">
                     <div
-                      className="h-full bg-[#5BC2F4] transition-[width] duration-500 ease-out"
+                      className="h-full bg-[#4EA7FC] rounded-sm transition-[width] duration-500 ease-out"
                       style={{
                         width: barsExpanded ? `${bar.widthPct}%` : '0%',
-                        transitionDelay: `${idx * 60}ms`,
+                        transitionDelay: `${idx * 50}ms`,
                       }}
                     />
                   </div>
-                  <span className="text-[14px] font-bold text-[#09090B] text-right tabular-nums whitespace-nowrap">
+                  <span className="text-[13px] font-medium text-[#F7F8F8] text-right tabular-nums">
                     {bar.value}
                   </span>
                 </div>
               ))}
             </div>
+          </div>
+        )}
 
-            <div className="pt-3 border-t border-[#E5E7EB] flex items-center gap-2 text-[13.5px] font-semibold text-[#4B5563]">
-              <CheckCircle2 className="w-4 h-4 text-[#5BC2F4] shrink-0" />
-              <span>
-                Calculated using your company&apos;s official Net Revenue rule · Ready to
-                verify in 1 click
-              </span>
+        {scenario.id === 'trap' && (
+          <div key="t" className="animate-stage-fade space-y-3.5">
+            <div className="rounded-md bg-[#141518] border border-white/[0.06] px-4 py-3 space-y-1">
+              <div className="flex items-center justify-between text-[12px]">
+                <span className="text-[#8A8F98]">Typical AI Guess</span>
+                <span className="text-[#E5484D] font-medium">Rejected</span>
+              </div>
+              <div className="text-[13px] text-[#5F646D] line-through decoration-[#E5484D]">
+                Applies WHERE order_status = &apos;completed&apos; globally, reporting Refund Rate as 0.0%.
+              </div>
+            </div>
+
+            <div className="rounded-md bg-[#0B0C0E] border border-white/[0.08] p-4 space-y-2.5">
+              <div className="flex items-center justify-between text-[12.5px]">
+                <span className="inline-flex items-center gap-1.5 font-medium text-[#4EA7FC]">
+                  <ShieldCheck className="w-4 h-4" />
+                  Official Definitions Enforced
+                </span>
+                <span className="text-[#5F646D] tabular-nums">20/20 traps passed</span>
+              </div>
+              <pre className="sql-code-block px-3.5 py-2.5 overflow-x-auto whitespace-pre-wrap">
+                <code>
+                  <span className="text-[#F7F8F8]">
+                    Net Revenue  = completed orders after discount{'\n'}
+                  </span>
+                  <span className="text-[#4EA7FC]">
+                    Refund Rate  = (refunded + cancelled) / all orders
+                  </span>
+                </code>
+              </pre>
             </div>
           </div>
         )}
 
-        {/* TAB 2: NO WRONG NUMBERS */}
-        {activeScenario.id === 'accuracy' && (
-          <div key="accuracy" className="animate-stage-fade space-y-5">
-            <div className="bg-[#F9FAFB] border-[1.5px] border-[#09090B] px-4 py-3 text-[14.5px] text-[#09090B]">
-              <span className="font-semibold text-[#4B5563] mr-2">You ask:</span>
-              <strong className="font-bold">
-                &ldquo;What is our total revenue this quarter?&rdquo;
-              </strong>
+        {scenario.id === 'blocked' && (
+          <div key="b" className="animate-stage-fade rounded-md bg-[#0B0C0E] border border-[#E5484D]/25 p-4 space-y-3">
+            <div className="flex items-center justify-between text-[12.5px]">
+              <span className="font-medium text-[#E5484D]">
+                Intercepted at Gate 3 · sqlglot AST Firewall
+              </span>
+              <span className="text-[#8A8F98] tabular-nums">0 rows touched · 0.4 ms</span>
             </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {/* Typical AI Tools */}
-              <div className="bg-[#FFFFFF] border-[1.5px] border-[#BDC4D0] p-5 space-y-3">
-                <span className="inline-block px-2.5 py-0.5 bg-[#FFF5F8] border border-[#FF0F5B] text-[#FF0F5B] text-[12px] font-bold">
-                  Typical AI Tools
+            <pre className="sql-code-block px-3.5 py-2.5 overflow-x-auto">
+              <code>
+                <span className="px-1.5 py-0.5 rounded bg-[#E5484D]/20 text-[#E5484D] font-semibold">
+                  DROP TABLE
                 </span>
-                <p className="text-[15px] font-medium text-[#374151] leading-relaxed">
-                  Guesses the formula and accidentally counts cancelled &amp; refunded
-                  orders—inflating your revenue.
-                </p>
-              </div>
-
-              {/* Aegistic Official Rule */}
-              <div className="bg-[#09090B] border-2 border-[#09090B] text-[#FFFFFF] p-5 space-y-3">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-[#5BC2F4] text-[#09090B] text-[12px] font-bold">
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  Aegistic Official Rule
-                </span>
-                <p className="text-[15px] font-medium text-[#E5E7EB] leading-relaxed">
-                  Automatically excludes cancelled orders, refunds, and
-                  discounts—matching your Finance team&apos;s exact report.
-                </p>
-              </div>
-            </div>
+                <span className="text-[#8A8F98]"> gold.fact_orders</span>
+              </code>
+            </pre>
+            <p className="text-[13px] text-[#8A8F98] leading-relaxed">
+              Non-SELECT DDL statements are rejected before opening a read-only database connection.
+            </p>
           </div>
         )}
+      </div>
 
-        {/* TAB 3: DATA STAYS SAFE */}
-        {activeScenario.id === 'safety' && (
-          <div key="safety" className="animate-stage-fade space-y-5">
-            <div className="bg-[#F9FAFB] border-[1.5px] border-[#09090B] px-4 py-3 text-[14.5px] text-[#09090B]">
-              <span className="font-semibold text-[#4B5563] mr-2">
-                If someone types:
-              </span>
-              <strong className="font-bold">
-                &ldquo;Delete last year&apos;s sales records&rdquo;
-              </strong>
-            </div>
-
-            <div className="bg-[#09090B] border-2 border-[#09090B] text-[#FFFFFF] p-6 space-y-4">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#FF0F5B] text-[#FFFFFF] text-[12.5px] font-bold">
-                <ShieldAlert className="w-4 h-4 shrink-0" />
-                Blocked Automatically
-              </span>
-
-              <h3 className="font-display text-[22px] sm:text-[24px] font-bold text-[#FFFFFF] leading-snug">
-                Your company data can never be edited or deleted.
-              </h3>
-
-              <p className="text-[15px] text-[#D1D5DB] leading-relaxed max-w-[64ch]">
-                Aegistic runs in strict view-only mode. Any attempt to change, erase,
-                or access unauthorized records is stopped before it touches your
-                database.
-              </p>
-
-              <div className="pt-2 flex flex-wrap items-center gap-3">
-                <span className="px-3 py-1 bg-[#141417] border border-[#5BC2F4] text-[#5BC2F4] text-[12.5px] font-bold">
-                  View-Only Access
-                </span>
-                <span className="px-3 py-1 bg-[#141417] border border-[#27272A] text-[#FFFFFF] text-[12.5px] font-bold tabular-nums">
-                  0 Records Changed
-                </span>
-              </div>
-            </div>
-          </div>
-        )}
+      {/* Footer Strip */}
+      <div className="px-5 py-3 bg-[#0B0C0E] border-t border-white/[0.08] flex items-center justify-between gap-2 text-[12px] text-[#8A8F98]">
+        <span className="inline-flex items-center gap-2 tabular-nums">
+          <span
+            className={`w-1.5 h-1.5 rounded-full ${
+              scenario.status === 'verified' ? 'bg-[#4EA7FC]' : 'bg-[#E5484D]'
+            }`}
+          />
+          {scenario.auditLine}
+        </span>
+        <button
+          type="button"
+          onClick={() => onLaunchQuestion(scenario.prompt)}
+          className="text-[#F7F8F8] hover:text-[#5E6AD2] font-medium transition-colors"
+        >
+          Inspect in workspace
+        </button>
       </div>
     </div>
   );

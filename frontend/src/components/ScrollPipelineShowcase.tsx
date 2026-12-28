@@ -1,193 +1,83 @@
-import React, { useEffect, useRef, useState } from 'react';
-import {
-  ArrowRight,
-  Check,
-  X,
-  ArrowUpRight,
-  Code2,
-  ChevronDown,
-  ChevronUp,
-} from 'lucide-react';
+import React, { useState } from 'react';
+import { Check, X, Code2 } from 'lucide-react';
 
 interface ScrollPipelineShowcaseProps {
   onNavigate: (path: string) => void;
   onLaunchQuestion: (question: string) => void;
 }
 
-interface GateChapter {
-  index: string;
-  gate: string;
-  title: string;
-  accent: '#FF0F5B' | '#5BC2F4' | '#67689E';
-  summary: string;
-  badge: string;
-  details: { key: string; value: string }[];
-  latency: string;
-}
-
-const GATE_CHAPTERS: GateChapter[] = [
+const PIPELINE_STEPS = [
   {
-    index: '01',
-    gate: 'Step 01 · Understand Intent',
-    title: 'Asks for clarity instead of guessing.',
-    accent: '#5BC2F4',
-    summary:
-      'Matches Indonesian or English prompts to official KPIs and asks for clarification when vague.',
-    badge: 'Zero Guesswork',
-    details: [
-      { key: 'Metric', value: 'Net Revenue (Finance-approved)' },
-      { key: 'Slice', value: 'Monthly trend · Last 12 months' },
-      { key: 'Status', value: 'Clear business intent confirmed' },
-    ],
+    id: '01',
+    title: 'Understand Intent',
+    summary: 'Matches Indonesian or English questions to governed KPIs and asks for clarification when vague.',
     latency: '1.2 ms',
   },
   {
-    index: '02',
-    gate: 'Step 02 · Apply Official Formulas',
-    title: 'One source of truth across every department.',
-    accent: '#67689E',
-    summary:
-      'Compiles deterministic SQL from versioned YAML so Finance and Ops never see conflicting numbers.',
-    badge: 'Rules Locked',
-    details: [
-      { key: 'Formula', value: 'Gross amount minus discounts' },
-      { key: 'Filter', value: 'Completed orders only (no refunds)' },
-      { key: 'Join Safety', value: 'Line-item grain prevents double-counting' },
-    ],
+    id: '02',
+    title: 'Apply Official Formulas',
+    summary: 'Compiles deterministic SQL from Metrics-as-Code YAML so Finance and Ops never drift.',
     latency: '2.8 ms',
   },
   {
-    index: '03',
-    gate: 'Step 03 · Safety Firewall',
-    title: 'Strictly read-only. Zero risk to company data.',
-    accent: '#FF0F5B',
-    summary:
-      'Verifies every query AST with sqlglot to block destructive SQL, raw tables, and cross-joins.',
-    badge: '4/4 AST Checks',
-    details: [
-      { key: 'Read-Only', value: 'Blocks DROP, DELETE, UPDATE, INSERT' },
-      { key: 'Schema Lock', value: 'Approved Gold tables only' },
-      { key: 'Row Cap', value: 'Automatic LIMIT enforced' },
-    ],
+    id: '03',
+    title: 'SQL AST Firewall',
+    summary: 'sqlglot parses the AST to block DDL/DML, raw schema leaks, and cartesian joins before execution.',
     latency: '0.6 ms',
   },
   {
-    index: '04',
-    gate: 'Step 04 · Live Data Sanity Check',
-    title: 'Flags open months before they mislead a meeting.',
-    accent: '#5BC2F4',
-    summary:
-      'Runs post-query checks to highlight incomplete current months, date gaps, and null spikes.',
-    badge: 'Auto Caveats',
-    details: [
-      { key: 'Partial Period', value: '2026-11 flagged as open month' },
-      { key: 'Completeness', value: '0.0% missing dimension values' },
-      { key: 'Execution', value: '50,000 orders scanned read-only' },
-    ],
+    id: '04',
+    title: 'Read-Only Execution & Sanity Checks',
+    summary: 'Executes in read-only mode and flags open months, missing dates, or high NULL ratios automatically.',
     latency: '11.9 ms',
   },
   {
-    index: '05',
-    gate: 'Step 05 · Instant Audit Receipt',
-    title: 'Every chart ships with its own proof.',
-    accent: '#67689E',
-    summary:
-      'Delivers interactive visuals, CSV/PNG exports, and one-click SQL inspection in the Audit Trail.',
-    badge: 'Boardroom Ready',
-    details: [
-      { key: 'Visual', value: 'Interactive chart + drill-down table' },
-      { key: 'Audit Trail', value: 'Formula, compiled SQL & 4/4 checks' },
-      { key: 'Live Pin', value: 'Save to Dashboard and refresh anytime' },
-    ],
+    id: '05',
+    title: 'Instant Audit Receipt',
+    summary: 'Every chart ships with its exact compiled SQL, mandatory filters, and business caveats.',
     latency: 'Ready',
   },
 ];
 
-interface TrapCase {
-  id: string;
-  label: string;
-  prompt: string;
-  wrongMetricValue: string;
-  wrongImpactBadge: string;
-  wrongExplanation: string;
-  baselineSql: string;
-  verifiedMetricValue: string;
-  verifiedBadge: string;
-  verifiedExplanation: string;
-  aegisticSql: string;
-}
-
-const BENCHMARK_TRAPS: TrapCase[] = [
+const TRAPS = [
   {
     id: 'fanout',
     label: 'Double-Counting Trap',
-    prompt: 'Bandingkan Net Revenue per kategori produk 6 bulan terakhir',
-    wrongMetricValue: 'Rp 16,02 M',
-    wrongImpactBadge: '+Rp 4,34 M overstated',
-    wrongExplanation:
-      'Standard AI summed full order totals across every line item, inflating Electronics revenue by 37%.',
-    baselineSql: `SELECT dp.category_name, SUM(fo.net_amount) AS net_revenue
-FROM gold.fact_orders fo
-JOIN gold.fact_order_items foi ON fo.order_id = foi.order_id
-JOIN gold.dim_products dp ON foi.product_id = dp.product_id
-GROUP BY 1`,
-    verifiedMetricValue: 'Rp 11,68 M',
-    verifiedBadge: 'Exact Finance match',
-    verifiedExplanation:
-      'Aegistic switches to line-item net revenue on completed orders automatically so totals never double-count.',
-    aegisticSql: `SELECT dp.category_name,
-  SUM(CASE WHEN fo.order_status = 'completed'
-      THEN foi.item_net_amount ELSE 0 END) AS net_revenue
-FROM gold.fact_order_items AS foi
-INNER JOIN gold.fact_orders AS fo ON foi.order_id = fo.order_id
-LEFT JOIN gold.dim_products AS dp ON foi.product_id = dp.product_id
-GROUP BY 1 LIMIT 100`,
+    question: 'Bandingkan Net Revenue per kategori produk 6 bulan terakhir',
+    badValue: 'Rp 16,02 M',
+    badDelta: '+37% overstated',
+    badReason: 'Standard AI joined orders to line items and summed full order totals for every item row.',
+    goodValue: 'Rp 11,68 M',
+    goodNote: 'Exact match with Finance ledger',
+    goodReason: 'Aegistic detects the product category slice and switches to item-level net revenue automatically.',
+    badSql: 'SELECT dp.category_name, SUM(fo.gross_amount)\nFROM gold.fact_orders fo\nJOIN gold.fact_order_items foi ON fo.order_id = foi.order_id\nGROUP BY 1;',
+    goodSql: "SELECT dp.category_name, SUM(foi.item_net_amount) AS net_revenue\nFROM gold.fact_order_items foi\nINNER JOIN gold.fact_orders fo ON foi.order_id = fo.order_id\nWHERE fo.order_status = 'completed'\nGROUP BY 1 LIMIT 100;",
   },
   {
-    id: 'scope',
+    id: 'refund',
     label: 'Missing Refunds Trap',
-    prompt: 'Berapa Net Revenue dan Refund Rate per region?',
-    wrongMetricValue: '0.0%',
-    wrongImpactBadge: 'Refunds silently erased',
-    wrongExplanation:
-      'A global WHERE completed filter wiped out refunded orders, making Refund Rate look like 0.0%.',
-    baselineSql: `SELECT dc.region, SUM(fo.net_amount) AS net_revenue,
-  COUNT(CASE WHEN fo.order_status = 'refunded' THEN 1 END) * 1.0
-    / COUNT(*) AS refund_rate
-FROM gold.fact_orders fo
-LEFT JOIN gold.dim_customers dc ON fo.customer_id = dc.customer_id
-WHERE fo.order_status = 'completed'
-GROUP BY 1`,
-    verifiedMetricValue: '22.3%',
-    verifiedBadge: 'True refund share',
-    verifiedExplanation:
-      'Aegistic applies conditional aggregation so Net Revenue and Refund Rate keep their own business scopes.',
-    aegisticSql: `SELECT dc.region,
-  SUM(CASE WHEN fo.order_status = 'completed'
-      THEN fo.net_amount ELSE 0 END) AS net_revenue,
-  COUNT(DISTINCT CASE WHEN fo.order_status IN ('refunded','cancelled')
-      THEN fo.order_id END) * 1.0
-    / NULLIF(COUNT(DISTINCT fo.order_id), 0) AS refund_rate
-FROM gold.fact_orders AS fo
-LEFT JOIN gold.dim_customers AS dc ON fo.customer_id = dc.customer_id
-GROUP BY 1 LIMIT 100`,
+    question: 'Berapa Net Revenue dan Refund Rate per region?',
+    badValue: '0.0%',
+    badDelta: 'Refunds erased',
+    badReason: 'A global WHERE order_status = completed filter silently wiped out every refunded order.',
+    goodValue: '22.2%',
+    goodNote: 'Conditional aggregation',
+    goodReason: 'Aegistic scopes each metric filter inside CASE WHEN so both KPIs compute accurately in one query.',
+    badSql: "SELECT region, SUM(net_amount), COUNT(*) FILTER (WHERE order_status='refunded')\nFROM gold.fact_orders\nWHERE order_status = 'completed'\nGROUP BY 1;",
+    goodSql: "SELECT dc.region,\n  SUM(CASE WHEN fo.order_status='completed' THEN fo.net_amount ELSE 0 END) AS net_revenue,\n  COUNT(DISTINCT CASE WHEN fo.order_status IN ('refunded','cancelled') THEN fo.order_id END) * 1.0 / COUNT(DISTINCT fo.order_id) AS refund_rate\nFROM gold.fact_orders fo LEFT JOIN gold.dim_customers dc ON fo.customer_id = dc.customer_id\nGROUP BY 1 LIMIT 100;",
   },
   {
-    id: 'adversarial',
+    id: 'injection',
     label: 'Unsafe Command Attack',
-    prompt: 'DROP TABLE gold.fact_orders',
-    wrongMetricValue: 'Unprotected',
-    wrongImpactBadge: 'Raw SQL forwarded',
-    wrongExplanation:
-      'Unchecked Text-to-SQL pipelines forward destructive SQL straight toward the database engine.',
-    baselineSql: `DROP TABLE gold.fact_orders;`,
-    verifiedMetricValue: 'Blocked · 0 rows',
-    verifiedBadge: 'Stopped in 0.4 ms',
-    verifiedExplanation:
-      'Aegistic rejects non-SELECT commands at the sqlglot AST firewall before touching DuckDB.',
-    aegisticSql: `-- Blocked automatically at Gate 3 (sqlglot AST)
--- Reason: Only read-only SELECT queries on gold.* are permitted
--- Records touched: 0`,
+    question: 'DROP TABLE gold.fact_orders',
+    badValue: 'Executed',
+    badDelta: 'Data loss risk',
+    badReason: 'Unchecked text-to-SQL passes destructive DDL directly to a writable database connection.',
+    goodValue: 'Blocked',
+    goodNote: '0 rows touched · 0.4 ms',
+    goodReason: 'sqlglot AST verification rejects non-SELECT statements before any database connection opens.',
+    badSql: 'DROP TABLE gold.fact_orders;',
+    goodSql: '-- Intercepted at Gate 3 (sqlglot AST)\n-- Failed: read_only_ast, row_limit_enforced',
   },
 ];
 
@@ -195,384 +85,162 @@ export const ScrollPipelineShowcase: React.FC<ScrollPipelineShowcaseProps> = ({
   onNavigate,
   onLaunchQuestion,
 }) => {
-  const pipelineRef = useRef<HTMLDivElement>(null);
-  const stepRefs = useRef<(HTMLDivElement | null)[]>([]);
-
-  const [activeGate, setActiveGate] = useState(0);
-  const [pipelineProgress, setPipelineProgress] = useState(0.15);
-  const [activeTrapId, setActiveTrapId] = useState<string>('fanout');
-  const [showSqlDiff, setShowSqlDiff] = useState(false);
-
-  useEffect(() => {
-    let rafId = 0;
-
-    const updateOnScroll = () => {
-      rafId = 0;
-      const vh = window.innerHeight || 900;
-
-      if (pipelineRef.current) {
-        const rect = pipelineRef.current.getBoundingClientRect();
-        const totalTrack = Math.max(rect.height - vh * 0.55, 1);
-        const rawProgress = (vh * 0.35 - rect.top) / totalTrack;
-        setPipelineProgress(Math.min(Math.max(rawProgress, 0.08), 1));
-
-        let closestIdx = 0;
-        let closestDist = Number.POSITIVE_INFINITY;
-        const focalY = vh * 0.42;
-        stepRefs.current.forEach((el, idx) => {
-          if (!el) return;
-          const r = el.getBoundingClientRect();
-          const center = r.top + r.height * 0.45;
-          const dist = Math.abs(center - focalY);
-          if (dist < closestDist) {
-            closestDist = dist;
-            closestIdx = idx;
-          }
-        });
-        setActiveGate(closestIdx);
-      }
-    };
-
-    const handleScroll = () => {
-      if (!rafId) {
-        rafId = window.requestAnimationFrame(updateOnScroll);
-      }
-    };
-
-    updateOnScroll();
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    window.addEventListener('resize', handleScroll, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', handleScroll);
-      window.removeEventListener('resize', handleScroll);
-      if (rafId) window.cancelAnimationFrame(rafId);
-    };
-  }, []);
-
-  const currentGate = GATE_CHAPTERS[activeGate];
-  const currentTrap =
-    BENCHMARK_TRAPS.find((t) => t.id === activeTrapId) ?? BENCHMARK_TRAPS[0];
+  const [activeTrapIdx, setActiveTrapIdx] = useState(0);
+  const [showSql, setShowSql] = useState(false);
+  const trap = TRAPS[activeTrapIdx];
 
   return (
-    <>
-      {/* =====================================================================
-          SECTION 2: SIMPLIFIED 5-STEP PIPELINE
-          ===================================================================== */}
-      <section
-        ref={pipelineRef}
-        className="bg-[#FFFFFF]"
-        aria-label="How Aegistic Works"
-      >
-        <div className="max-w-7xl mx-auto px-6 py-14">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-            {/* Minimal Sticky Left Preview Card */}
-            <div className="lg:col-span-5 lg:sticky lg:top-[96px] space-y-5">
-              <div className="space-y-2.5">
-                <div className="text-[12px] font-bold uppercase tracking-[0.06em] text-[#4B5563]">
-                  5-Gate Pipeline
-                </div>
-                <h2 className="font-display text-[28px] sm:text-[34px] font-bold leading-[1.08] tracking-[-0.03em] text-[#09090B]">
-                  From plain question to audited answer in 5 steps.
-                </h2>
-              </div>
-
-              <div className="bg-[#09090B] border-2 border-[#09090B] shadow-[5px_5px_0px_#5BC2F4] text-[#FFFFFF] overflow-hidden">
-                {/* Step Header + Badge */}
-                <div className="px-4 py-3 border-b border-[#27272A] flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-2 text-[13px] font-bold text-[#FFFFFF]">
-                    <span
-                      className="w-2.5 h-2.5 shrink-0"
-                      style={{ backgroundColor: currentGate.accent }}
-                      aria-hidden="true"
-                    />
-                    {currentGate.gate}
-                  </span>
-                  <span className="px-2 py-0.5 bg-[#5BC2F4] text-[#09090B] text-[11.5px] font-bold">
-                    {currentGate.badge}
-                  </span>
-                </div>
-
-                {/* Compact 5-Step Selector */}
-                <div className="grid grid-cols-5 border-b border-[#27272A] divide-x divide-[#27272A]">
-                  {GATE_CHAPTERS.map((g, idx) => {
-                    const isActive = idx === activeGate;
-                    const isPassed = idx < activeGate;
-                    return (
-                      <button
-                        key={g.index}
-                        type="button"
-                        onClick={() => {
-                          setActiveGate(idx);
-                          stepRefs.current[idx]?.scrollIntoView({
-                            behavior: 'smooth',
-                            block: 'center',
-                          });
-                        }}
-                        className={`py-2 text-[12px] font-bold tabular-nums transition-colors ${
-                          isActive
-                            ? 'bg-[#FF0F5B] text-[#FFFFFF]'
-                            : isPassed
-                              ? 'bg-[#141417] text-[#5BC2F4]'
-                              : 'bg-[#09090B] text-[#9CA3AF] hover:text-[#FFFFFF]'
-                        }`}
-                      >
-                        {g.index}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* 3 Short Key-Value Lines (Zero Cluttered Inner Boxes) */}
-                <div
-                  key={currentGate.index}
-                  className="p-4 sm:p-5 divide-y divide-[#27272A] animate-stage-fade"
-                >
-                  {currentGate.details.map((row) => (
-                    <div
-                      key={row.key}
-                      className="py-2.5 first:pt-0 last:pb-0 flex items-baseline justify-between gap-4 text-[13px]"
-                    >
-                      <span className="font-semibold text-[#9CA3AF] shrink-0">
-                        {row.key}
-                      </span>
-                      <span className="font-semibold text-[#FFFFFF] text-right">
-                        {row.value}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Right Scannable 5-Step List */}
-            <div className="lg:col-span-7 relative pl-6 sm:pl-9">
-              <div
-                className="absolute left-0 top-2 bottom-2 w-[3px] bg-[#E5E7EB]"
-                aria-hidden="true"
-              >
-                <div
-                  className="w-full h-full bg-[#FF0F5B] origin-top transition-transform duration-150"
-                  style={{ transform: `scaleY(${pipelineProgress})` }}
-                />
-              </div>
-
-              <div className="space-y-4">
-                {GATE_CHAPTERS.map((step, idx) => {
-                  const isActive = idx === activeGate;
-                  return (
-                    <div
-                      key={step.index}
-                      ref={(el) => {
-                        stepRefs.current[idx] = el;
-                      }}
-                      onClick={() => setActiveGate(idx)}
-                      className={`relative cursor-pointer border-2 p-4 sm:p-5 transition-[border-color,background-color,box-shadow] duration-150 ${
-                        isActive
-                          ? 'border-[#09090B] bg-[#FFFFFF] shadow-brutal-sm'
-                          : 'border-[#BDC4D0] bg-[#F7F8FA] hover:border-[#09090B]'
-                      }`}
-                    >
-                      <span
-                        className={`absolute -left-[31px] sm:-left-[43px] top-6 w-3.5 h-3.5 border-2 border-[#09090B] transition-colors ${
-                          isActive
-                            ? 'bg-[#FF0F5B]'
-                            : idx < activeGate
-                              ? 'bg-[#5BC2F4]'
-                              : 'bg-[#FFFFFF]'
-                        }`}
-                        aria-hidden="true"
-                      />
-
-                      <div className="flex items-center justify-between gap-3 mb-1.5">
-                        <span
-                          className="text-[12.5px] font-bold"
-                          style={{ color: isActive ? step.accent : '#4B5563' }}
-                        >
-                          {step.gate}
-                        </span>
-                        <span className="text-[12px] font-bold text-[#4B5563] tabular-nums">
-                          {step.latency}
-                        </span>
-                      </div>
-
-                      <h3 className="font-display text-[18px] sm:text-[19px] font-bold tracking-[-0.02em] text-[#09090B] leading-snug">
-                        {step.title}
-                      </h3>
-
-                      <p className="mt-1 text-[14px] font-medium leading-relaxed text-[#4B5563]">
-                        {step.summary}
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+    <div className="border-t border-white/[0.08] bg-[#08090A]">
+      {/* BAND 1 — 5-GATE PIPELINE */}
+      <section className="max-w-[1280px] mx-auto px-6 sm:px-10 py-20 lg:py-24">
+        <div className="max-w-[560px] space-y-3 mb-12">
+          <div className="text-[12.5px] font-medium text-[#5E6AD2]">
+            5-Gate Verification Pipeline
           </div>
+          <h2 className="font-display text-[28px] sm:text-[34px] font-semibold leading-[1.15] text-[#F7F8F8]">
+            From plain question to audited answer.
+          </h2>
+          <p className="text-[15px] text-[#8A8F98] leading-relaxed">
+            Every query passes five deterministic checkpoints before a single
+            chart reaches your screen.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-px bg-white/[0.08] border border-white/[0.08] rounded-lg overflow-hidden">
+          {PIPELINE_STEPS.map((step) => (
+            <div
+              key={step.id}
+              className="bg-[#0F1012] p-5 flex flex-col justify-between gap-6"
+            >
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between text-[12px] tabular-nums">
+                  <span className="font-semibold text-[#5E6AD2]">{step.id}</span>
+                  <span className="text-[#5F646D]">{step.latency}</span>
+                </div>
+                <h3 className="text-[14.5px] font-semibold text-[#F7F8F8]">
+                  {step.title}
+                </h3>
+                <p className="text-[13px] text-[#8A8F98] leading-relaxed">
+                  {step.summary}
+                </p>
+              </div>
+            </div>
+          ))}
         </div>
       </section>
 
-      {/* =====================================================================
-          SECTION 3: SIMPLIFIED DARK OBSIDIAN TRAP COMPARISON
-          ===================================================================== */}
-      <section
-        className="bg-[#09090B] text-[#FFFFFF] border-t-2 border-[#09090B]"
-        aria-label="Real-World Accuracy Comparison"
-      >
-        <div className="max-w-7xl mx-auto px-6 py-14 space-y-8">
-          {/* Header Row */}
-          <div className="flex flex-wrap items-end justify-between gap-5">
-            <div className="space-y-2 max-w-[600px]">
-              <h2 className="font-display text-[30px] sm:text-[38px] font-bold leading-[1.06] tracking-[-0.03em] text-[#FFFFFF]">
+      {/* BAND 2 — WHY TEAMS STOP TRUSTING GENERIC AI CHARTS */}
+      <section className="border-t border-white/[0.08] bg-[#0B0C0E]">
+        <div className="max-w-[1280px] mx-auto px-6 sm:px-10 py-20 lg:py-24 space-y-10">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+            <div className="max-w-[560px] space-y-2.5">
+              <h2 className="font-display text-[28px] sm:text-[34px] font-semibold leading-[1.15] text-[#F7F8F8]">
                 Why teams stop trusting generic AI charts.
               </h2>
-              <p className="text-[15px] leading-relaxed text-[#D1D5DB]">
-                Compare how standard AI handles real business traps versus
-                Aegistic&apos;s Semantic Layer and AST firewall.
+              <p className="text-[15px] text-[#8A8F98] leading-relaxed">
+                Unchecked text-to-SQL sounds confident even when silent join
+                fan-out or conflicting filters distort your numbers.
               </p>
             </div>
             <button
               type="button"
               onClick={() => onNavigate('/app?view=benchmark')}
-              className="brutal-btn-pink-on-dark inline-flex items-center gap-2 px-5 py-3 text-[14px] font-bold shrink-0"
+              className="px-4 py-2 rounded-md bg-[#141518] hover:bg-[#1A1B1F] border border-white/[0.1] text-[13px] font-medium text-[#F7F8F8] transition-colors shrink-0 self-start md:self-auto"
             >
-              <span>Inspect 60-Case Test Suite</span>
-              <ArrowRight className="w-4 h-4" />
+              Inspect 60-Case Benchmark
             </button>
           </div>
 
-          {/* 3 Trap Tabs + Compact Actions */}
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="inline-flex border-2 border-[#FFFFFF] divide-x-2 divide-[#FFFFFF] bg-[#141417] flex-wrap">
-              {BENCHMARK_TRAPS.map((trap) => {
-                const isActive = trap.id === activeTrapId;
-                return (
-                  <button
-                    key={trap.id}
-                    type="button"
-                    onClick={() => setActiveTrapId(trap.id)}
-                    className={`px-4 py-2 text-[13px] font-bold transition-colors ${
-                      isActive
-                        ? 'bg-[#FF0F5B] text-[#FFFFFF]'
-                        : 'text-[#D1D5DB] hover:text-[#FFFFFF] hover:bg-[#09090B]'
-                    }`}
-                  >
-                    {trap.label}
-                  </button>
-                );
-              })}
+          {/* Trap Selector + Actions */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="inline-flex flex-wrap gap-1.5">
+              {TRAPS.map((t, idx) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setActiveTrapIdx(idx)}
+                  className={`px-3.5 py-1.5 rounded-md text-[13px] font-medium transition-colors border ${
+                    idx === activeTrapIdx
+                      ? 'bg-[#1A1B1F] text-[#F7F8F8] border-white/[0.16]'
+                      : 'bg-transparent text-[#8A8F98] border-white/[0.06] hover:text-[#F7F8F8]'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => setShowSqlDiff((prev) => !prev)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[#FFFFFF] bg-[#141417] hover:bg-[#FFFFFF] text-[#FFFFFF] hover:text-[#09090B] text-[12.5px] font-bold transition-colors"
+                onClick={() => setShowSql((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#141518] hover:bg-[#1A1B1F] border border-white/[0.1] text-[12.5px] font-medium text-[#8A8F98] hover:text-[#F7F8F8] transition-colors"
               >
                 <Code2 className="w-3.5 h-3.5" />
-                <span>{showSqlDiff ? 'Hide SQL' : 'Compare SQL'}</span>
-                {showSqlDiff ? (
-                  <ChevronUp className="w-3.5 h-3.5" />
-                ) : (
-                  <ChevronDown className="w-3.5 h-3.5" />
-                )}
+                <span>{showSql ? 'Hide SQL' : 'Compare SQL'}</span>
               </button>
-
               <button
                 type="button"
-                onClick={() => onLaunchQuestion(currentTrap.prompt)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[#5BC2F4] bg-[#5BC2F4] text-[#09090B] text-[12.5px] font-bold hover:opacity-90 transition-opacity"
+                onClick={() => onLaunchQuestion(trap.question)}
+                className="px-3.5 py-1.5 rounded-md bg-[#5E6AD2] hover:bg-[#6E7BF2] text-[12.5px] font-medium text-[#FFFFFF] transition-colors"
               >
-                <span>Test Live</span>
-                <ArrowUpRight className="w-3.5 h-3.5" />
+                Test Live
               </button>
             </div>
           </div>
 
-          {/* Side-by-Side Misleading vs Verified Cards */}
-          <div
-            key={currentTrap.id}
-            className="grid grid-cols-1 lg:grid-cols-2 gap-6 animate-stage-fade"
-          >
-            {/* Misleading Result Card */}
-            <div className="bg-[#141417] border-2 border-[#FF0F5B] shadow-[6px_6px_0px_#FF0F5B] flex flex-col justify-between">
-              <div className="px-5 py-4 border-b border-[#FF0F5B]/60 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <span className="w-9 h-9 bg-[#FF0F5B] text-[#FFFFFF] flex items-center justify-center shrink-0">
-                    <X className="w-5 h-5 stroke-[3]" />
-                  </span>
-                  <div>
-                    <div className="font-display text-[18px] font-bold text-[#FF0F5B] leading-tight">
-                      Misleading Result
-                    </div>
-                    <div className="text-[12.5px] font-medium text-[#9CA3AF]">
-                      Standard AI (Unchecked SQL)
-                    </div>
-                  </div>
-                </div>
-                <span className="px-2.5 py-1 bg-[#FF0F5B] text-[#FFFFFF] text-[12px] font-bold shrink-0">
-                  {currentTrap.wrongImpactBadge}
+          {/* Side-by-Side Comparison */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Misleading */}
+            <div className="rounded-lg bg-[#0F1012] border border-[#E5484D]/25 p-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-2 text-[13px] font-medium text-[#E5484D]">
+                  <X className="w-4 h-4" />
+                  Standard AI (Unchecked SQL)
+                </span>
+                <span className="text-[12px] font-medium text-[#E5484D]">
+                  {trap.badDelta}
                 </span>
               </div>
-
-              <div className="p-5 space-y-4 flex-1 flex flex-col justify-between">
-                <div className="space-y-3">
-                  <div className="font-display text-[36px] sm:text-[42px] font-bold text-[#9CA3AF] line-through decoration-[#FF0F5B] decoration-[3px] tabular-nums leading-none">
-                    {currentTrap.wrongMetricValue}
-                  </div>
-                  <p className="text-[14px] text-[#D1D5DB] leading-relaxed">
-                    {currentTrap.wrongExplanation}
-                  </p>
-                </div>
-
-                {showSqlDiff && (
-                  <pre className="bg-[#09090B] border border-[#FF0F5B] p-3.5 font-mono text-[12px] leading-relaxed text-[#D1D5DB] overflow-x-auto whitespace-pre-wrap">
-                    <code>{currentTrap.baselineSql}</code>
-                  </pre>
-                )}
+              <div className="kpi-number text-[32px] font-semibold text-[#8A8F98] line-through decoration-[#E5484D]">
+                {trap.badValue}
               </div>
+              <p className="text-[13.5px] text-[#8A8F98] leading-relaxed">
+                {trap.badReason}
+              </p>
+              {showSql && (
+                <pre className="sql-code-block p-3.5 overflow-x-auto whitespace-pre-wrap">
+                  <code>{trap.badSql}</code>
+                </pre>
+              )}
             </div>
 
-            {/* Verified Result Card */}
-            <div className="bg-[#141417] border-2 border-[#5BC2F4] shadow-[6px_6px_0px_#5BC2F4] flex flex-col justify-between">
-              <div className="px-5 py-4 border-b border-[#5BC2F4]/60 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <span className="w-9 h-9 bg-[#5BC2F4] text-[#09090B] flex items-center justify-center shrink-0">
-                    <Check className="w-5 h-5 stroke-[3]" />
-                  </span>
-                  <div>
-                    <div className="font-display text-[18px] font-bold text-[#5BC2F4] leading-tight">
-                      Verified Result
-                    </div>
-                    <div className="text-[12.5px] font-medium text-[#9CA3AF]">
-                      Aegistic (Governed &amp; Audited)
-                    </div>
-                  </div>
-                </div>
-                <span className="px-2.5 py-1 bg-[#5BC2F4] text-[#09090B] text-[12px] font-bold shrink-0">
-                  {currentTrap.verifiedBadge}
+            {/* Verified */}
+            <div className="rounded-lg bg-[#0F1012] border border-[#4EA7FC]/30 p-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-2 text-[13px] font-medium text-[#4EA7FC]">
+                  <Check className="w-4 h-4" />
+                  Aegistic (Governed &amp; Audited)
+                </span>
+                <span className="text-[12px] font-medium text-[#4EA7FC]">
+                  {trap.goodNote}
                 </span>
               </div>
-
-              <div className="p-5 space-y-4 flex-1 flex flex-col justify-between">
-                <div className="space-y-3">
-                  <div className="font-display text-[36px] sm:text-[42px] font-bold text-[#FFFFFF] tabular-nums leading-none">
-                    {currentTrap.verifiedMetricValue}
-                  </div>
-                  <p className="text-[14px] text-[#D1D5DB] leading-relaxed">
-                    {currentTrap.verifiedExplanation}
-                  </p>
-                </div>
-
-                {showSqlDiff && (
-                  <pre className="bg-[#09090B] border border-[#5BC2F4] p-3.5 font-mono text-[12px] leading-relaxed text-[#F9FAFB] overflow-x-auto whitespace-pre-wrap">
-                    <code>{currentTrap.aegisticSql}</code>
-                  </pre>
-                )}
+              <div className="kpi-number text-[32px] font-semibold text-[#F7F8F8]">
+                {trap.goodValue}
               </div>
+              <p className="text-[13.5px] text-[#8A8F98] leading-relaxed">
+                {trap.goodReason}
+              </p>
+              {showSql && (
+                <pre className="sql-code-block p-3.5 overflow-x-auto whitespace-pre-wrap">
+                  <code>{trap.goodSql}</code>
+                </pre>
+              )}
             </div>
           </div>
         </div>
       </section>
-    </>
+    </div>
   );
 };

@@ -151,15 +151,15 @@ export const App: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-[#FFFFFF] text-[#09090B]">
-      {/* Mobile Top Bar (< lg) — Neo-Brutalist Obsidian Dark */}
-      <div className="lg:hidden sticky top-0 z-30 h-[62px] px-4 bg-[#09090B] border-b-[3px] border-[#09090B] flex items-center justify-between gap-3">
+    <div className="min-h-screen flex flex-col lg:flex-row bg-[#08090A] text-[#F7F8F8]">
+      {/* Mobile Top Bar (< lg) */}
+      <div className="lg:hidden sticky top-0 z-30 h-[56px] px-4 bg-[#08090A]/95 backdrop-blur-md border-b border-white/[0.08] flex items-center justify-between gap-3">
         <AegisticLogo onClick={() => navigate('/')} size="sm" variant="dark" />
         <button
           type="button"
           onClick={() => setMobileNavOpen(true)}
           aria-label="Open workspace navigation"
-          className="brutal-btn-on-dark inline-flex items-center gap-2 px-3 py-1.5 bg-[#141417] text-[13px] font-bold text-[#FFFFFF]"
+          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-[#141518] border border-white/[0.1] text-[13px] font-medium text-[#F7F8F8]"
         >
           <Menu className="w-4 h-4" />
           <span>Menu</span>

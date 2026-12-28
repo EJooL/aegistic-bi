@@ -57,14 +57,14 @@ const CustomChartTooltip: React.FC<CustomTooltipProps> = ({
   const isPartialPoint = Boolean(partialLabel && String(label) === partialLabel);
 
   return (
-    <div className="bg-[#FFFFFF] border-2 border-[#09090B] shadow-brutal-sm px-3.5 py-2.5 min-w-[188px]">
+    <div className="bg-[#0F1012] border border-white/[0.1] rounded-md  px-3.5 py-2.5 min-w-[188px]">
       {label !== undefined && label !== null && (
         <div className="flex items-center justify-between gap-3 pb-1.5 mb-1.5 border-b-2 border-[#09090B]">
-          <span className="text-[12.5px] font-bold text-[#09090B] tabular-nums">
+          <span className="text-[12.5px] font-bold text-[#F7F8F8] tabular-nums">
             {String(label)}
           </span>
           {isPartialPoint && (
-            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-[#FF0F5B] text-[#FFFFFF] text-[11px] font-bold">
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-[#5E6AD2] text-[#FFFFFF] text-[11px] font-bold">
               Open month
             </span>
           )}
@@ -79,14 +79,14 @@ const CustomChartTooltip: React.FC<CustomTooltipProps> = ({
               key={`${dataKey}-${idx}`}
               className="flex items-center justify-between gap-5 text-[12.5px]"
             >
-              <span className="flex items-center gap-2 font-semibold text-[#4B5563]">
+              <span className="flex items-center gap-2 font-semibold text-[#8A8F98]">
                 <span
-                  className="w-2.5 h-2.5 border border-[#09090B] shrink-0"
-                  style={{ backgroundColor: entry.color ?? '#5BC2F4' }}
+                  className="w-2.5 h-2.5 border border-white/[0.12] rounded shrink-0"
+                  style={{ backgroundColor: entry.color ?? '#4EA7FC' }}
                 />
                 <span>{entry.name}</span>
               </span>
-              <span className="font-bold text-[#09090B] tabular-nums">
+              <span className="font-bold text-[#F7F8F8] tabular-nums">
                 {formatValue(entry.value ?? null, fmt, { compactCurrency: false })}
               </span>
             </div>
@@ -128,7 +128,7 @@ const renderSeriesDot = ({
           width={16}
           height={16}
           fill="#FFF5F8"
-          stroke="#FF0F5B"
+          stroke="#E5484D"
           strokeWidth={2}
           strokeDasharray="3 2"
         />
@@ -137,8 +137,8 @@ const renderSeriesDot = ({
           y={cy - 4}
           width={8}
           height={8}
-          fill="#FF0F5B"
-          stroke="#09090B"
+          fill="#E5484D"
+          stroke="rgba(255,255,255,0.12)"
           strokeWidth={1.8}
         />
       </g>
@@ -153,7 +153,7 @@ const renderSeriesDot = ({
       width={7}
       height={7}
       fill={color}
-      stroke="#09090B"
+      stroke="rgba(255,255,255,0.12)"
       strokeWidth={1}
     />
   );
@@ -162,7 +162,7 @@ const renderSeriesDot = ({
 function resolveSwissSeriesColor(index: number, key: string): string {
   const lower = key.toLowerCase();
   if (lower.includes('refund') || lower.includes('cancel') || lower.includes('error')) {
-    return '#FF0F5B';
+    return '#E5484D';
   }
   return SERIES_PALETTE[index % SERIES_PALETTE.length];
 }
@@ -174,7 +174,7 @@ function getFormatFamily(fmt: ValueFormat): string {
 }
 
 const AXIS_TICK_STYLE = {
-  fill: '#09090B',
+  fill: '#8A8F98',
   fontSize: 12,
   fontWeight: 600,
   fontFamily: 'Plus Jakarta Sans, sans-serif',
@@ -191,7 +191,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
 }) => {
   if (!data || data.length === 0) {
     return (
-      <div className="flex items-center justify-center h-44 border-2 border-dashed border-[#09090B] bg-[#F7F8FA] text-[13.5px] font-bold text-[#4B5563]">
+      <div className="flex items-center justify-center h-44 border-2 border-dashed border-[#09090B] bg-[#141518] text-[13.5px] font-bold text-[#8A8F98]">
         No data rows returned for this query.
       </div>
     );
@@ -248,25 +248,25 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
           return (
             <div
               key={m.key}
-              className="bg-[#FFFFFF] border-[1.5px] border-[#09090B] overflow-hidden flex flex-col justify-between"
+              className="bg-[#0F1012] border border-white/[0.1] rounded-md overflow-hidden flex flex-col justify-between"
             >
               <div
                 className="h-1.5 w-full border-b border-[#09090B]"
                 style={{ backgroundColor: accent }}
               />
               <div className="p-4">
-                <div className="text-[13px] font-bold text-[#4B5563] mb-2">
+                <div className="text-[13px] font-bold text-[#8A8F98] mb-2">
                   {m.label}
                 </div>
                 <div
-                  className={`kpi-number font-bold text-[#09090B] ${
+                  className={`kpi-number font-bold text-[#F7F8F8] ${
                     compact ? 'text-[28px]' : 'text-[38px]'
                   } leading-none`}
                 >
                   {primaryText}
                 </div>
                 {fullPrecision && (
-                  <div className="mt-2 text-[12.5px] font-semibold text-[#4B5563] tabular-nums">
+                  <div className="mt-2 text-[12.5px] font-semibold text-[#8A8F98] tabular-nums">
                     {fullPrecision}
                   </div>
                 )}
@@ -295,16 +295,16 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
     const rowsToRender = compact ? data.slice(0, 6) : data;
 
     return (
-      <div className="overflow-x-auto border-[1.5px] border-[#09090B]">
+      <div className="overflow-x-auto border border-white/[0.1] rounded-md">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="bg-[#F7F8FA] border-b border-[#D1D5DB]">
+            <tr className="bg-[#141518] border-b border-white/[0.08]">
               {visibleCols.map((col) => {
                 const numeric = col.is_metric || isNumericFormat(col.format);
                 return (
                   <th
                     key={col.key}
-                    className={`px-3.5 py-2.5 text-[12.5px] font-bold text-[#09090B] whitespace-nowrap ${
+                    className={`px-3.5 py-2.5 text-[12.5px] font-bold text-[#F7F8F8] whitespace-nowrap ${
                       numeric ? 'text-right' : 'text-left'
                     }`}
                   >
@@ -314,9 +314,9 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
               })}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#E5E7EB] bg-[#FFFFFF]">
+          <tbody className="divide-y divide-white/[0.06] bg-[#0F1012]">
             {rowsToRender.map((row, rIdx) => (
-              <tr key={rIdx} className="hover:bg-[#F7F8FA] transition-colors duration-150">
+              <tr key={rIdx} className="hover:bg-[#141518] transition-colors duration-150">
                 {visibleCols.map((col) => {
                   const numeric = col.is_metric || isNumericFormat(col.format);
                   return (
@@ -324,8 +324,8 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
                       key={col.key}
                       className={`px-3.5 py-2.5 text-[13.5px] whitespace-nowrap ${
                         numeric
-                          ? 'text-right font-bold text-[#09090B] tabular-nums'
-                          : 'text-left font-medium text-[#09090B]'
+                          ? 'text-right font-bold text-[#F7F8F8] tabular-nums'
+                          : 'text-left font-medium text-[#F7F8F8]'
                       }`}
                     >
                       {formatValue(row[col.key], col.format)}
@@ -370,7 +370,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
 
   if (effectiveType === 'line') {
     return (
-      <div style={{ width: '100%', height: chartHeight }} className="bg-[#FFFFFF]">
+      <div style={{ width: '100%', height: chartHeight }} className="bg-[#0F1012]">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart
             data={chartData}
@@ -389,19 +389,19 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
             }}
             style={onDrillDown ? { cursor: 'pointer' } : undefined}
           >
-            <CartesianGrid stroke="#BDC4D0" strokeDasharray="3 3" vertical={false} />
+            <CartesianGrid stroke="rgba(255,255,255,0.06)" strokeDasharray="3 3" vertical={false} />
             <XAxis
               dataKey={xKey}
               tick={AXIS_TICK_STYLE}
-              tickLine={{ stroke: '#09090B', strokeWidth: 1 }}
-              axisLine={{ stroke: '#09090B', strokeWidth: 1 }}
+              tickLine={{ stroke: 'rgba(255,255,255,0.12)', strokeWidth: 1 }}
+              axisLine={{ stroke: 'rgba(255,255,255,0.12)', strokeWidth: 1 }}
               minTickGap={22}
             />
             <YAxis
               yAxisId="left"
               tick={AXIS_TICK_STYLE}
               tickLine={false}
-              axisLine={{ stroke: '#09090B', strokeWidth: 1 }}
+              axisLine={{ stroke: 'rgba(255,255,255,0.12)', strokeWidth: 1 }}
               width={82}
               tickFormatter={(v: number) => formatAxisTick(v, yKeys[0].format)}
             />
@@ -411,7 +411,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
                 orientation="right"
                 tick={AXIS_TICK_STYLE}
                 tickLine={false}
-                axisLine={{ stroke: '#09090B', strokeWidth: 1 }}
+                axisLine={{ stroke: 'rgba(255,255,255,0.12)', strokeWidth: 1 }}
                 width={54}
                 tickFormatter={(v: number) =>
                   formatAxisTick(v, secondarySeries.format)
@@ -425,7 +425,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
                   partialLabel={lastXLabel}
                 />
               }
-              cursor={{ stroke: '#09090B', strokeWidth: 1.5 }}
+              cursor={{ stroke: 'rgba(255,255,255,0.12)', strokeWidth: 1.5 }}
             />
             {yKeys.length > 1 && (
               <Legend
@@ -463,7 +463,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
                       hasPartialPeriod,
                     })
                   }
-                  activeDot={{ r: 5.5, fill: color, stroke: '#09090B', strokeWidth: 1.25 }}
+                  activeDot={{ r: 5.5, fill: color, stroke: 'rgba(255,255,255,0.12)', strokeWidth: 1.25 }}
                 />
               );
             })}
@@ -474,7 +474,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
   }
 
   return (
-    <div style={{ width: '100%', height: chartHeight }} className="bg-[#FFFFFF]">
+    <div style={{ width: '100%', height: chartHeight }} className="bg-[#0F1012]">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart
           data={chartData}
@@ -493,12 +493,12 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
           }}
           style={onDrillDown ? { cursor: 'pointer' } : undefined}
         >
-          <CartesianGrid stroke="#BDC4D0" strokeDasharray="3 3" vertical={false} />
+          <CartesianGrid stroke="rgba(255,255,255,0.06)" strokeDasharray="3 3" vertical={false} />
           <XAxis
             dataKey={xKey}
             tick={AXIS_TICK_STYLE}
-            tickLine={{ stroke: '#09090B', strokeWidth: 1 }}
-            axisLine={{ stroke: '#09090B', strokeWidth: 1 }}
+            tickLine={{ stroke: 'rgba(255,255,255,0.12)', strokeWidth: 1 }}
+            axisLine={{ stroke: 'rgba(255,255,255,0.12)', strokeWidth: 1 }}
             interval={0}
             angle={chartData.length > 6 ? -18 : 0}
             textAnchor={chartData.length > 6 ? 'end' : 'middle'}
@@ -508,7 +508,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
             yAxisId="left"
             tick={AXIS_TICK_STYLE}
             tickLine={false}
-            axisLine={{ stroke: '#09090B', strokeWidth: 1 }}
+            axisLine={{ stroke: 'rgba(255,255,255,0.12)', strokeWidth: 1 }}
             width={82}
             tickFormatter={(v: number) => formatAxisTick(v, yKeys[0].format)}
           />
@@ -518,14 +518,14 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
               orientation="right"
               tick={AXIS_TICK_STYLE}
               tickLine={false}
-              axisLine={{ stroke: '#09090B', strokeWidth: 1 }}
+              axisLine={{ stroke: 'rgba(255,255,255,0.12)', strokeWidth: 1 }}
               width={54}
               tickFormatter={(v: number) => formatAxisTick(v, secondarySeries.format)}
             />
           )}
           <Tooltip
             content={<CustomChartTooltip formatByKey={formatByKey} />}
-            cursor={{ fill: '#F7F8FA' }}
+            cursor={{ fill: 'rgba(255,255,255,0.04)' }}
           />
           {yKeys.length > 1 && (
             <Legend
@@ -551,7 +551,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
                 dataKey={series.key}
                 name={series.label}
                 fill={color}
-                stroke="#09090B"
+                stroke="rgba(255,255,255,0.12)"
                 strokeWidth={1}
                 radius={[0, 0, 0, 0]}
                 maxBarSize={52}

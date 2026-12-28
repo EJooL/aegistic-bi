@@ -1,65 +1,24 @@
-/* Aegistic Design System — Neo-Brutalist Edition
- * Strict Locked Hex Palette — Zero Color Changes
- * Hard 2px–3px ink borders, 0px architectural corners, tactile hard-offset shadows.
- */
+/* Aegistic — Linear-Inspired Precision Design System Tokens */
 
 :root {
-  /* Dominant Canvas & Subtle Technical Surfaces */
-  --color-canvas: #FFFFFF;
-  --color-subtle: #F7F8FA;
-  --color-surface-grid: #F9FAFB;
-  --color-alert-tint: #FFF5F8;
+  --bg-canvas: #08090A;
+  --bg-surface: #0F1012;
+  --bg-subtle: #141518;
+  --bg-hover: #1A1B1F;
 
-  /* High-Contrast Technical & Security Surface (Deep Obsidian) */
-  --color-obsidian: #09090B;
-  --color-obsidian-surface: #141417;
-  --color-obsidian-border: #27272A;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
 
-  /* Typography Hierarchy */
-  --color-text-primary: #09090B;
-  --color-text-secondary: #4B5563;
+  --text-primary: #F7F8F8;
+  --text-secondary: #8A8F98;
+  --text-muted: #5F646D;
 
-  /* Primary Brand Accent & Solid CTAs */
-  --color-accent: #FF0F5B;
-  --color-cta: #FF0F5B;
-  --color-cta-hover: #DC0A4D;
-  --color-cta-active: #BE0842;
+  --accent-primary: #5E6AD2;
+  --accent-primary-hover: #6E7BF2;
+  --accent-data: #4EA7FC;
+  --accent-danger: #E5484D;
 
-  /* Primary Data Visualization & Verified State */
-  --color-sky: #5BC2F4;
-
-  /* Secondary Supporting Series & Accents */
-  --color-secondary: #67689E;
-
-  /* Structural Borders & Gridlines */
-  --color-border-strong: #BDC4D0;
-  --color-border-subtle: #E5E7EB;
-
-  /* Multi-Series Data Visualization Scale */
-  --color-series-1: #5BC2F4;
-  --color-series-2: #67689E;
-  --color-series-3: #FF0F5B;
-  --color-series-4: #09090B;
-  --color-series-5: #BDC4D0;
-
-  /* Typography */
-  --font-display: 'Space Grotesk', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
-  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-code: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-
-  /* Neo-Brutalist Hard Offset Shadows */
-  --shadow-brutal-xs: 2px 2px 0px #09090B;
-  --shadow-brutal-sm: 3px 3px 0px #09090B;
-  --shadow-brutal-md: 5px 5px 0px #09090B;
-  --shadow-brutal-lg: 8px 8px 0px #09090B;
-  --shadow-brutal-pink: 5px 5px 0px #FF0F5B;
-  --shadow-brutal-sky: 5px 5px 0px #5BC2F4;
-  --shadow-brutal-indigo: 5px 5px 0px #67689E;
-
-  /* Motion */
-  --ease-swiss: cubic-bezier(0.22, 1, 0.36, 1);
-
-  /* Layout Dimensions */
-  --sidebar-width: 244px;
-  --audit-drawer-width: 416px;
 }

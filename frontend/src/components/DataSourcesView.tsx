@@ -252,27 +252,27 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
   };
 
   return (
-    <div className="flex-1 min-w-0 min-h-screen bg-[#FFFFFF] flex flex-col">
+    <div className="flex-1 min-w-0 min-h-screen bg-[#0F1012] flex flex-col">
       {/* Header */}
-      <header className="sticky top-[62px] lg:top-0 z-10 bg-[#FFFFFF] border-b-[1.5px] border-[#09090B] px-5 sm:px-8 h-[70px] flex items-center justify-between gap-4">
+      <header className="sticky top-[62px] lg:top-0 z-10 bg-[#0F1012] border-b border-white/[0.08] px-5 sm:px-8 h-[70px] flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
-          <h1 className="font-display text-[21px] font-bold text-[#09090B] leading-tight shrink-0">
+          <h1 className="font-display text-[21px] font-bold text-[#F7F8F8] leading-tight shrink-0">
             Data & Semantic Studio
           </h1>
-          <span className="hidden sm:inline px-2.5 py-0.5 bg-[#F7F8FA] border border-[#09090B] text-[12px] font-bold text-[#09090B]">
+          <span className="hidden sm:inline px-2.5 py-0.5 bg-[#141518] border border-white/[0.12] rounded text-[12px] font-bold text-[#F7F8F8]">
             {sources.length} Sources · {models.length} Models
           </span>
         </div>
 
         {/* Segmented Tab Switcher */}
-        <div className="inline-flex border-[1.5px] border-[#09090B] bg-[#FFFFFF]">
+        <div className="inline-flex border border-white/[0.1] rounded-md bg-[#0F1012]">
           <button
             type="button"
             onClick={() => setTab('sources')}
             className={`px-3.5 py-1.5 text-[13px] font-bold transition-colors ${
               tab === 'sources'
                 ? 'bg-[#09090B] text-[#FFFFFF]'
-                : 'bg-[#FFFFFF] text-[#09090B] hover:bg-[#F7F8FA]'
+                : 'bg-[#0F1012] text-[#F7F8F8] hover:bg-[#141518]'
             }`}
           >
             Data Sources (BYO)
@@ -283,7 +283,7 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
             className={`px-3.5 py-1.5 text-[13px] font-bold border-l-[1.5px] border-[#09090B] transition-colors ${
               tab === 'studio'
                 ? 'bg-[#09090B] text-[#FFFFFF]'
-                : 'bg-[#FFFFFF] text-[#09090B] hover:bg-[#F7F8FA]'
+                : 'bg-[#0F1012] text-[#F7F8F8] hover:bg-[#141518]'
             }`}
           >
             Semantic Studio (YAML)
@@ -299,39 +299,39 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
               {/* Upload CSV / Parquet */}
               <form
                 onSubmit={handleUploadSubmit}
-                className="border-2 border-[#09090B] bg-[#FFFFFF] p-5 space-y-4 shadow-[4px_4px_0px_#09090B]"
+                className="border border-white/[0.08] bg-[#0F1012] p-5 space-y-4"
               >
-                <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-3">
+                <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
                   <div className="flex items-center gap-2">
-                    <Upload className="w-4 h-4 text-[#FF0F5B]" />
-                    <h2 className="font-display text-[16px] font-bold text-[#09090B]">
+                    <Upload className="w-4 h-4 text-[#E5484D]" />
+                    <h2 className="font-display text-[16px] font-bold text-[#F7F8F8]">
                       Upload CSV or Parquet
                     </h2>
                   </div>
-                  <span className="px-2 py-0.5 bg-[#5BC2F4] border border-[#09090B] text-[11px] font-bold text-[#09090B]">
+                  <span className="px-2 py-0.5 bg-[#4EA7FC]/15 border border-white/[0.12] rounded text-[11px] font-bold text-[#F7F8F8]">
                     DuckDB Gold
                   </span>
                 </div>
 
-                <p className="text-[13px] text-[#4B5563]">
+                <p className="text-[13px] text-[#8A8F98]">
                   Ingests any `.csv` or `.parquet` file into an isolated DuckDB `gold.*` schema and optionally generates a ready-to-query Semantic Model YAML.
                 </p>
 
                 <div>
-                  <label className="block text-[12px] font-bold text-[#09090B] mb-1.5">
+                  <label className="block text-[12px] font-bold text-[#F7F8F8] mb-1.5">
                     Dataset File (.csv, .parquet)
                   </label>
                   <input
                     type="file"
                     accept=".csv,.parquet"
                     onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)}
-                    className="block w-full text-[13px] text-[#09090B] border-[1.5px] border-[#09090B] bg-[#F7F8FA] p-2 cursor-pointer"
+                    className="block w-full text-[13px] text-[#F7F8F8] border border-white/[0.1] rounded-md bg-[#141518] p-2 cursor-pointer"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[12px] font-bold text-[#09090B] mb-1">
+                    <label className="block text-[12px] font-bold text-[#F7F8F8] mb-1">
                       Display Name (optional)
                     </label>
                     <input
@@ -339,11 +339,11 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
                       value={uploadSourceName}
                       onChange={(e) => setUploadSourceName(e.target.value)}
                       placeholder="e.g. Q4 SaaS Revenue"
-                      className="w-full px-3 py-2 text-[13px] border-[1.5px] border-[#09090B] bg-[#FFFFFF] focus:outline-none"
+                      className="w-full px-3 py-2 text-[13px] border border-white/[0.1] rounded-md bg-[#0F1012] focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-[12px] font-bold text-[#09090B] mb-1">
+                    <label className="block text-[12px] font-bold text-[#F7F8F8] mb-1">
                       Gold Table Name (optional)
                     </label>
                     <input
@@ -351,33 +351,33 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
                       value={uploadTableName}
                       onChange={(e) => setUploadTableName(e.target.value)}
                       placeholder="e.g. saas_revenue"
-                      className="w-full px-3 py-2 text-[13px] border-[1.5px] border-[#09090B] bg-[#FFFFFF] focus:outline-none"
+                      className="w-full px-3 py-2 text-[13px] border border-white/[0.1] rounded-md bg-[#0F1012] focus:outline-none"
                     />
                   </div>
                 </div>
 
-                <label className="flex items-center gap-2 text-[13px] font-medium text-[#09090B] cursor-pointer">
+                <label className="flex items-center gap-2 text-[13px] font-medium text-[#F7F8F8] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={autoGenerateModel}
                     onChange={(e) => setAutoGenerateModel(e.target.checked)}
-                    className="w-4 h-4 accent-[#FF0F5B]"
+                    className="w-4 h-4 accent-[#E5484D]"
                   />
                   Auto-generate governed Semantic Model YAML from schema
                 </label>
 
                 {uploadError && (
                   <div className="p-3 bg-[#09090B] text-[#FFFFFF] text-[13px] flex items-center gap-2">
-                    <AlertCircle className="w-4 h-4 text-[#FF0F5B] shrink-0" />
+                    <AlertCircle className="w-4 h-4 text-[#E5484D] shrink-0" />
                     <span>{uploadError}</span>
                   </div>
                 )}
 
                 {uploadResult && (
-                  <div className="p-3.5 bg-[#F7F8FA] border-[1.5px] border-[#09090B] space-y-2">
+                  <div className="p-3.5 bg-[#141518] border border-white/[0.1] rounded-md space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-[#09090B]">
-                        <CheckCircle2 className="w-4 h-4 text-[#5BC2F4]" />
+                      <span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-[#F7F8F8]">
+                        <CheckCircle2 className="w-4 h-4 text-[#4EA7FC]" />
                         Ingested {uploadResult.source.tables[0]?.row_count.toLocaleString()} rows into{' '}
                         {uploadResult.source.tables[0]?.schema_name}.{uploadResult.source.tables[0]?.name}
                       </span>
@@ -392,7 +392,7 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
                               'Total Records'
                             )
                           }
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#FF0F5B] hover:bg-[#DC0A4D] text-[#FFFFFF] text-[12px] font-bold border border-[#09090B]"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#5E6AD2] hover:bg-[#6E7BF2] text-[#FFFFFF] text-[12px] font-bold border border-white/[0.12] rounded"
                         >
                           Query This Dataset
                           <ArrowRight className="w-3.5 h-3.5" />
@@ -400,7 +400,7 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
                         <button
                           type="button"
                           onClick={() => setTab('studio')}
-                          className="px-3 py-1.5 bg-[#FFFFFF] border border-[#09090B] text-[12px] font-bold text-[#09090B] hover:bg-[#F7F8FA]"
+                          className="px-3 py-1.5 bg-[#0F1012] border border-white/[0.12] rounded text-[12px] font-bold text-[#F7F8F8] hover:bg-[#141518]"
                         >
                           Edit Generated YAML
                         </button>
@@ -412,7 +412,7 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
                 <button
                   type="submit"
                   disabled={!selectedFile || uploading}
-                  className="w-full py-2.5 px-4 bg-[#FF0F5B] hover:bg-[#DC0A4D] disabled:opacity-50 text-[#FFFFFF] text-[13.5px] font-bold border-[1.5px] border-[#09090B] inline-flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full py-2.5 px-4 bg-[#5E6AD2] hover:bg-[#6E7BF2] disabled:opacity-50 text-[#FFFFFF] text-[13.5px] font-bold border border-white/[0.1] rounded-md inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
                   {uploading ? (
                     <>
@@ -431,23 +431,23 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
               {/* Connect Live PostgreSQL */}
               <form
                 onSubmit={handleSavePostgres}
-                className="border-2 border-[#09090B] bg-[#FFFFFF] p-5 space-y-4 shadow-[4px_4px_0px_#09090B]"
+                className="border border-white/[0.08] bg-[#0F1012] p-5 space-y-4"
               >
-                <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-3">
+                <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
                   <div className="flex items-center gap-2">
-                    <Server className="w-4 h-4 text-[#67689E]" />
-                    <h2 className="font-display text-[16px] font-bold text-[#09090B]">
+                    <Server className="w-4 h-4 text-[#5E6AD2]" />
+                    <h2 className="font-display text-[16px] font-bold text-[#F7F8F8]">
                       Connect PostgreSQL (Read-Only)
                     </h2>
                   </div>
-                  <span className="px-2 py-0.5 bg-[#F7F8FA] border border-[#09090B] text-[11px] font-bold text-[#09090B]">
+                  <span className="px-2 py-0.5 bg-[#141518] border border-white/[0.12] rounded text-[11px] font-bold text-[#F7F8F8]">
                     sqlglot Transpile
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="sm:col-span-2">
-                    <label className="block text-[12px] font-bold text-[#09090B] mb-1">
+                    <label className="block text-[12px] font-bold text-[#F7F8F8] mb-1">
                       Connection Name
                     </label>
                     <input
@@ -455,11 +455,11 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
                       value={pgName}
                       onChange={(e) => setPgName(e.target.value)}
                       placeholder="Production Analytics PG"
-                      className="w-full px-3 py-2 text-[13px] border-[1.5px] border-[#09090B] bg-[#FFFFFF] focus:outline-none"
+                      className="w-full px-3 py-2 text-[13px] border border-white/[0.1] rounded-md bg-[#0F1012] focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-[12px] font-bold text-[#09090B] mb-1">
+                    <label className="block text-[12px] font-bold text-[#F7F8F8] mb-1">
                       Schema
                     </label>
                     <input
@@ -468,14 +468,14 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
                       onChange={(e) => setPgSchema(e.target.value)}
                       placeholder="public"
                       required
-                      className="w-full px-3 py-2 text-[13px] border-[1.5px] border-[#09090B] bg-[#FFFFFF] focus:outline-none"
+                      className="w-full px-3 py-2 text-[13px] border border-white/[0.1] rounded-md bg-[#0F1012] focus:outline-none"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-3 gap-3">
                   <div className="col-span-2">
-                    <label className="block text-[12px] font-bold text-[#09090B] mb-1">
+                    <label className="block text-[12px] font-bold text-[#F7F8F8] mb-1">
                       Host
                     </label>
                     <input
@@ -483,11 +483,11 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
                       value={pgHost}
                       onChange={(e) => setPgHost(e.target.value)}
                       required
-                      className="w-full px-3 py-2 text-[13px] border-[1.5px] border-[#09090B] bg-[#FFFFFF] focus:outline-none"
+                      className="w-full px-3 py-2 text-[13px] border border-white/[0.1] rounded-md bg-[#0F1012] focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-[12px] font-bold text-[#09090B] mb-1">
+                    <label className="block text-[12px] font-bold text-[#F7F8F8] mb-1">
                       Port
                     </label>
                     <input
@@ -495,14 +495,14 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
                       value={pgPort}
                       onChange={(e) => setPgPort(e.target.value)}
                       required
-                      className="w-full px-3 py-2 text-[13px] border-[1.5px] border-[#09090B] bg-[#FFFFFF] focus:outline-none tabular-nums"
+                      className="w-full px-3 py-2 text-[13px] border border-white/[0.1] rounded-md bg-[#0F1012] focus:outline-none tabular-nums"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-[12px] font-bold text-[#09090B] mb-1">
+                    <label className="block text-[12px] font-bold text-[#F7F8F8] mb-1">
                       Database
                     </label>
                     <input
@@ -511,11 +511,11 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
                       onChange={(e) => setPgDatabase(e.target.value)}
                       placeholder="analytics"
                       required
-                      className="w-full px-3 py-2 text-[13px] border-[1.5px] border-[#09090B] bg-[#FFFFFF] focus:outline-none"
+                      className="w-full px-3 py-2 text-[13px] border border-white/[0.1] rounded-md bg-[#0F1012] focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-[12px] font-bold text-[#09090B] mb-1">
+                    <label className="block text-[12px] font-bold text-[#F7F8F8] mb-1">
                       Username
                     </label>
                     <input
@@ -524,11 +524,11 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
                       onChange={(e) => setPgUsername(e.target.value)}
                       placeholder="readonly_bi"
                       required
-                      className="w-full px-3 py-2 text-[13px] border-[1.5px] border-[#09090B] bg-[#FFFFFF] focus:outline-none"
+                      className="w-full px-3 py-2 text-[13px] border border-white/[0.1] rounded-md bg-[#0F1012] focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-[12px] font-bold text-[#09090B] mb-1">
+                    <label className="block text-[12px] font-bold text-[#F7F8F8] mb-1">
                       Password
                     </label>
                     <input
@@ -536,15 +536,15 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
                       value={pgPassword}
                       onChange={(e) => setPgPassword(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full px-3 py-2 text-[13px] border-[1.5px] border-[#09090B] bg-[#FFFFFF] focus:outline-none"
+                      className="w-full px-3 py-2 text-[13px] border border-white/[0.1] rounded-md bg-[#0F1012] focus:outline-none"
                     />
                   </div>
                 </div>
 
                 {pgTestResult && (
                   <div
-                    className={`p-3 text-[13px] border-[1.5px] border-[#09090B] ${
-                      pgTestResult.ok ? 'bg-[#F7F8FA] text-[#09090B]' : 'bg-[#09090B] text-[#FFFFFF]'
+                    className={`p-3 text-[13px] border border-white/[0.1] rounded-md ${
+                      pgTestResult.ok ? 'bg-[#141518] text-[#F7F8F8]' : 'bg-[#09090B] text-[#FFFFFF]'
                     }`}
                   >
                     <p className="font-bold">{pgTestResult.message}</p>
@@ -553,7 +553,7 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
                         {pgTestResult.tables.slice(0, 8).map((t) => (
                           <span
                             key={t.name}
-                            className="px-2 py-0.5 bg-[#FFFFFF] border border-[#BDC4D0] text-[11px] font-semibold text-[#09090B]"
+                            className="px-2 py-0.5 bg-[#0F1012] border border-white/[0.08] text-[11px] font-semibold text-[#F7F8F8]"
                           >
                             {t.schema_name}.{t.name}
                           </span>
@@ -574,14 +574,14 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
                     type="button"
                     onClick={() => void handleTestPostgres()}
                     disabled={pgTesting || !pgDatabase || !pgUsername}
-                    className="py-2.5 px-4 bg-[#FFFFFF] hover:bg-[#F7F8FA] disabled:opacity-50 text-[#09090B] text-[13px] font-bold border-[1.5px] border-[#09090B]"
+                    className="py-2.5 px-4 bg-[#0F1012] hover:bg-[#141518] disabled:opacity-50 text-[#F7F8F8] text-[13px] font-bold border border-white/[0.1] rounded-md"
                   >
                     {pgTesting ? 'Testing...' : 'Test Connection'}
                   </button>
                   <button
                     type="submit"
                     disabled={pgSaving || !pgDatabase || !pgUsername}
-                    className="py-2.5 px-4 bg-[#09090B] hover:bg-[#18181B] disabled:opacity-50 text-[#FFFFFF] text-[13px] font-bold border-[1.5px] border-[#09090B]"
+                    className="py-2.5 px-4 bg-[#09090B] hover:bg-[#18181B] disabled:opacity-50 text-[#FFFFFF] text-[13px] font-bold border border-white/[0.1] rounded-md"
                   >
                     {pgSaving ? 'Saving...' : 'Save Connector'}
                   </button>
@@ -591,7 +591,7 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
 
             {/* Registered Data Sources List */}
             <section className="space-y-3">
-              <h2 className="font-display text-[17px] font-bold text-[#09090B]">
+              <h2 className="font-display text-[17px] font-bold text-[#F7F8F8]">
                 Registered Data Sources
               </h2>
               {sourcesError && (
@@ -600,28 +600,28 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
                 </div>
               )}
               {sourcesLoading ? (
-                <div className="py-8 text-[13px] text-[#4B5563]">Loading data sources...</div>
+                <div className="py-8 text-[13px] text-[#8A8F98]">Loading data sources...</div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {sources.map((src) => (
                     <div
                       key={src.id}
-                      className="border-[1.5px] border-[#09090B] bg-[#FFFFFF] p-4 space-y-3"
+                      className="border border-white/[0.1] rounded-md bg-[#0F1012] p-4 space-y-3"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <Database className="w-4 h-4 text-[#5BC2F4] shrink-0" />
-                            <h3 className="font-display text-[15px] font-bold text-[#09090B] truncate">
+                            <Database className="w-4 h-4 text-[#4EA7FC] shrink-0" />
+                            <h3 className="font-display text-[15px] font-bold text-[#F7F8F8] truncate">
                               {src.name}
                             </h3>
                           </div>
-                          <p className="text-[12.5px] text-[#4B5563] mt-1">
+                          <p className="text-[12.5px] text-[#8A8F98] mt-1">
                             {src.description}
                           </p>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
-                          <span className="px-2 py-0.5 bg-[#F7F8FA] border border-[#09090B] text-[11px] font-bold text-[#09090B]">
+                          <span className="px-2 py-0.5 bg-[#141518] border border-white/[0.12] rounded text-[11px] font-bold text-[#F7F8F8]">
                             {src.source_type === 'postgres'
                               ? 'PostgreSQL'
                               : src.source_type === 'duckdb_upload'
@@ -633,7 +633,7 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
                               type="button"
                               onClick={() => void handleDeleteSource(src.id)}
                               title="Remove data source"
-                              className="p-1.5 border border-[#BDC4D0] hover:border-[#FF0F5B] text-[#4B5563] hover:text-[#FF0F5B]"
+                              className="p-1.5 border border-white/[0.08] hover:border-[#E5484D]/40 text-[#8A8F98] hover:text-[#E5484D]"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -641,11 +641,11 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap gap-1.5 pt-1 border-t border-[#E5E7EB]">
+                      <div className="flex flex-wrap gap-1.5 pt-1 border-t border-white/[0.08]">
                         {src.tables.map((t) => (
                           <span
                             key={`${t.schema_name}.${t.name}`}
-                            className="px-2 py-0.5 bg-[#F7F8FA] border border-[#BDC4D0] text-[11.5px] font-semibold text-[#09090B] tabular-nums"
+                            className="px-2 py-0.5 bg-[#141518] border border-white/[0.08] text-[11.5px] font-semibold text-[#F7F8F8] tabular-nums"
                           >
                             {t.schema_name}.{t.name} ({t.row_count.toLocaleString()} rows)
                           </span>
@@ -662,7 +662,7 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Left Model List */}
             <div className="lg:col-span-4 space-y-3">
-              <h2 className="font-display text-[16px] font-bold text-[#09090B]">
+              <h2 className="font-display text-[16px] font-bold text-[#F7F8F8]">
                 Governed Semantic Models
               </h2>
               <div className="space-y-2.5">
@@ -674,24 +674,24 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
                       onClick={() => void loadModelYaml(m.model_name)}
                       className={`p-3.5 border-[1.5px] cursor-pointer transition-all ${
                         isSelected
-                          ? 'border-[#09090B] bg-[#F7F8FA] shadow-[3px_3px_0px_#FF0F5B]'
-                          : 'border-[#BDC4D0] bg-[#FFFFFF] hover:border-[#09090B]'
+                          ? 'border-[#09090B] bg-[#141518] '
+                          : 'border-white/[0.08] bg-[#0F1012] hover:border-[#09090B]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-display text-[14px] font-bold text-[#09090B] truncate">
+                        <span className="font-display text-[14px] font-bold text-[#F7F8F8] truncate">
                           {m.display_name}
                         </span>
                         {m.is_builtin && (
-                          <span className="px-1.5 py-0.5 bg-[#5BC2F4] border border-[#09090B] text-[10.5px] font-bold text-[#09090B]">
+                          <span className="px-1.5 py-0.5 bg-[#4EA7FC]/15 border border-white/[0.12] rounded text-[10.5px] font-bold text-[#F7F8F8]">
                             Default
                           </span>
                         )}
                       </div>
-                      <p className="text-[12px] text-[#4B5563] mt-1 line-clamp-2">
+                      <p className="text-[12px] text-[#8A8F98] mt-1 line-clamp-2">
                         {m.description}
                       </p>
-                      <div className="mt-2.5 flex items-center justify-between text-[11.5px] font-semibold text-[#09090B] tabular-nums">
+                      <div className="mt-2.5 flex items-center justify-between text-[11.5px] font-semibold text-[#F7F8F8] tabular-nums">
                         <span>
                           {m.metrics_count} metrics · {m.dimensions_count} dims
                         </span>
@@ -701,7 +701,7 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
                             e.stopPropagation();
                             onSelectModelAndQuery(m.model_name);
                           }}
-                          className="text-[#FF0F5B] hover:underline font-bold inline-flex items-center gap-1"
+                          className="text-[#E5484D] hover:underline font-bold inline-flex items-center gap-1"
                         >
                           Query
                           <ArrowRight className="w-3 h-3" />
@@ -714,11 +714,11 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
             </div>
 
             {/* Right YAML Editor & Validator */}
-            <div className="lg:col-span-8 border-2 border-[#09090B] bg-[#FFFFFF] p-5 space-y-4 shadow-[4px_4px_0px_#09090B]">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E7EB] pb-3">
+            <div className="lg:col-span-8 border border-white/[0.08] bg-[#0F1012] p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-3">
                 <div className="flex items-center gap-2">
-                  <FileCode2 className="w-4 h-4 text-[#FF0F5B]" />
-                  <h2 className="font-display text-[16px] font-bold text-[#09090B]">
+                  <FileCode2 className="w-4 h-4 text-[#E5484D]" />
+                  <h2 className="font-display text-[16px] font-bold text-[#F7F8F8]">
                     {selectedModel}.yaml
                   </h2>
                 </div>
@@ -726,7 +726,7 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
                   <button
                     type="button"
                     onClick={() => void handleValidateYaml()}
-                    className="px-3 py-1.5 bg-[#FFFFFF] hover:bg-[#F7F8FA] border-[1.5px] border-[#09090B] text-[12.5px] font-bold text-[#09090B]"
+                    className="px-3 py-1.5 bg-[#0F1012] hover:bg-[#141518] border border-white/[0.1] rounded-md text-[12.5px] font-bold text-[#F7F8F8]"
                   >
                     Validate YAML
                   </button>
@@ -734,7 +734,7 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
                     type="button"
                     onClick={() => void handleSaveModel()}
                     disabled={savingModel || studioLoading}
-                    className="px-3.5 py-1.5 bg-[#FF0F5B] hover:bg-[#DC0A4D] text-[#FFFFFF] border-[1.5px] border-[#09090B] text-[12.5px] font-bold"
+                    className="px-3.5 py-1.5 bg-[#5E6AD2] hover:bg-[#6E7BF2] text-[#FFFFFF] border border-white/[0.1] rounded-md text-[12.5px] font-bold"
                   >
                     {savingModel ? 'Saving...' : 'Save Model'}
                   </button>
@@ -742,7 +742,7 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
                     <button
                       type="button"
                       onClick={() => void handleDeleteModel(selectedModel)}
-                      className="p-1.5 border-[1.5px] border-[#09090B] hover:border-[#FF0F5B] text-[#09090B] hover:text-[#FF0F5B]"
+                      className="p-1.5 border border-white/[0.1] rounded-md hover:border-[#E5484D]/40 text-[#F7F8F8] hover:text-[#E5484D]"
                       title="Delete custom model"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -753,9 +753,9 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
 
               {validationResult && (
                 <div
-                  className={`p-3 text-[13px] border-[1.5px] border-[#09090B] ${
+                  className={`p-3 text-[13px] border border-white/[0.1] rounded-md ${
                     validationResult.valid
-                      ? 'bg-[#F7F8FA] text-[#09090B]'
+                      ? 'bg-[#141518] text-[#F7F8F8]'
                       : 'bg-[#09090B] text-[#FFFFFF]'
                   }`}
                 >
@@ -772,12 +772,12 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
               )}
 
               {studioMessage && (
-                <div className="p-3 bg-[#F7F8FA] border-[1.5px] border-[#09090B] text-[13px] font-bold text-[#09090B] flex items-center justify-between gap-3">
+                <div className="p-3 bg-[#141518] border border-white/[0.1] rounded-md text-[13px] font-bold text-[#F7F8F8] flex items-center justify-between gap-3">
                   <span>{studioMessage}</span>
                   <button
                     type="button"
                     onClick={() => onSelectModelAndQuery(selectedModel)}
-                    className="px-3 py-1 bg-[#FF0F5B] text-[#FFFFFF] text-[12px] font-bold border border-[#09090B]"
+                    className="px-3 py-1 bg-[#5E6AD2] text-[#FFFFFF] text-[12px] font-bold border border-white/[0.12] rounded"
                   >
                     Query Now →
                   </button>
@@ -795,7 +795,7 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
                 onChange={(e) => setYamlContent(e.target.value)}
                 spellCheck={false}
                 rows={22}
-                className="w-full p-4 bg-[#F7F8FA] border-[1.5px] border-[#BDC4D0] focus:border-[#09090B] font-mono text-[12.5px] leading-relaxed text-[#09090B] focus:outline-none"
+                className="w-full p-4 bg-[#141518] border-[1.5px] border-white/[0.08] focus:border-[#09090B] font-mono text-[12.5px] leading-relaxed text-[#F7F8F8] focus:outline-none"
               />
             </div>
           </div>
