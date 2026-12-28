@@ -14,6 +14,9 @@ from semantic_engine.app.data_sources import generate_semantic_yaml_for_table
 from semantic_engine.app.executor import check_duckdb_health
 from semantic_engine.app.pipeline import SemanticPipeline
 from semantic_engine.app.schemas import (
+    CreateBoardRequest,
+    DashboardBoard,
+    DashboardBoardListResponse,
     DashboardCard,
     DashboardListResponse,
     DataSourceListResponse,
@@ -28,10 +31,12 @@ from semantic_engine.app.schemas import (
     PostgresTestResponse,
     QueryRequest,
     QueryResponse,
+    RefreshAllRequest,
     SaveModelRequest,
     SemanticModelDetailResponse,
     SemanticModelListResponse,
     SemanticModelSummary,
+    UpdateCardLayoutRequest,
     UploadDataResponse,
     ValidateYamlRequest,
     ValidateYamlResponse,
@@ -114,8 +119,80 @@ def create_app(settings_override: Optional[Settings] = None) -> FastAPI:
             ) from exc
 
     @app.get("/api/v1/dashboards", response_model=DashboardListResponse, tags=["Dashboards"])
-    def list_dashboards() -> DashboardListResponse:
-        return DashboardListResponse(cards=dashboard_store.list_cards())
+    def list_dashboards(
+        dashboard_id: Optional[str] = Query(default=None),
+    ) -> DashboardListResponse:
+        return DashboardListResponse(
+            cards=dashboard_store.list_cards(dashboard_id=dashboard_id)
+        )
+
+    @app.get(
+        "/api/v1/dashboards/boards",
+        response_model=DashboardBoardListResponse,
+        tags=["Dashboards"],
+    )
+    def list_dashboard_boards() -> DashboardBoardListResponse:
+        return DashboardBoardListResponse(boards=dashboard_store.list_boards())
+
+    @app.post(
+        "/api/v1/dashboards/boards",
+        response_model=DashboardBoard,
+        status_code=status.HTTP_201_CREATED,
+        tags=["Dashboards"],
+    )
+    def create_dashboard_board(request: CreateBoardRequest) -> DashboardBoard:
+        return dashboard_store.create_board(
+            name=request.name,
+            description=request.description,
+        )
+
+    @app.delete(
+        "/api/v1/dashboards/boards/{board_id}",
+        response_model=DeleteDashboardResponse,
+        tags=["Dashboards"],
+    )
+    def delete_dashboard_board(board_id: str) -> DeleteDashboardResponse:
+        try:
+            deleted = dashboard_store.delete_board(board_id)
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=str(exc),
+            ) from exc
+        if not deleted:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Dashboard board '{board_id}' not found.",
+            )
+        return DeleteDashboardResponse(deleted=True, id=board_id)
+
+    @app.post(
+        "/api/v1/dashboards/refresh-all",
+        response_model=DashboardListResponse,
+        tags=["Dashboards"],
+    )
+    def refresh_all_dashboard_cards(
+        request: Optional[RefreshAllRequest] = None,
+    ) -> DashboardListResponse:
+        board_id = request.dashboard_id if request else None
+        g_filters = request.global_filters if request else None
+        cards = dashboard_store.list_cards(dashboard_id=board_id)
+        refreshed_cards: list[DashboardCard] = []
+        for card in cards:
+            fresh_response = pipeline.run_query(
+                question=card.question,
+                model_name=card.model_name,
+                global_filters=g_filters,
+            )
+            if g_filters is None:
+                updated = dashboard_store.update_card(card.id, fresh_response)
+                refreshed_cards.append(updated or card)
+            else:
+                # Cross-filtered preview: return live filtered results without overwriting base snapshot
+                refreshed_cards.append(
+                    card.model_copy(update={"response": fresh_response})
+                )
+        return DashboardListResponse(cards=refreshed_cards)
 
     @app.post(
         "/api/v1/dashboards/pin",
@@ -142,7 +219,30 @@ def create_app(settings_override: Optional[Settings] = None) -> FastAPI:
             question=request.question,
             response=response,
             model_name=resolved_model,
+            dashboard_id=request.dashboard_id,
+            col_span=request.col_span,
         )
+
+    @app.patch(
+        "/api/v1/dashboards/{card_id}/layout",
+        response_model=DashboardCard,
+        tags=["Dashboards"],
+    )
+    def update_dashboard_card_layout(
+        card_id: str, request: UpdateCardLayoutRequest
+    ) -> DashboardCard:
+        updated = dashboard_store.update_card_layout(
+            card_id=card_id,
+            col_span=request.col_span,
+            position=request.position,
+            dashboard_id=request.dashboard_id,
+        )
+        if updated is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Dashboard card '{card_id}' not found.",
+            )
+        return updated
 
     @app.post(
         "/api/v1/dashboards/{card_id}/refresh",

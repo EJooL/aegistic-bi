@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import Optional
 
 from semantic_engine.app.chart_recommender import PRESET_LABELS, recommend_chart
@@ -13,6 +14,9 @@ from semantic_engine.app.model_registry import SemanticModelRegistry
 from semantic_engine.app.schemas import (
     AuditMetricUsed,
     AuditTrail,
+    DateRangeSpec,
+    FilterSpec,
+    GlobalFilterSpec,
     QueryPlan,
     QueryResponse,
     WarningItem,
@@ -45,6 +49,75 @@ def _build_verified_summary(
     return f"Menampilkan {metric_labels}{dim_part}{date_part} ({row_count} baris data)."
 
 
+def _apply_global_filters_to_plan(
+    plan: QueryPlan,
+    model: SemanticModel,
+    global_filters: Optional[GlobalFilterSpec],
+) -> QueryPlan:
+    """Safely merge dashboard-level cross-filters into a parsed QueryPlan."""
+    if global_filters is None:
+        return plan
+
+    updated = plan.model_copy(deep=True)
+    ref = model.reference_date_obj
+
+    # 1. Date override
+    if global_filters.start_date or global_filters.end_date:
+        updated.date_range = DateRangeSpec(
+            preset="custom",
+            start_date=global_filters.start_date,
+            end_date=global_filters.end_date,
+        )
+    elif global_filters.date_preset and global_filters.date_preset != "default":
+        preset = global_filters.date_preset
+        if preset == "all_time":
+            updated.date_range = None
+        elif preset == "last_30_days":
+            updated.date_range = DateRangeSpec(
+                preset=preset,
+                start_date=(ref - timedelta(days=30)).isoformat(),
+                end_date=ref.isoformat(),
+            )
+        elif preset == "last_3_months":
+            updated.date_range = DateRangeSpec(
+                preset=preset,
+                start_date=(ref - timedelta(days=90)).isoformat(),
+                end_date=ref.isoformat(),
+            )
+        elif preset == "last_6_months":
+            updated.date_range = DateRangeSpec(
+                preset=preset,
+                start_date=(ref - timedelta(days=180)).isoformat(),
+                end_date=ref.isoformat(),
+            )
+        elif preset == "last_12_months":
+            updated.date_range = DateRangeSpec(
+                preset=preset,
+                start_date=(ref - timedelta(days=365)).isoformat(),
+                end_date=ref.isoformat(),
+            )
+        elif preset == "ytd":
+            updated.date_range = DateRangeSpec(
+                preset=preset,
+                start_date=f"{ref.year}-01-01",
+                end_date=ref.isoformat(),
+            )
+
+    # 2. Dimension cross-filters (applied only if the dimension exists on active model)
+    dim_overrides = [
+        ("region", global_filters.region),
+        ("product_category", global_filters.product_category),
+        ("customer_segment", global_filters.customer_segment),
+    ]
+    for dim_key, val in dim_overrides:
+        if not val or val == "all" or dim_key not in model.dimension_map:
+            continue
+        updated.filters = [f for f in updated.filters if f.dimension != dim_key]
+        updated.filters.append(FilterSpec(dimension=dim_key, operator="=", value=val))
+
+    return updated
+
+
 class SemanticPipeline:
     """Orchestrates Gates 1 through 5 for conversational BI queries."""
 
@@ -71,6 +144,7 @@ class SemanticPipeline:
         parser_mode: Optional[str] = None,
         model_name: Optional[str] = None,
         previous_plan: Optional[QueryPlan] = None,
+        global_filters: Optional[GlobalFilterSpec] = None,
     ) -> QueryResponse:
         clean_question = question.strip()
         active_model = self.get_active_model(model_name)
@@ -181,7 +255,9 @@ class SemanticPipeline:
                 suggestions=parse_res.suggestions,
             )
 
-        plan = parse_res.query_plan
+        plan = _apply_global_filters_to_plan(
+            parse_res.query_plan, active_model, global_filters
+        )
 
         # ------------------------------------------------------------------
         # GATE 2: Deterministic SQL Compilation

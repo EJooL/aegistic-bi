@@ -216,6 +216,9 @@ export interface DashboardCard {
   title: string;
   question: string;
   model_name?: string;
+  dashboard_id?: string;
+  col_span?: number;
+  position?: number;
   created_at: string;
   refreshed_at: string;
   response: QueryResponse;
@@ -229,6 +232,30 @@ export interface PinRequest {
   title: string;
   question: string;
   model_name?: string | null;
+  dashboard_id?: string;
+  col_span?: number;
+}
+
+export interface DashboardBoard {
+  id: string;
+  name: string;
+  description: string;
+  is_default: boolean;
+  card_count: number;
+  created_at: string;
+}
+
+export interface DashboardBoardListResponse {
+  boards: DashboardBoard[];
+}
+
+export interface GlobalFilterSpec {
+  date_preset?: string | null;
+  start_date?: string | null;
+  end_date?: string | null;
+  region?: string | null;
+  product_category?: string | null;
+  customer_segment?: string | null;
 }
 
 export interface DeleteDashboardResponse {
@@ -356,8 +383,59 @@ export function runQuery(
   });
 }
 
-export function fetchDashboards(): Promise<DashboardListResponse> {
-  return apiFetch<DashboardListResponse>('/api/v1/dashboards');
+export function fetchDashboards(
+  dashboardId?: string | null
+): Promise<DashboardListResponse> {
+  const qs = dashboardId
+    ? `?dashboard_id=${encodeURIComponent(dashboardId)}`
+    : '';
+  return apiFetch<DashboardListResponse>(`/api/v1/dashboards${qs}`);
+}
+
+export function fetchDashboardBoards(): Promise<DashboardBoardListResponse> {
+  return apiFetch<DashboardBoardListResponse>('/api/v1/dashboards/boards');
+}
+
+export function createDashboardBoard(
+  name: string,
+  description = ''
+): Promise<DashboardBoard> {
+  return apiFetch<DashboardBoard>('/api/v1/dashboards/boards', {
+    method: 'POST',
+    body: JSON.stringify({ name, description }),
+  });
+}
+
+export function deleteDashboardBoard(
+  boardId: string
+): Promise<DeleteDashboardResponse> {
+  return apiFetch<DeleteDashboardResponse>(
+    `/api/v1/dashboards/boards/${encodeURIComponent(boardId)}`,
+    { method: 'DELETE' }
+  );
+}
+
+export function refreshAllDashboardCards(payload?: {
+  dashboard_id?: string | null;
+  global_filters?: GlobalFilterSpec | null;
+}): Promise<DashboardListResponse> {
+  return apiFetch<DashboardListResponse>('/api/v1/dashboards/refresh-all', {
+    method: 'POST',
+    body: JSON.stringify(payload ?? {}),
+  });
+}
+
+export function updateDashboardCardLayout(
+  cardId: string,
+  payload: { col_span?: number; position?: number; dashboard_id?: string }
+): Promise<DashboardCard> {
+  return apiFetch<DashboardCard>(
+    `/api/v1/dashboards/${encodeURIComponent(cardId)}/layout`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }
+  );
 }
 
 export function pinToDashboard(payload: PinRequest): Promise<DashboardCard> {

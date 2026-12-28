@@ -186,6 +186,8 @@ class PinRequest(BaseModel):
     title: str = Field(..., min_length=1, max_length=200)
     question: str = Field(..., min_length=1)
     model_name: Optional[str] = None
+    dashboard_id: str = "default"
+    col_span: int = Field(default=1, ge=1, le=2)
 
 
 class DashboardCard(BaseModel):
@@ -193,6 +195,9 @@ class DashboardCard(BaseModel):
     title: str
     question: str
     model_name: str = "nusantara_commerce"
+    dashboard_id: str = "default"
+    col_span: int = 1
+    position: int = 0
     created_at: str
     refreshed_at: str
     response: QueryResponse
@@ -205,6 +210,44 @@ class DashboardListResponse(BaseModel):
 class DeleteDashboardResponse(BaseModel):
     deleted: bool
     id: str
+
+
+class DashboardBoard(BaseModel):
+    id: str
+    name: str
+    description: str = ""
+    is_default: bool = False
+    card_count: int = 0
+    created_at: str
+
+
+class CreateBoardRequest(BaseModel):
+    name: str = Field(..., min_length=1, max_length=100)
+    description: str = ""
+
+
+class DashboardBoardListResponse(BaseModel):
+    boards: list[DashboardBoard] = Field(default_factory=list)
+
+
+class GlobalFilterSpec(BaseModel):
+    date_preset: Optional[str] = None
+    start_date: Optional[str] = None
+    end_date: Optional[str] = None
+    region: Optional[str] = None
+    product_category: Optional[str] = None
+    customer_segment: Optional[str] = None
+
+
+class RefreshAllRequest(BaseModel):
+    dashboard_id: Optional[str] = None
+    global_filters: Optional[GlobalFilterSpec] = None
+
+
+class UpdateCardLayoutRequest(BaseModel):
+    col_span: Optional[int] = Field(default=None, ge=1, le=2)
+    position: Optional[int] = Field(default=None, ge=0)
+    dashboard_id: Optional[str] = None
 
 
 # ----------------------------------------------------------------------------
