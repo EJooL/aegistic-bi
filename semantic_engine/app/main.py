@@ -100,9 +100,17 @@ def create_app(settings_override: Optional[Settings] = None) -> FastAPI:
     """Create and configure the FastAPI application."""
     settings = settings_override or get_settings()
     pipeline = SemanticPipeline(settings=settings)
-    dashboard_store = DashboardStore(settings.dashboard_db_path)
-    auth_store = AuthStore(settings.auth_db_path, secret_key=settings.auth_secret)
-    audit_store = AuditLogStore(settings.audit_db_path)
+    dashboard_store = DashboardStore(
+        settings.dashboard_db_path, database_url=settings.database_url
+    )
+    auth_store = AuthStore(
+        settings.auth_db_path,
+        secret_key=settings.auth_secret,
+        database_url=settings.database_url,
+    )
+    audit_store = AuditLogStore(
+        settings.audit_db_path, database_url=settings.database_url
+    )
 
     app = FastAPI(
         title="Aegistic Semantic & SQL Guardrail Engine",

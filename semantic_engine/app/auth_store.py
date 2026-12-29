@@ -1,4 +1,4 @@
-"""Fase C — Lightweight SQLite Auth Store with HMAC-SHA256 Signed Bearer Tokens."""
+"""Fase C — Lightweight Auth Store (Supabase PostgreSQL via DATABASE_URL + SQLite fallback)."""
 
 from __future__ import annotations
 
@@ -12,7 +12,10 @@ import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Literal, Optional
+from typing import Any, Literal, Optional
+
+import psycopg
+from psycopg.rows import dict_row
 
 from semantic_engine.app.schemas import AuthUser
 
@@ -23,6 +26,17 @@ PBKDF2_ITERATIONS = 100_000
 
 def _utc_now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _is_postgres_url(url: Optional[str]) -> bool:
+    return bool(url and url.strip().lower().startswith(("postgres://", "postgresql://")))
+
+
+def _normalize_pg_url(url: str) -> str:
+    stripped = url.strip()
+    if stripped.lower().startswith("postgres://"):
+        return "postgresql://" + stripped[len("postgres://") :]
+    return stripped
 
 
 def _b64url_encode(data: bytes) -> str:
@@ -53,15 +67,32 @@ def _verify_password(password: str, stored_hash: str) -> bool:
 
 
 class AuthStore:
-    """SQLite-backed workspace authentication and HMAC-SHA256 bearer token manager."""
+    """PostgreSQL (Supabase) or SQLite-backed workspace auth and HMAC-SHA256 bearer token manager."""
 
-    def __init__(self, db_path: Path | str, secret_key: str) -> None:
+    def __init__(
+        self,
+        db_path: Path | str,
+        secret_key: str,
+        database_url: Optional[str] = None,
+    ) -> None:
         self.db_path = Path(db_path)
-        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        self._use_pg = _is_postgres_url(database_url)
+        self.database_url = _normalize_pg_url(database_url) if self._use_pg and database_url else None
+        self._table = "aegistic_users" if self._use_pg else "users"
+        self._ph = "%s" if self._use_pg else "?"
         self.secret_key = (secret_key or "aegistic-local-dev-secret-v1").encode("utf-8")
+        if not self._use_pg:
+            self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._init_schema()
 
-    def _connect(self) -> sqlite3.Connection:
+    def _connect(self) -> Any:
+        if self._use_pg and self.database_url:
+            return psycopg.connect(
+                self.database_url,
+                autocommit=True,
+                row_factory=dict_row,
+                prepare_threshold=None,
+            )
         conn = sqlite3.connect(str(self.db_path))
         conn.row_factory = sqlite3.Row
         return conn
@@ -69,8 +100,8 @@ class AuthStore:
     def _init_schema(self) -> None:
         with self._connect() as conn:
             conn.execute(
-                """
-                CREATE TABLE IF NOT EXISTS users (
+                f"""
+                CREATE TABLE IF NOT EXISTS {self._table} (
                     id TEXT PRIMARY KEY,
                     name TEXT NOT NULL,
                     email TEXT NOT NULL UNIQUE,
@@ -82,9 +113,10 @@ class AuthStore:
                 )
                 """
             )
-            conn.commit()
+            if not self._use_pg:
+                conn.commit()
 
-    def _row_to_user(self, row: sqlite3.Row) -> AuthUser:
+    def _row_to_user(self, row: Any) -> AuthUser:
         role_val = row["role"] if row["role"] in {"admin", "analyst", "viewer"} else "analyst"
         return AuthUser(
             id=row["id"],
@@ -140,14 +172,16 @@ class AuthStore:
 
     def get_user_by_id(self, user_id: str) -> Optional[AuthUser]:
         with self._connect() as conn:
-            row = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+            row = conn.execute(
+                f"SELECT * FROM {self._table} WHERE id = {self._ph}", (user_id,)
+            ).fetchone()
         return self._row_to_user(row) if row is not None else None
 
     def get_user_by_email(self, email: str) -> Optional[AuthUser]:
         normalized = email.strip().lower()
         with self._connect() as conn:
             row = conn.execute(
-                "SELECT * FROM users WHERE email = ?", (normalized,)
+                f"SELECT * FROM {self._table} WHERE email = {self._ph}", (normalized,)
             ).fetchone()
         return self._row_to_user(row) if row is not None else None
 
@@ -170,18 +204,19 @@ class AuthStore:
         user_id = f"usr_{uuid.uuid4().hex[:12]}"
         now = _utc_now_iso()
         pw_hash = _hash_password(password)
+        ph = self._ph
 
         with self._connect() as conn:
             existing = conn.execute(
-                "SELECT id FROM users WHERE email = ?", (normalized_email,)
+                f"SELECT id FROM {self._table} WHERE email = {ph}", (normalized_email,)
             ).fetchone()
             if existing is not None:
                 raise ValueError(f"An account with email '{normalized_email}' already exists.")
 
             conn.execute(
-                """
-                INSERT INTO users (id, name, email, password_hash, workspace, role, rls_region, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                f"""
+                INSERT INTO {self._table} (id, name, email, password_hash, workspace, role, rls_region, created_at)
+                VALUES ({ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph})
                 """,
                 (
                     user_id,
@@ -194,7 +229,8 @@ class AuthStore:
                     now,
                 ),
             )
-            conn.commit()
+            if not self._use_pg:
+                conn.commit()
 
         user = AuthUser(
             id=user_id,
@@ -211,7 +247,7 @@ class AuthStore:
         normalized_email = email.strip().lower()
         with self._connect() as conn:
             row = conn.execute(
-                "SELECT * FROM users WHERE email = ?", (normalized_email,)
+                f"SELECT * FROM {self._table} WHERE email = {self._ph}", (normalized_email,)
             ).fetchone()
         if row is None:
             return None
@@ -229,9 +265,7 @@ class AuthStore:
         """Find an existing user by email or create a new analyst user for Google OAuth."""
         normalized_email = email.strip().lower()
         clean_name = (name or "").strip() or normalized_email.split("@")[0]
-        clean_workspace = (
-            (workspace or "").strip() or "Nusantara Commerce"
-        )
+        clean_workspace = (workspace or "").strip() or "Nusantara Commerce"
 
         existing = self.get_user_by_email(normalized_email)
         if existing is not None:
@@ -241,12 +275,13 @@ class AuthStore:
         now = _utc_now_iso()
         # Unguessable random password hash since account authenticates via Google OAuth
         pw_hash = _hash_password(secrets.token_urlsafe(32))
+        ph = self._ph
 
         with self._connect() as conn:
             conn.execute(
-                """
-                INSERT INTO users (id, name, email, password_hash, workspace, role, rls_region, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                f"""
+                INSERT INTO {self._table} (id, name, email, password_hash, workspace, role, rls_region, created_at)
+                VALUES ({ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph})
                 """,
                 (
                     user_id,
@@ -259,7 +294,8 @@ class AuthStore:
                     now,
                 ),
             )
-            conn.commit()
+            if not self._use_pg:
+                conn.commit()
 
         user = AuthUser(
             id=user_id,

@@ -334,3 +334,93 @@ def test_fase_c_google_oauth_config_and_token_verification(
         json={"credential": "forged-google-jwt"},
     )
     assert bad_res.status_code == 401
+
+
+def test_postgres_database_url_persistence_layer(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Verify AuthStore, DashboardStore, and AuditLogStore emit valid PostgreSQL DDL/SQL when DATABASE_URL is set."""
+    import semantic_engine.app.audit_store as audit_mod
+    import semantic_engine.app.auth_store as auth_mod
+    import semantic_engine.app.dashboard_store as dash_mod
+
+    executed_calls: list[tuple[str, tuple | list | None]] = []
+    connect_kwargs: list[dict] = []
+
+    class _FakeCursor:
+        def __init__(self, row=None, rows=None, rowcount: int = 1):
+            self._row = row
+            self._rows = rows or []
+            self.rowcount = rowcount
+
+        def fetchone(self):
+            return self._row
+
+        def fetchall(self):
+            return self._rows
+
+    class _FakeConn:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def execute(self, sql: str, params=None):
+            executed_calls.append((sql.strip(), params))
+            if "AS max_pos" in sql:
+                return _FakeCursor(row={"max_pos": -1})
+            if "AS next_seq" in sql:
+                return _FakeCursor(row={"next_seq": 1})
+            if "AS cnt" in sql:
+                return _FakeCursor(row={"cnt": 0})
+            return _FakeCursor(row=None, rows=[])
+
+    def _fake_pg_connect(dsn: str, **kwargs):
+        connect_kwargs.append({"dsn": dsn, **kwargs})
+        return _FakeConn()
+
+    monkeypatch.setattr(auth_mod.psycopg, "connect", _fake_pg_connect)
+    monkeypatch.setattr(dash_mod.psycopg, "connect", _fake_pg_connect)
+    monkeypatch.setattr(audit_mod.psycopg, "connect", _fake_pg_connect)
+
+    pg_url = "postgres://postgres:secret@db.example.supabase.co:6543/postgres?sslmode=require"
+
+    auth_store = auth_mod.AuthStore(
+        tmp_path / "unused_auth.sqlite3", secret_key="pg-secret", database_url=pg_url
+    )
+    dash_store = dash_mod.DashboardStore(
+        tmp_path / "unused_dash.sqlite3", database_url=pg_url
+    )
+    audit_store = audit_mod.AuditLogStore(
+        tmp_path / "unused_audit.sqlite3", database_url=pg_url
+    )
+
+    assert auth_store._use_pg is True
+    assert dash_store._use_pg is True
+    assert audit_store._use_pg is True
+    assert all(c["dsn"].startswith("postgresql://") for c in connect_kwargs)
+    assert all(c["autocommit"] is True for c in connect_kwargs)
+
+    # Exercise write operations in PG mode to verify %s placeholders & PG table names
+    auth_store.signup(name="PG User", email="pg@aegistic.io", password="pw-12345")
+    dash_store.create_board(name="PG Executive Board", description="Supabase board")
+    audit_store.record(
+        user_email="pg@aegistic.io",
+        workspace="Supabase WS",
+        question="Show Net Revenue",
+        status="verified",
+        latency_ms=8.5,
+        metrics=["net_revenue"],
+        compiled_sql="SELECT 1",
+    )
+
+    all_sql = "\n".join(sql for sql, _ in executed_calls)
+    assert "CREATE TABLE IF NOT EXISTS aegistic_users" in all_sql
+    assert "CREATE TABLE IF NOT EXISTS aegistic_boards" in all_sql
+    assert "CREATE TABLE IF NOT EXISTS aegistic_dashboard_cards" in all_sql
+    assert "CREATE TABLE IF NOT EXISTS aegistic_audit_logs" in all_sql
+    assert "ON CONFLICT (id) DO NOTHING" in all_sql
+    assert "DOUBLE PRECISION" in all_sql
+    assert "%s" in all_sql
+    assert "?" not in all_sql

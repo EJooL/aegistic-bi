@@ -1,4 +1,4 @@
-"""SQLite persistence layer for named Live Dashboards and pinned cards."""
+"""Persistence layer for named Live Dashboards and pinned cards (PostgreSQL + SQLite)."""
 
 from __future__ import annotations
 
@@ -6,7 +6,10 @@ import sqlite3
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
+
+import psycopg
+from psycopg.rows import dict_row
 
 from semantic_engine.app.schemas import DashboardBoard, DashboardCard, QueryResponse
 
@@ -17,83 +20,154 @@ def _utc_now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-class DashboardStore:
-    """Manages named dashboards and pinned cards in a lightweight local SQLite database."""
+def _is_postgres_url(url: Optional[str]) -> bool:
+    return bool(url and url.strip().lower().startswith(("postgres://", "postgresql://")))
 
-    def __init__(self, db_path: Path | str) -> None:
+
+def _normalize_pg_url(url: str) -> str:
+    stripped = url.strip()
+    if stripped.lower().startswith("postgres://"):
+        return "postgresql://" + stripped[len("postgres://") :]
+    return stripped
+
+
+class DashboardStore:
+    """Manages named dashboards and pinned cards in Supabase PostgreSQL or local SQLite."""
+
+    def __init__(
+        self,
+        db_path: Path | str,
+        database_url: Optional[str] = None,
+    ) -> None:
         self.db_path = Path(db_path)
-        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        self._use_pg = _is_postgres_url(database_url)
+        self.database_url = _normalize_pg_url(database_url) if self._use_pg and database_url else None
+        self._boards_table = "aegistic_boards" if self._use_pg else "dashboard_boards"
+        self._cards_table = "aegistic_dashboard_cards" if self._use_pg else "dashboard_cards"
+        self._ph = "%s" if self._use_pg else "?"
+        if not self._use_pg:
+            self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._init_schema()
 
-    def _connect(self) -> sqlite3.Connection:
+    def _connect(self) -> Any:
+        if self._use_pg and self.database_url:
+            return psycopg.connect(
+                self.database_url,
+                autocommit=True,
+                row_factory=dict_row,
+                prepare_threshold=None,
+            )
         conn = sqlite3.connect(str(self.db_path))
         conn.row_factory = sqlite3.Row
         return conn
 
     def _init_schema(self) -> None:
+        ph = self._ph
         with self._connect() as conn:
-            conn.execute(
-                """
-                CREATE TABLE IF NOT EXISTS dashboard_boards (
-                    id TEXT PRIMARY KEY,
-                    name TEXT NOT NULL,
-                    description TEXT NOT NULL DEFAULT '',
-                    is_default INTEGER NOT NULL DEFAULT 0,
-                    created_at TEXT NOT NULL
-                )
-                """
-            )
-            conn.execute(
-                """
-                INSERT OR IGNORE INTO dashboard_boards (id, name, description, is_default, created_at)
-                VALUES (?, ?, ?, 1, ?)
-                """,
-                (
-                    DEFAULT_BOARD_ID,
-                    "Executive Overview",
-                    "Primary governed KPI dashboard for Nusantara Commerce & BYO models.",
-                    _utc_now_iso(),
-                ),
-            )
-            conn.execute(
-                """
-                CREATE TABLE IF NOT EXISTS dashboard_cards (
-                    id TEXT PRIMARY KEY,
-                    title TEXT NOT NULL,
-                    question TEXT NOT NULL,
-                    model_name TEXT NOT NULL DEFAULT 'nusantara_commerce',
-                    dashboard_id TEXT NOT NULL DEFAULT 'default',
-                    col_span INTEGER NOT NULL DEFAULT 1,
-                    position INTEGER NOT NULL DEFAULT 0,
-                    created_at TEXT NOT NULL,
-                    refreshed_at TEXT NOT NULL,
-                    response_json TEXT NOT NULL
-                )
-                """
-            )
-            cols = {
-                r["name"]
-                for r in conn.execute("PRAGMA table_info(dashboard_cards)").fetchall()
-            }
-            if "model_name" not in cols:
+            if self._use_pg:
                 conn.execute(
-                    "ALTER TABLE dashboard_cards ADD COLUMN model_name TEXT NOT NULL DEFAULT 'nusantara_commerce'"
+                    f"""
+                    CREATE TABLE IF NOT EXISTS {self._boards_table} (
+                        id TEXT PRIMARY KEY,
+                        name TEXT NOT NULL,
+                        description TEXT NOT NULL DEFAULT '',
+                        is_default BOOLEAN NOT NULL DEFAULT FALSE,
+                        created_at TEXT NOT NULL
+                    )
+                    """
                 )
-            if "dashboard_id" not in cols:
                 conn.execute(
-                    "ALTER TABLE dashboard_cards ADD COLUMN dashboard_id TEXT NOT NULL DEFAULT 'default'"
+                    f"""
+                    INSERT INTO {self._boards_table} (id, name, description, is_default, created_at)
+                    VALUES ({ph}, {ph}, {ph}, TRUE, {ph})
+                    ON CONFLICT (id) DO NOTHING
+                    """,
+                    (
+                        DEFAULT_BOARD_ID,
+                        "Executive Overview",
+                        "Primary governed KPI dashboard for Nusantara Commerce & BYO models.",
+                        _utc_now_iso(),
+                    ),
                 )
-            if "col_span" not in cols:
                 conn.execute(
-                    "ALTER TABLE dashboard_cards ADD COLUMN col_span INTEGER NOT NULL DEFAULT 1"
+                    f"""
+                    CREATE TABLE IF NOT EXISTS {self._cards_table} (
+                        id TEXT PRIMARY KEY,
+                        title TEXT NOT NULL,
+                        question TEXT NOT NULL,
+                        model_name TEXT NOT NULL DEFAULT 'nusantara_commerce',
+                        dashboard_id TEXT NOT NULL DEFAULT 'default',
+                        col_span INTEGER NOT NULL DEFAULT 1,
+                        position INTEGER NOT NULL DEFAULT 0,
+                        created_at TEXT NOT NULL,
+                        refreshed_at TEXT NOT NULL,
+                        response_json TEXT NOT NULL
+                    )
+                    """
                 )
-            if "position" not in cols:
+            else:
                 conn.execute(
-                    "ALTER TABLE dashboard_cards ADD COLUMN position INTEGER NOT NULL DEFAULT 0"
+                    f"""
+                    CREATE TABLE IF NOT EXISTS {self._boards_table} (
+                        id TEXT PRIMARY KEY,
+                        name TEXT NOT NULL,
+                        description TEXT NOT NULL DEFAULT '',
+                        is_default INTEGER NOT NULL DEFAULT 0,
+                        created_at TEXT NOT NULL
+                    )
+                    """
                 )
-            conn.commit()
+                conn.execute(
+                    f"""
+                    INSERT OR IGNORE INTO {self._boards_table} (id, name, description, is_default, created_at)
+                    VALUES ({ph}, {ph}, {ph}, 1, {ph})
+                    """,
+                    (
+                        DEFAULT_BOARD_ID,
+                        "Executive Overview",
+                        "Primary governed KPI dashboard for Nusantara Commerce & BYO models.",
+                        _utc_now_iso(),
+                    ),
+                )
+                conn.execute(
+                    f"""
+                    CREATE TABLE IF NOT EXISTS {self._cards_table} (
+                        id TEXT PRIMARY KEY,
+                        title TEXT NOT NULL,
+                        question TEXT NOT NULL,
+                        model_name TEXT NOT NULL DEFAULT 'nusantara_commerce',
+                        dashboard_id TEXT NOT NULL DEFAULT 'default',
+                        col_span INTEGER NOT NULL DEFAULT 1,
+                        position INTEGER NOT NULL DEFAULT 0,
+                        created_at TEXT NOT NULL,
+                        refreshed_at TEXT NOT NULL,
+                        response_json TEXT NOT NULL
+                    )
+                    """
+                )
+                cols = {
+                    r["name"]
+                    for r in conn.execute(f"PRAGMA table_info({self._cards_table})").fetchall()
+                }
+                if "model_name" not in cols:
+                    conn.execute(
+                        f"ALTER TABLE {self._cards_table} ADD COLUMN model_name TEXT NOT NULL DEFAULT 'nusantara_commerce'"
+                    )
+                if "dashboard_id" not in cols:
+                    conn.execute(
+                        f"ALTER TABLE {self._cards_table} ADD COLUMN dashboard_id TEXT NOT NULL DEFAULT 'default'"
+                    )
+                if "col_span" not in cols:
+                    conn.execute(
+                        f"ALTER TABLE {self._cards_table} ADD COLUMN col_span INTEGER NOT NULL DEFAULT 1"
+                    )
+                if "position" not in cols:
+                    conn.execute(
+                        f"ALTER TABLE {self._cards_table} ADD COLUMN position INTEGER NOT NULL DEFAULT 0"
+                    )
+                conn.commit()
 
-    def _row_to_card(self, row: sqlite3.Row) -> DashboardCard:
+    def _row_to_card(self, row: Any) -> DashboardCard:
         keys = set(row.keys())
         return DashboardCard(
             id=row["id"],
@@ -114,7 +188,7 @@ class DashboardStore:
     def list_boards(self) -> list[DashboardBoard]:
         with self._connect() as conn:
             rows = conn.execute(
-                """
+                f"""
                 SELECT
                     b.id,
                     b.name,
@@ -122,8 +196,8 @@ class DashboardStore:
                     b.is_default,
                     b.created_at,
                     COUNT(c.id) AS card_count
-                FROM dashboard_boards b
-                LEFT JOIN dashboard_cards c ON c.dashboard_id = b.id
+                FROM {self._boards_table} b
+                LEFT JOIN {self._cards_table} c ON c.dashboard_id = b.id
                 GROUP BY b.id, b.name, b.description, b.is_default, b.created_at
                 ORDER BY b.is_default DESC, b.created_at ASC
                 """
@@ -143,15 +217,18 @@ class DashboardStore:
     def create_board(self, name: str, description: str = "") -> DashboardBoard:
         board_id = f"board-{uuid.uuid4().hex[:8]}"
         now = _utc_now_iso()
+        ph = self._ph
+        is_default_val: Any = False if self._use_pg else 0
         with self._connect() as conn:
             conn.execute(
-                """
-                INSERT INTO dashboard_boards (id, name, description, is_default, created_at)
-                VALUES (?, ?, ?, 0, ?)
+                f"""
+                INSERT INTO {self._boards_table} (id, name, description, is_default, created_at)
+                VALUES ({ph}, {ph}, {ph}, {ph}, {ph})
                 """,
-                (board_id, name.strip(), description.strip(), now),
+                (board_id, name.strip(), description.strip(), is_default_val, now),
             )
-            conn.commit()
+            if not self._use_pg:
+                conn.commit()
         return DashboardBoard(
             id=board_id,
             name=name.strip(),
@@ -164,50 +241,56 @@ class DashboardStore:
     def delete_board(self, board_id: str) -> bool:
         if board_id == DEFAULT_BOARD_ID:
             raise ValueError("Default 'Executive Overview' dashboard cannot be deleted.")
+        ph = self._ph
         with self._connect() as conn:
             conn.execute(
-                "UPDATE dashboard_cards SET dashboard_id = ? WHERE dashboard_id = ?",
+                f"UPDATE {self._cards_table} SET dashboard_id = {ph} WHERE dashboard_id = {ph}",
                 (DEFAULT_BOARD_ID, board_id),
             )
-            cur = conn.execute("DELETE FROM dashboard_boards WHERE id = ?", (board_id,))
-            conn.commit()
+            cur = conn.execute(
+                f"DELETE FROM {self._boards_table} WHERE id = {ph}", (board_id,)
+            )
+            if not self._use_pg:
+                conn.commit()
             return cur.rowcount > 0
 
     # ------------------------------------------------------------------
     # Pinned Cards
     # ------------------------------------------------------------------
     def list_cards(self, dashboard_id: Optional[str] = None) -> list[DashboardCard]:
+        ph = self._ph
         with self._connect() as conn:
             if dashboard_id:
                 rows = conn.execute(
-                    """
+                    f"""
                     SELECT id, title, question, model_name, dashboard_id, col_span, position,
                            created_at, refreshed_at, response_json
-                    FROM dashboard_cards
-                    WHERE dashboard_id = ?
+                    FROM {self._cards_table}
+                    WHERE dashboard_id = {ph}
                     ORDER BY position ASC, created_at DESC
                     """,
                     (dashboard_id,),
                 ).fetchall()
             else:
                 rows = conn.execute(
-                    """
+                    f"""
                     SELECT id, title, question, model_name, dashboard_id, col_span, position,
                            created_at, refreshed_at, response_json
-                    FROM dashboard_cards
+                    FROM {self._cards_table}
                     ORDER BY position ASC, created_at DESC
                     """
                 ).fetchall()
         return [self._row_to_card(row) for row in rows]
 
     def get_card(self, card_id: str) -> Optional[DashboardCard]:
+        ph = self._ph
         with self._connect() as conn:
             row = conn.execute(
-                """
+                f"""
                 SELECT id, title, question, model_name, dashboard_id, col_span, position,
                        created_at, refreshed_at, response_json
-                FROM dashboard_cards
-                WHERE id = ?
+                FROM {self._cards_table}
+                WHERE id = {ph}
                 """,
                 (card_id,),
             ).fetchone()
@@ -228,18 +311,19 @@ class DashboardStore:
         now = _utc_now_iso()
         response_json = response.model_dump_json()
         span = 2 if col_span == 2 else 1
+        ph = self._ph
         with self._connect() as conn:
             max_pos_row = conn.execute(
-                "SELECT COALESCE(MAX(position), -1) FROM dashboard_cards WHERE dashboard_id = ?",
+                f"SELECT COALESCE(MAX(position), -1) AS max_pos FROM {self._cards_table} WHERE dashboard_id = {ph}",
                 (dashboard_id,),
             ).fetchone()
-            next_pos = int(max_pos_row[0]) + 1 if max_pos_row else 0
+            next_pos = int(max_pos_row["max_pos"]) + 1 if max_pos_row else 0
             conn.execute(
-                """
-                INSERT INTO dashboard_cards (
+                f"""
+                INSERT INTO {self._cards_table} (
                     id, title, question, model_name, dashboard_id, col_span, position,
                     created_at, refreshed_at, response_json
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES ({ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph})
                 """,
                 (
                     card_id,
@@ -254,7 +338,8 @@ class DashboardStore:
                     response_json,
                 ),
             )
-            conn.commit()
+            if not self._use_pg:
+                conn.commit()
         return DashboardCard(
             id=card_id,
             title=title.strip(),
@@ -276,16 +361,18 @@ class DashboardStore:
             return None
         now = _utc_now_iso()
         response_json = response.model_dump_json()
+        ph = self._ph
         with self._connect() as conn:
             conn.execute(
-                """
-                UPDATE dashboard_cards
-                SET refreshed_at = ?, response_json = ?
-                WHERE id = ?
+                f"""
+                UPDATE {self._cards_table}
+                SET refreshed_at = {ph}, response_json = {ph}
+                WHERE id = {ph}
                 """,
                 (now, response_json, card_id),
             )
-            conn.commit()
+            if not self._use_pg:
+                conn.commit()
         return DashboardCard(
             id=existing.id,
             title=existing.title,
@@ -312,22 +399,26 @@ class DashboardStore:
         new_span = col_span if col_span in {1, 2} else existing.col_span
         new_pos = position if position is not None and position >= 0 else existing.position
         new_board = dashboard_id or existing.dashboard_id
+        ph = self._ph
         with self._connect() as conn:
             conn.execute(
-                """
-                UPDATE dashboard_cards
-                SET col_span = ?, position = ?, dashboard_id = ?
-                WHERE id = ?
+                f"""
+                UPDATE {self._cards_table}
+                SET col_span = {ph}, position = {ph}, dashboard_id = {ph}
+                WHERE id = {ph}
                 """,
                 (new_span, new_pos, new_board, card_id),
             )
-            conn.commit()
+            if not self._use_pg:
+                conn.commit()
         return self.get_card(card_id)
 
     def delete_card(self, card_id: str) -> bool:
+        ph = self._ph
         with self._connect() as conn:
             cursor = conn.execute(
-                "DELETE FROM dashboard_cards WHERE id = ?", (card_id,)
+                f"DELETE FROM {self._cards_table} WHERE id = {ph}", (card_id,)
             )
-            conn.commit()
+            if not self._use_pg:
+                conn.commit()
             return cursor.rowcount > 0

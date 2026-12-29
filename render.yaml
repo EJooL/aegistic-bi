@@ -15,5 +15,7 @@ services:
         generateValue: true
       - key: GOOGLE_CLIENT_ID
         sync: false
+      - key: DATABASE_URL
+        sync: false
       - key: AEGISTIC_CORS_ORIGINS
         sync: false

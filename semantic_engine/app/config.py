@@ -42,6 +42,7 @@ class Settings:
     query_timeout_seconds: float = 10.0
     auth_secret: str = "aegistic-local-dev-secret-v1"
     google_client_id: Optional[str] = None
+    database_url: Optional[str] = None
 
     @property
     def dwh_path(self) -> Path:
@@ -124,6 +125,7 @@ def load_settings() -> Settings:
         auth_secret=os.getenv("AEGISTIC_AUTH_SECRET", "aegistic-local-dev-secret-v1").strip()
         or "aegistic-local-dev-secret-v1",
         google_client_id=os.getenv("GOOGLE_CLIENT_ID", "").strip() or None,
+        database_url=(os.getenv("DATABASE_URL") or "").strip() or None,
     )
 
 
