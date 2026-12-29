@@ -50,7 +50,7 @@ export const AegisticLogo: React.FC<AegisticLogoProps> = ({
         <span
           className={`font-display ${wordmarkClass} font-semibold tracking-[-0.03em] text-[#F7F8F8]`}
         >
-          Aegistic
+          AegisticBI
         </span>
         {showSubtitle && (
           <span className="text-[11px] font-normal tracking-[-0.01em] text-[#8A8F98] mt-1">
@@ -67,7 +67,7 @@ export const AegisticLogo: React.FC<AegisticLogoProps> = ({
         type="button"
         onClick={onClick}
         className="inline-flex items-center focus:outline-none hover:opacity-85 transition-opacity"
-        aria-label="Aegistic Home"
+        aria-label="AegisticBI Home"
       >
         {content}
       </button>

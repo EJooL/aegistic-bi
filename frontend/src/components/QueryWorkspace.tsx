@@ -47,7 +47,7 @@ interface QueryWorkspaceProps {
 }
 
 const STARTER_QUERY =
-  'Tampilkan tren Net Revenue bulanan selama 12 bulan terakhir';
+  'Show monthly Net Revenue trend over the last 12 months';
 
 const SAMPLE_QUERIES: {
   tag: string;
@@ -57,22 +57,22 @@ const SAMPLE_QUERIES: {
   {
     tag: 'Trend',
     dotColor: '#4EA7FC',
-    question: 'Tampilkan tren Net Revenue bulanan selama 12 bulan terakhir',
+    question: 'Show monthly Net Revenue trend over the last 12 months',
   },
   {
     tag: 'Category',
     dotColor: '#4EA7FC',
-    question: 'Bandingkan Net Revenue per kategori produk 6 bulan terakhir',
+    question: 'Compare Net Revenue by product category over the last 6 months',
   },
   {
     tag: 'Definition Trap',
     dotColor: '#5E6AD2',
-    question: 'Berapa Net Revenue dan Refund Rate per region?',
+    question: 'What is Net Revenue and Refund Rate by region?',
   },
   {
     tag: 'Ambiguous',
     dotColor: '#E5484D',
-    question: 'Produk mana yang paling bagus?',
+    question: 'Which product is the best?',
   },
   {
     tag: 'Adversarial SQL',
@@ -102,7 +102,7 @@ function renderHighlightedSqlSnippet(snippet: string): React.ReactNode {
       return (
         <span
           key={idx}
-          className="px-1.5 py-0.5 bg-[#5E6AD2] text-[#FFFFFF] font-bold"
+          className="px-1.5 py-0.5 bg-[#FFFFFF] text-[#08090A] font-bold"
         >
           {part}
         </span>
@@ -602,8 +602,8 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
                   onChange={(e) => setQuestion(e.target.value)}
                   placeholder={
                     followUpPlan
-                      ? 'Ask a follow-up (e.g. "pecah per region", "khusus Jabodetabek", "top 5") or a new question...'
-                      : 'Ask a governed question in Indonesian or English...'
+                      ? 'Ask a follow-up (e.g. "break down by region", "only Jabodetabek", "top 5") or a new question...'
+                      : 'Ask a governed business question in English...'
                   }
                   aria-label="Analytics question"
                   className="w-full pl-10 pr-4 py-3 bg-transparent text-[14px] font-semibold text-[#F7F8F8] placeholder:text-[#8A8F98] focus:outline-none"
@@ -680,7 +680,7 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
                   item.dotColor === '#4EA7FC'
                     ? 'bg-[#4EA7FC]/15 text-[#F7F8F8] border border-white/[0.1] rounded-md '
                     : item.dotColor === '#5E6AD2'
-                      ? 'bg-[#5E6AD2] text-[#FFFFFF] border border-white/[0.1] rounded-md '
+                      ? 'bg-[#FFFFFF] text-[#08090A] border border-white/[0.1] rounded-md '
                       : 'bg-[#09090B] text-[#FFFFFF] border border-white/[0.1] rounded-md ';
 
                 return (

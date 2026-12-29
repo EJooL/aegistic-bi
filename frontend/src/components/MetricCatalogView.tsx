@@ -234,7 +234,7 @@ export const MetricCatalogView: React.FC<MetricCatalogViewProps> = ({
                                 {metric.label}
                               </h3>
                               <div className="flex items-center flex-wrap gap-2 mt-2 text-[12px]">
-                                <span className="px-2 py-0.5 bg-[#5E6AD2] text-[#FFFFFF] border border-white/[0.12] rounded font-bold">
+                                <span className="px-2 py-0.5 bg-[#FFFFFF] text-[#08090A] border border-white/[0.12] rounded font-bold">
                                   {metric.key}
                                 </span>
                                 <span className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-[#4EA7FC]/15 border border-white/[0.12] rounded font-bold text-[#F7F8F8]">

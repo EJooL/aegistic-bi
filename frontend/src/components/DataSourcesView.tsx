@@ -392,7 +392,7 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
                               'Total Records'
                             )
                           }
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#5E6AD2] hover:bg-[#6E7BF2] text-[#FFFFFF] text-[12px] font-bold border border-white/[0.12] rounded"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#FFFFFF] hover:bg-[#E5E7EB] text-[#08090A] text-[12px] font-bold border border-white/[0.12] rounded"
                         >
                           Query This Dataset
                           <ArrowRight className="w-3.5 h-3.5" />
@@ -412,7 +412,7 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
                 <button
                   type="submit"
                   disabled={!selectedFile || uploading}
-                  className="w-full py-2.5 px-4 bg-[#5E6AD2] hover:bg-[#6E7BF2] disabled:opacity-50 text-[#FFFFFF] text-[13.5px] font-bold border border-white/[0.1] rounded-md inline-flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full py-2.5 px-4 bg-[#FFFFFF] hover:bg-[#E5E7EB] disabled:opacity-50 text-[#08090A] text-[13.5px] font-bold border border-white/[0.1] rounded-md inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
                   {uploading ? (
                     <>
@@ -734,7 +734,7 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
                     type="button"
                     onClick={() => void handleSaveModel()}
                     disabled={savingModel || studioLoading}
-                    className="px-3.5 py-1.5 bg-[#5E6AD2] hover:bg-[#6E7BF2] text-[#FFFFFF] border border-white/[0.1] rounded-md text-[12.5px] font-bold"
+                    className="px-3.5 py-1.5 bg-[#FFFFFF] hover:bg-[#E5E7EB] text-[#08090A] border border-white/[0.1] rounded-md text-[12.5px] font-bold"
                   >
                     {savingModel ? 'Saving...' : 'Save Model'}
                   </button>
@@ -777,7 +777,7 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
                   <button
                     type="button"
                     onClick={() => onSelectModelAndQuery(selectedModel)}
-                    className="px-3 py-1 bg-[#5E6AD2] text-[#FFFFFF] text-[12px] font-bold border border-white/[0.12] rounded"
+                    className="px-3 py-1 bg-[#FFFFFF] text-[#08090A] text-[12px] font-bold border border-white/[0.12] rounded"
                   >
                     Query Now →
                   </button>

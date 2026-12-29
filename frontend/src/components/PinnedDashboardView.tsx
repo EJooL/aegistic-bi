@@ -387,7 +387,7 @@ export const PinnedDashboardView: React.FC<PinnedDashboardViewProps> = ({
                 />
                 <button
                   type="submit"
-                  className="px-2.5 py-1 bg-[#5E6AD2] text-[#FFFFFF] text-[12px] font-bold border border-white/[0.12] rounded"
+                  className="px-2.5 py-1 bg-[#FFFFFF] text-[#08090A] text-[12px] font-bold border border-white/[0.12] rounded"
                 >
                   Create
                 </button>
@@ -473,7 +473,7 @@ export const PinnedDashboardView: React.FC<PinnedDashboardViewProps> = ({
                 type="button"
                 onClick={() => void handleApplyFilters()}
                 disabled={refreshingAll || !hasActiveFilterSelection}
-                className="px-3.5 py-1.5 bg-[#5E6AD2] hover:bg-[#6E7BF2] disabled:opacity-40 text-[#FFFFFF] text-[12.5px] font-bold border border-white/[0.12] rounded"
+                className="px-3.5 py-1.5 bg-[#FFFFFF] hover:bg-[#E5E7EB] disabled:opacity-40 text-[#08090A] text-[12.5px] font-bold border border-white/[0.12] rounded"
               >
                 Apply Filters
               </button>

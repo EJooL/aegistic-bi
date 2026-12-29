@@ -609,7 +609,7 @@ export const BenchmarkView: React.FC = () => {
                                           className={`text-[12px] px-2.5 py-0.5 border border-white/[0.12] rounded font-bold ${
                                             tc.baseline.passed
                                               ? 'bg-[#4EA7FC]/15 text-[#F7F8F8]'
-                                              : 'bg-[#5E6AD2] text-[#FFFFFF]'
+                                              : 'bg-[#FFFFFF] text-[#08090A]'
                                           }`}
                                         >
                                           {formatStatusLabel(tc.baseline.status)}

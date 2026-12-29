@@ -84,15 +84,16 @@
   }
 
   .brutal-btn-primary {
-    background-color: #5E6AD2;
-    color: #FFFFFF;
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    background-color: #FFFFFF;
+    color: #08090A;
+    border: 1px solid rgba(255, 255, 255, 0.9);
     border-radius: 6px;
+    font-weight: 600;
     transition: background-color 140ms ease, border-color 140ms ease;
   }
 
   .brutal-btn-primary:hover {
-    background-color: #6E7BF2;
+    background-color: #E5E7EB;
   }
 
   .brutal-btn-on-dark {
@@ -109,15 +110,16 @@
   }
 
   .brutal-btn-pink-on-dark {
-    background-color: #5E6AD2;
-    color: #FFFFFF;
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    background-color: #FFFFFF;
+    color: #08090A;
+    border: 1px solid rgba(255, 255, 255, 0.9);
     border-radius: 6px;
+    font-weight: 600;
     transition: background-color 140ms ease;
   }
 
   .brutal-btn-pink-on-dark:hover {
-    background-color: #6E7BF2;
+    background-color: #E5E7EB;
   }
 
   .brutal-card-lg {

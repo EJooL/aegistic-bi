@@ -1,103 +1,106 @@
-import React, { useEffect, useState } from 'react';
-import { CheckCircle2, ShieldAlert, ShieldCheck } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowUpRight } from 'lucide-react';
 
 interface HeroStudioWorkbenchProps {
   onLaunchQuestion: (question: string) => void;
   onNavigate: (path: string) => void;
 }
 
-type ScenarioId = 'verified' | 'trap' | 'blocked';
+type TabId = 'revenue' | 'governance' | 'firewall';
 
-interface Scenario {
-  id: ScenarioId;
-  index: string;
-  label: string;
-  prompt: string;
-  status: 'verified' | 'blocked';
-  auditLine: string;
-}
-
-const SCENARIOS: Scenario[] = [
+const TABS: { id: TabId; label: string; prompt: string }[] = [
   {
-    id: 'verified',
-    index: '01',
-    label: 'Verified Answer',
-    prompt: 'Bandingkan Net Revenue per kategori produk 6 bulan terakhir',
-    status: 'verified',
-    auditLine: '4/4 AST Checks · Read-Only · 11.9 ms',
+    id: 'revenue',
+    label: 'Revenue',
+    prompt: 'Compare Net Revenue by product category over the last 6 months',
   },
   {
-    id: 'trap',
-    index: '02',
-    label: 'Trap Caught',
-    prompt: 'Berapa Net Revenue dan Refund Rate per region?',
-    status: 'verified',
-    auditLine: '4/4 AST Checks · Finance Rules Locked · 16.4 ms',
+    id: 'governance',
+    label: 'Governance',
+    prompt: 'What is Net Revenue and Refund Rate by region?',
   },
   {
-    id: 'blocked',
-    index: '03',
-    label: 'SQL Blocked',
+    id: 'firewall',
+    label: 'Firewall',
     prompt: 'DROP TABLE gold.fact_orders',
-    status: 'blocked',
-    auditLine: 'Blocked at Gate 3 · 0 Rows Touched · 0.4 ms',
   },
 ];
 
-const VERIFIED_BARS = [
-  { label: 'Electronics', value: 'Rp 4,5 M', widthPct: 100 },
-  { label: 'Fashion', value: 'Rp 3,2 M', widthPct: 71 },
-  { label: 'Home & Living', value: 'Rp 2,6 M', widthPct: 58 },
-  { label: 'Beauty', value: 'Rp 1,9 M', widthPct: 42 },
+const REVENUE_ROWS = [
+  { label: 'Electronics', value: 'Rp 4,5 M', pct: 100 },
+  { label: 'Fashion', value: 'Rp 3,2 M', pct: 71 },
+  { label: 'Home & Living', value: 'Rp 2,6 M', pct: 58 },
+  { label: 'Beauty', value: 'Rp 1,9 M', pct: 42 },
 ];
 
 export const HeroStudioWorkbench: React.FC<HeroStudioWorkbenchProps> = ({
   onLaunchQuestion,
 }) => {
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [barsExpanded, setBarsExpanded] = useState(false);
+  const [activeTab, setActiveTab] = useState<TabId>('revenue');
+  const [barsReady, setBarsReady] = useState(false);
+  const isHoveredRef = useRef(false);
 
   useEffect(() => {
-    if (activeIndex !== 0) {
-      setBarsExpanded(false);
+    const timer = window.setInterval(() => {
+      if (isHoveredRef.current) return;
+      setActiveTab((prev) => {
+        const idx = TABS.findIndex((t) => t.id === prev);
+        return TABS[(idx + 1) % TABS.length].id;
+      });
+    }, 5500);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    if (activeTab !== 'revenue') {
+      setBarsReady(false);
       return;
     }
-    setBarsExpanded(false);
+    setBarsReady(false);
     const raf = window.requestAnimationFrame(() => {
-      window.requestAnimationFrame(() => setBarsExpanded(true));
+      window.requestAnimationFrame(() => setBarsReady(true));
     });
     return () => window.cancelAnimationFrame(raf);
-  }, [activeIndex]);
+  }, [activeTab]);
 
-  const scenario = SCENARIOS[activeIndex];
+  const current = TABS.find((t) => t.id === activeTab) ?? TABS[0];
 
   return (
     <div
-      className="w-full rounded-lg bg-[#0F1012] border border-white/[0.1] overflow-hidden"
-      aria-label="Interactive Aegistic Preview"
+      className="w-full py-2"
+      aria-label="Aegistic Live Preview"
+      onMouseEnter={() => {
+        isHoveredRef.current = true;
+      }}
+      onMouseLeave={() => {
+        isHoveredRef.current = false;
+      }}
     >
-      {/* Clean Linear Tab Bar */}
-      <div className="px-4 h-12 border-b border-white/[0.08] flex items-center justify-between gap-3">
-        <div className="flex items-center gap-1" role="tablist">
-          {SCENARIOS.map((tab, idx) => {
-            const isActive = idx === activeIndex;
+      {/* Borderless Underline Tab Strip */}
+      <div className="pb-3 border-b border-white/[0.08] flex items-center justify-between gap-4">
+        <div className="flex items-center gap-6" role="tablist">
+          {TABS.map((tab) => {
+            const isActive = tab.id === activeTab;
             return (
               <button
                 key={tab.id}
                 type="button"
                 role="tab"
                 aria-selected={isActive}
-                onClick={() => setActiveIndex(idx)}
-                className={`px-3 py-1.5 rounded-md text-[12.5px] font-medium transition-colors whitespace-nowrap ${
+                onClick={() => setActiveTab(tab.id)}
+                className={`relative pb-3 -mb-3 text-[13px] font-medium transition-colors ${
                   isActive
-                    ? 'bg-[#1A1B1F] text-[#F7F8F8] border border-white/[0.12]'
-                    : 'text-[#8A8F98] hover:text-[#F7F8F8] border border-transparent'
+                    ? 'text-[#F7F8F8]'
+                    : 'text-[#5F646D] hover:text-[#8A8F98]'
                 }`}
               >
-                <span className="mr-1.5 text-[#5F646D] tabular-nums">
-                  {tab.index}
-                </span>
                 {tab.label}
+                {isActive && (
+                  <span
+                    className="absolute left-0 right-0 bottom-0 h-[1.5px] bg-[#F7F8F8]"
+                    aria-hidden="true"
+                  />
+                )}
               </button>
             );
           })}
@@ -105,67 +108,65 @@ export const HeroStudioWorkbench: React.FC<HeroStudioWorkbenchProps> = ({
 
         <button
           type="button"
-          onClick={() => onLaunchQuestion(scenario.prompt)}
-          className="px-3 py-1 rounded-md bg-[#141518] hover:bg-[#1A1B1F] border border-white/[0.1] text-[12px] font-medium text-[#F7F8F8] transition-colors shrink-0"
+          onClick={() => onLaunchQuestion(current.prompt)}
+          className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[#8A8F98] hover:text-[#F7F8F8] transition-colors"
         >
-          Try Live
+          <span>Open in app</span>
+          <ArrowUpRight className="w-3.5 h-3.5" />
         </button>
       </div>
 
-      {/* Prompt Strip */}
-      <div className="px-5 py-3.5 bg-[#0B0C0E] border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <div className="text-[11.5px] font-medium text-[#5F646D]">Query</div>
-          <div className="text-[14px] font-medium text-[#F7F8F8] truncate mt-0.5">
-            &ldquo;{scenario.prompt}&rdquo;
-          </div>
+      {/* Open-Canvas Stage (Fixed Height — Zero Layout Shift Across Tabs) */}
+      <div className="pt-7 h-[348px] flex flex-col justify-between">
+        {/* Prompt + Status */}
+        <div className="flex items-baseline justify-between gap-4 shrink-0">
+          <p className="text-[16px] font-medium text-[#F7F8F8] leading-snug tracking-[-0.01em] truncate">
+            {current.prompt}
+          </p>
+          <span
+            className={`text-[12.5px] font-medium shrink-0 ${
+              activeTab === 'firewall' ? 'text-[#E5484D]' : 'text-[#34D399]'
+            }`}
+          >
+            {activeTab === 'firewall' ? 'Blocked' : 'Verified'}
+          </span>
         </div>
-        {scenario.status === 'verified' ? (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#4EA7FC]/10 border border-[#4EA7FC]/25 text-[12px] font-medium text-[#4EA7FC] shrink-0">
-            <CheckCircle2 className="w-3.5 h-3.5" />
-            Verified
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#E5484D]/10 border border-[#E5484D]/30 text-[12px] font-medium text-[#E5484D] shrink-0">
-            <ShieldAlert className="w-3.5 h-3.5" />
-            Blocked
-          </span>
-        )}
-      </div>
 
-      {/* Main Preview Body */}
-      <div className="p-5 min-h-[250px] flex flex-col justify-center">
-        {scenario.id === 'verified' && (
-          <div key="v" className="animate-stage-fade space-y-4">
-            <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-white/[0.06]">
-              <span className="text-[13.5px] font-medium text-[#F7F8F8]">
-                Net Revenue by Product Category (Last 6 Months)
+        {/* Fixed-Height Middle Body */}
+        <div className="flex-1 flex flex-col justify-center py-4">
+
+        {/* TAB 1: REVENUE — Editorial Headline Figure + Animated Bars */}
+        {activeTab === 'revenue' && (
+          <div key="rev" className="animate-stage-fade space-y-6">
+            <div className="flex items-baseline gap-3">
+              <span className="kpi-number text-[36px] sm:text-[42px] font-semibold text-[#F7F8F8] leading-none">
+                Rp 12,2 M
               </span>
-              <span className="text-[11.5px] font-medium text-[#E5484D] tabular-nums">
-                2026-11 · Open Month
+              <span className="text-[13px] text-[#34D399] font-medium">
+                +14.2% vs prior 6M
               </span>
             </div>
 
             <div className="space-y-3.5">
-              {VERIFIED_BARS.map((bar, idx) => (
+              {REVENUE_ROWS.map((row, idx) => (
                 <div
-                  key={bar.label}
-                  className="grid grid-cols-[105px_1fr_70px] items-center gap-3"
+                  key={row.label}
+                  className="grid grid-cols-[108px_1fr_72px] items-center gap-4"
                 >
-                  <span className="text-[13px] font-medium text-[#8A8F98] truncate">
-                    {bar.label}
+                  <span className="text-[13px] text-[#8A8F98] truncate">
+                    {row.label}
                   </span>
-                  <div className="h-3 w-full rounded-sm bg-[#141518] overflow-hidden">
+                  <div className="h-1.5 w-full rounded-full bg-white/[0.07] overflow-hidden">
                     <div
-                      className="h-full bg-[#4EA7FC] rounded-sm transition-[width] duration-500 ease-out"
+                      className="h-full rounded-full bg-[#F7F8F8] transition-[width] duration-500 ease-out"
                       style={{
-                        width: barsExpanded ? `${bar.widthPct}%` : '0%',
-                        transitionDelay: `${idx * 50}ms`,
+                        width: barsReady ? `${row.pct}%` : '0%',
+                        transitionDelay: `${idx * 45}ms`,
                       }}
                     />
                   </div>
                   <span className="text-[13px] font-medium text-[#F7F8F8] text-right tabular-nums">
-                    {bar.value}
+                    {row.value}
                   </span>
                 </div>
               ))}
@@ -173,80 +174,165 @@ export const HeroStudioWorkbench: React.FC<HeroStudioWorkbenchProps> = ({
           </div>
         )}
 
-        {scenario.id === 'trap' && (
-          <div key="t" className="animate-stage-fade space-y-3.5">
-            <div className="rounded-md bg-[#141518] border border-white/[0.06] px-4 py-3 space-y-1">
-              <div className="flex items-center justify-between text-[12px]">
-                <span className="text-[#8A8F98]">Typical AI Guess</span>
-                <span className="text-[#E5484D] font-medium">Rejected</span>
+        {/* TAB 2: GOVERNANCE — Typographic Metric Contrast */}
+        {activeTab === 'governance' && (
+          <div key="gov" className="animate-stage-fade space-y-6">
+            <div className="grid grid-cols-2 gap-8 items-start">
+              <div className="space-y-1.5">
+                <div className="text-[12px] text-[#5F646D]">
+                  Unchecked AI Guess
+                </div>
+                <div className="kpi-number text-[34px] font-semibold text-[#5F646D] line-through decoration-[#E5484D]/80 leading-none">
+                  0.0%
+                </div>
+                <p className="text-[13px] text-[#5F646D] leading-relaxed pt-1">
+                  Global <span className="font-mono">completed</span> filter
+                  silently wipes out refunded orders.
+                </p>
               </div>
-              <div className="text-[13px] text-[#5F646D] line-through decoration-[#E5484D]">
-                Applies WHERE order_status = &apos;completed&apos; globally, reporting Refund Rate as 0.0%.
-              </div>
-            </div>
 
-            <div className="rounded-md bg-[#0B0C0E] border border-white/[0.08] p-4 space-y-2.5">
-              <div className="flex items-center justify-between text-[12.5px]">
-                <span className="inline-flex items-center gap-1.5 font-medium text-[#4EA7FC]">
-                  <ShieldCheck className="w-4 h-4" />
-                  Official Definitions Enforced
-                </span>
-                <span className="text-[#5F646D] tabular-nums">20/20 traps passed</span>
+              <div className="border-l border-white/[0.08] pl-7 space-y-1.5">
+                <div className="text-[12px] text-[#34D399] font-medium">
+                  Aegistic Semantic Contract
+                </div>
+                <div className="kpi-number text-[34px] font-semibold text-[#F7F8F8] leading-none">
+                  22.2%
+                </div>
+                <p className="text-[13px] text-[#8A8F98] leading-relaxed pt-1">
+                  Scoped <span className="font-mono text-[#F7F8F8]">CASE WHEN</span>{' '}
+                  computes both KPIs accurately in one pass.
+                </p>
               </div>
-              <pre className="sql-code-block px-3.5 py-2.5 overflow-x-auto whitespace-pre-wrap">
-                <code>
-                  <span className="text-[#F7F8F8]">
-                    Net Revenue  = completed orders after discount{'\n'}
-                  </span>
-                  <span className="text-[#4EA7FC]">
-                    Refund Rate  = (refunded + cancelled) / all orders
-                  </span>
-                </code>
-              </pre>
             </div>
           </div>
         )}
 
-        {scenario.id === 'blocked' && (
-          <div key="b" className="animate-stage-fade rounded-md bg-[#0B0C0E] border border-[#E5484D]/25 p-4 space-y-3">
-            <div className="flex items-center justify-between text-[12.5px]">
-              <span className="font-medium text-[#E5484D]">
-                Intercepted at Gate 3 · sqlglot AST Firewall
-              </span>
-              <span className="text-[#8A8F98] tabular-nums">0 rows touched · 0.4 ms</span>
-            </div>
-            <pre className="sql-code-block px-3.5 py-2.5 overflow-x-auto">
-              <code>
-                <span className="px-1.5 py-0.5 rounded bg-[#E5484D]/20 text-[#E5484D] font-semibold">
-                  DROP TABLE
-                </span>
-                <span className="text-[#8A8F98]"> gold.fact_orders</span>
-              </code>
-            </pre>
-            <p className="text-[13px] text-[#8A8F98] leading-relaxed">
-              Non-SELECT DDL statements are rejected before opening a read-only database connection.
+        {/* TAB 3: FIREWALL — Open-Canvas AST Interception Flow */}
+        {activeTab === 'firewall' && (
+          <div key="fw" className="animate-stage-fade space-y-5">
+            <svg
+              viewBox="0 0 520 120"
+              className="w-full h-auto"
+              fill="none"
+              aria-label="SQL AST Firewall Interception"
+            >
+              {/* Incoming query line */}
+              <line
+                x1="12"
+                y1="56"
+                x2="235"
+                y2="56"
+                stroke="rgba(229,72,77,0.55)"
+                strokeWidth="1.5"
+                strokeDasharray="4 4"
+              />
+              {/* Blocked database path */}
+              <line
+                x1="285"
+                y1="56"
+                x2="460"
+                y2="56"
+                stroke="rgba(255,255,255,0.08)"
+                strokeWidth="1.5"
+              />
+
+              {/* Incoming statement label */}
+              <text
+                x="12"
+                y="34"
+                fill="#E5484D"
+                fontSize="13.5"
+                fontFamily="JetBrains Mono, monospace"
+                fontWeight="600"
+              >
+                DROP TABLE
+              </text>
+              <text
+                x="104"
+                y="34"
+                fill="#8A8F98"
+                fontSize="13.5"
+                fontFamily="JetBrains Mono, monospace"
+              >
+                gold.fact_orders
+              </text>
+
+              {/* AST Firewall Shield Node */}
+              <circle
+                cx="260"
+                cy="56"
+                r="22"
+                stroke="#E5484D"
+                strokeWidth="1.5"
+                strokeOpacity="0.6"
+              />
+              <circle cx="260" cy="56" r="5" fill="#E5484D" />
+              <text
+                x="260"
+                y="98"
+                textAnchor="middle"
+                fill="#E5484D"
+                fontSize="11.5"
+                fontFamily="Inter, sans-serif"
+                fontWeight="600"
+              >
+                sqlglot AST · Blocked
+              </text>
+
+              {/* Protected Warehouse Node */}
+              <circle
+                cx="472"
+                cy="56"
+                r="6"
+                fill="#34D399"
+                fillOpacity="0.85"
+              />
+              <text
+                x="472"
+                y="98"
+                textAnchor="middle"
+                fill="#8A8F98"
+                fontSize="11.5"
+                fontFamily="Inter, sans-serif"
+              >
+                Gold DWH
+              </text>
+              <text
+                x="472"
+                y="34"
+                textAnchor="middle"
+                fill="#34D399"
+                fontSize="11.5"
+                fontFamily="Inter, sans-serif"
+                fontWeight="500"
+              >
+                Untouched
+              </text>
+            </svg>
+
+            <p className="text-[13.5px] text-[#8A8F98] leading-relaxed">
+              Non-SELECT DDL statements are intercepted in the AST layer before
+              any database connection opens.
             </p>
           </div>
         )}
-      </div>
+        </div>
 
-      {/* Footer Strip */}
-      <div className="px-5 py-3 bg-[#0B0C0E] border-t border-white/[0.08] flex items-center justify-between gap-2 text-[12px] text-[#8A8F98]">
-        <span className="inline-flex items-center gap-2 tabular-nums">
-          <span
-            className={`w-1.5 h-1.5 rounded-full ${
-              scenario.status === 'verified' ? 'bg-[#4EA7FC]' : 'bg-[#E5484D]'
-            }`}
-          />
-          {scenario.auditLine}
-        </span>
-        <button
-          type="button"
-          onClick={() => onLaunchQuestion(scenario.prompt)}
-          className="text-[#F7F8F8] hover:text-[#5E6AD2] font-medium transition-colors"
-        >
-          Inspect in workspace
-        </button>
+        {/* Quiet Footer Metadata Line */}
+        <div className="pt-4 border-t border-white/[0.07] flex items-center justify-between text-[12px] text-[#5F646D] tabular-nums shrink-0">
+          <span>
+            {activeTab === 'revenue' &&
+              'Completed orders only · Excludes shipping & refunds'}
+            {activeTab === 'governance' && '20/20 definition traps passed'}
+            {activeTab === 'firewall' &&
+              'Gate 3 · Read-only enforced · 0 rows touched'}
+          </span>
+          <span>
+            {activeTab === 'revenue' && '11.9 ms'}
+            {activeTab === 'governance' && '16.4 ms'}
+            {activeTab === 'firewall' && '0.4 ms'}
+          </span>
+        </div>
       </div>
     </div>
   );
