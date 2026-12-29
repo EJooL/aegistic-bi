@@ -124,7 +124,7 @@ export const SharedDashboardView: React.FC<SharedDashboardViewProps> = ({
           <div className="flex items-center gap-2 shrink-0">
             <span className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#34D399]/10 border border-[#34D399]/25 text-[11.5px] font-medium text-[#34D399]">
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Verified by AegisticBI</span>
+              <span>Verified by Aegistic BI</span>
             </span>
 
             <button
@@ -301,7 +301,7 @@ export const SharedDashboardView: React.FC<SharedDashboardViewProps> = ({
       </main>
 
       <footer className="border-t border-white/[0.08] py-5 px-5 sm:px-8 text-center text-[12px] text-[#5F646D]">
-        Read-only executive view · Every number compiled through AegisticBI Semantic Layer &amp; 5-Gate SQL AST Guardrails.
+        Read-only executive view · Every number compiled through Aegistic BI Semantic Layer &amp; 5-Gate SQL AST Guardrails.
       </footer>
     </div>
   );

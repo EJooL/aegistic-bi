@@ -1,9 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none">
-  <rect x="1.5" y="1.5" width="29" height="29" rx="7" fill="#111215" stroke="rgba(255,255,255,0.14)" stroke-width="1.25"/>
-  <!-- Architectural Aegistic A-apex -->
-  <path d="M15.2 7.5L8.2 23.5H11.5L15.2 14.6L18.9 23.5H22.2L15.2 7.5Z" fill="#F7F8F8" fill-opacity="0.94"/>
+  <!-- Backgroundless Full-Scale Aegistic A-apex -->
+  <path d="M14.5 2.5L4.0 29.0H9.2L14.5 14.2L19.8 29.0H25.0L14.5 2.5Z" fill="#F7F8F8"/>
   <!-- Profit-green ascending trend vector slicing through the A -->
-  <path d="M7.5 21.5L13.5 17.6L16.7 19.6L23.4 10.2" stroke="#34D399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M2.5 25.5L11.8 19.2L16.8 22.4L28.5 7.2" stroke="#34D399" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
   <!-- Crisp upward arrow head -->
-  <path d="M19.4 10.2H23.6V14.4" stroke="#34D399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M21.8 7.0H29.0V14.2" stroke="#34D399" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

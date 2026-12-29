@@ -6,11 +6,12 @@ import os
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
+from typing import Optional
 
 from dotenv import load_dotenv
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-load_dotenv(REPO_ROOT / ".env", override=False)
+load_dotenv(REPO_ROOT / ".env", override=True)
 
 
 def resolve_repo_path(raw_path: str) -> Path:
@@ -40,6 +41,7 @@ class Settings:
     gemini_model: str = "gemini-2.0-flash"
     query_timeout_seconds: float = 10.0
     auth_secret: str = "aegistic-local-dev-secret-v1"
+    google_client_id: Optional[str] = None
 
     @property
     def dwh_path(self) -> Path:
@@ -121,6 +123,7 @@ def load_settings() -> Settings:
         query_timeout_seconds=query_timeout,
         auth_secret=os.getenv("AEGISTIC_AUTH_SECRET", "aegistic-local-dev-secret-v1").strip()
         or "aegistic-local-dev-secret-v1",
+        google_client_id=os.getenv("GOOGLE_CLIENT_ID", "").strip() or None,
     )
 
 

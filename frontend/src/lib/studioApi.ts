@@ -21,8 +21,14 @@ export interface StudioAuthUser {
 }
 
 export interface AuthResponse {
-  token: string;
+  access_token?: string;
+  token?: string;
   user: StudioAuthUser;
+}
+
+export interface GoogleAuthConfigResponse {
+  enabled: boolean;
+  client_id: string | null;
 }
 
 export interface SignupPayload {
@@ -177,6 +183,23 @@ export function loginUser(payload: LoginPayload): Promise<AuthResponse> {
 
 export function fetchCurrentUser(): Promise<{ user: StudioAuthUser }> {
   return studioFetch<{ user: StudioAuthUser }>('/api/v1/auth/me');
+}
+
+export function fetchGoogleAuthConfig(): Promise<GoogleAuthConfigResponse> {
+  return studioFetch<GoogleAuthConfigResponse>('/api/v1/auth/google/config');
+}
+
+export function authWithGoogle(
+  credential: string,
+  workspace?: string
+): Promise<AuthResponse> {
+  return studioFetch<AuthResponse>('/api/v1/auth/google', {
+    method: 'POST',
+    body: JSON.stringify({
+      credential,
+      workspace: workspace || null,
+    }),
+  });
 }
 
 export function fetchAuditLogs(options?: {

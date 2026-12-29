@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Literal, Optional, Union
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 # ----------------------------------------------------------------------------
@@ -438,7 +438,30 @@ class LoginRequest(BaseModel):
 
 class AuthResponse(BaseModel):
     token: str
+    access_token: str
     user: AuthUser
+
+    @model_validator(mode="before")
+    @classmethod
+    def _sync_token_fields(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            normalized = dict(data)
+            if "token" in normalized and "access_token" not in normalized:
+                normalized["access_token"] = normalized["token"]
+            elif "access_token" in normalized and "token" not in normalized:
+                normalized["token"] = normalized["access_token"]
+            return normalized
+        return data
+
+
+class GoogleAuthRequest(BaseModel):
+    credential: str = Field(..., min_length=1)
+    workspace: Optional[str] = None
+
+
+class GoogleAuthConfigResponse(BaseModel):
+    enabled: bool
+    client_id: Optional[str] = None
 
 
 class AuthMeResponse(BaseModel):

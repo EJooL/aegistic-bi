@@ -219,3 +219,55 @@ class AuthStore:
             return None
         user = self._row_to_user(row)
         return user, self.create_token(user)
+
+    def upsert_google_user(
+        self,
+        email: str,
+        name: str,
+        workspace: Optional[str] = None,
+    ) -> tuple[dict, str]:
+        """Find an existing user by email or create a new analyst user for Google OAuth."""
+        normalized_email = email.strip().lower()
+        clean_name = (name or "").strip() or normalized_email.split("@")[0]
+        clean_workspace = (
+            (workspace or "").strip() or "Nusantara Commerce"
+        )
+
+        existing = self.get_user_by_email(normalized_email)
+        if existing is not None:
+            return existing.model_dump(), self.create_token(existing)
+
+        user_id = f"usr_{uuid.uuid4().hex[:12]}"
+        now = _utc_now_iso()
+        # Unguessable random password hash since account authenticates via Google OAuth
+        pw_hash = _hash_password(secrets.token_urlsafe(32))
+
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO users (id, name, email, password_hash, workspace, role, rls_region, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    user_id,
+                    clean_name,
+                    normalized_email,
+                    pw_hash,
+                    clean_workspace,
+                    "analyst",
+                    None,
+                    now,
+                ),
+            )
+            conn.commit()
+
+        user = AuthUser(
+            id=user_id,
+            name=clean_name,
+            email=normalized_email,
+            workspace=clean_workspace,
+            role="analyst",
+            rls_region=None,
+            created_at=now,
+        )
+        return user.model_dump(), self.create_token(user)

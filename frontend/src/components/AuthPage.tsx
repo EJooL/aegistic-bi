@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { ApiError } from '../lib/api';
 import {
+  authWithGoogle,
+  fetchGoogleAuthConfig,
   loginUser,
   saveAuthSession,
   signupUser,
@@ -10,6 +12,32 @@ import {
 } from '../lib/studioApi';
 import { AegisticLogo } from './AegisticLogo';
 import { InteractiveGridBackdrop } from './InteractiveGridBackdrop';
+
+declare global {
+  interface Window {
+    google?: {
+      accounts?: {
+        id?: {
+          initialize: (config: {
+            client_id: string;
+            callback: (response: { credential?: string }) => void;
+          }) => void;
+          renderButton: (
+            parent: HTMLElement,
+            options: {
+              theme?: 'outline' | 'filled_blue' | 'filled_black';
+              size?: 'large' | 'medium' | 'small';
+              text?: 'signin_with' | 'signup_with' | 'continue_with' | 'signin';
+              shape?: 'rectangular' | 'pill' | 'circle' | 'square';
+              width?: number;
+            }
+          ) => void;
+          prompt: () => void;
+        };
+      };
+    };
+  }
+}
 
 interface AuthPageProps {
   initialMode?: 'login' | 'signup';
@@ -26,6 +54,31 @@ const RLS_REGIONS = [
   { value: 'Bali & Nusa Tenggara', label: 'Bali & Nusa Tenggara' },
 ];
 
+const GSI_SCRIPT_ID = 'aegistic-google-gsi-client';
+
+function loadGoogleGsiScript(): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (window.google?.accounts?.id) {
+      resolve();
+      return;
+    }
+    const existing = document.getElementById(GSI_SCRIPT_ID) as HTMLScriptElement | null;
+    if (existing) {
+      existing.addEventListener('load', () => resolve(), { once: true });
+      existing.addEventListener('error', () => reject(new Error('Failed to load Google Sign-In script.')), { once: true });
+      return;
+    }
+    const script = document.createElement('script');
+    script.id = GSI_SCRIPT_ID;
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.defer = true;
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error('Failed to load Google Sign-In script.'));
+    document.head.appendChild(script);
+  });
+}
+
 export const AuthPage: React.FC<AuthPageProps> = ({
   initialMode = 'signup',
   onNavigate,
@@ -40,11 +93,117 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [googleNotice, setGoogleNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [googleSubmitting, setGoogleSubmitting] = useState(false);
+  const [googleClientId, setGoogleClientId] = useState<string | null>(() => {
+    const envId = (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined)?.trim();
+    return envId || null;
+  });
+  const [gsiReady, setGsiReady] = useState(false);
+
+  const googleButtonRef = useRef<HTMLDivElement | null>(null);
+  const workspaceRef = useRef(workspace);
+  workspaceRef.current = workspace;
+
+  // Fallback to backend /api/v1/auth/google/config if VITE_GOOGLE_CLIENT_ID is not set
+  useEffect(() => {
+    if (googleClientId) return;
+    let cancelled = false;
+    fetchGoogleAuthConfig()
+      .then((cfg) => {
+        if (!cancelled && cfg.enabled && cfg.client_id) {
+          setGoogleClientId(cfg.client_id);
+        }
+      })
+      .catch(() => {
+        // Backend offline or not configured — handled gracefully
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [googleClientId]);
+
+  const handleGoogleCredential = useCallback(
+    async (credential: string) => {
+      setError(null);
+      setGoogleNotice(null);
+      setGoogleSubmitting(true);
+      try {
+        const response = await authWithGoogle(
+          credential,
+          workspaceRef.current.trim() || undefined
+        );
+        const user: StudioAuthUser = {
+          id: response.user.id,
+          name: response.user.name,
+          email: response.user.email,
+          workspace: response.user.workspace || 'Aegistic BI Workspace',
+          role: response.user.role || 'analyst',
+          rls_region: response.user.rls_region ?? null,
+        };
+        const token = response.access_token || response.token || null;
+        saveAuthSession(user, token);
+        onAuthenticated(user);
+        onNavigate('/app');
+      } catch (err) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'Google Sign-In verification failed. Please try again.'
+        );
+      } finally {
+        setGoogleSubmitting(false);
+      }
+    },
+    [onAuthenticated, onNavigate]
+  );
+
+  // Initialize Google Identity Services when googleClientId is available
+  useEffect(() => {
+    if (!googleClientId) return;
+    let cancelled = false;
+
+    loadGoogleGsiScript()
+      .then(() => {
+        if (cancelled || !window.google?.accounts?.id) return;
+        window.google.accounts.id.initialize({
+          client_id: googleClientId,
+          callback: (response) => {
+            if (response.credential) {
+              void handleGoogleCredential(response.credential);
+            } else {
+              setError('Google did not return an ID credential. Please try again.');
+            }
+          },
+        });
+        if (googleButtonRef.current) {
+          googleButtonRef.current.innerHTML = '';
+          window.google.accounts.id.renderButton(googleButtonRef.current, {
+            theme: 'filled_black',
+            size: 'large',
+            text: mode === 'signup' ? 'signup_with' : 'signin_with',
+            shape: 'rectangular',
+            width: 364,
+          });
+          setGsiReady(true);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setGsiReady(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [googleClientId, mode, handleGoogleCredential]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setGoogleNotice(null);
 
     if (!email.trim() || !email.includes('@')) {
       setError('Please enter a valid email address.');
@@ -67,7 +226,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
               name: name.trim(),
               email: email.trim(),
               password,
-              workspace: workspace.trim() || 'AegisticBI Workspace',
+              workspace: workspace.trim() || 'Aegistic BI Workspace',
               role,
               rls_region: rlsRegion || null,
             })
@@ -80,12 +239,13 @@ export const AuthPage: React.FC<AuthPageProps> = ({
         id: response.user.id,
         name: response.user.name,
         email: response.user.email,
-        workspace: response.user.workspace || 'AegisticBI Workspace',
+        workspace: response.user.workspace || 'Aegistic BI Workspace',
         role: response.user.role || 'analyst',
         rls_region: response.user.rls_region ?? null,
       };
 
-      saveAuthSession(user, response.token);
+      const token = response.access_token || response.token || null;
+      saveAuthSession(user, token);
       onAuthenticated(user);
       onNavigate('/app');
     } catch (err) {
@@ -102,7 +262,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       const fallbackUser: StudioAuthUser = {
         name: derivedName,
         email: email.trim(),
-        workspace: workspace.trim() || 'AegisticBI Workspace',
+        workspace: workspace.trim() || 'Aegistic BI Workspace',
         role: mode === 'signup' ? role : 'analyst',
         rls_region: mode === 'signup' && rlsRegion ? rlsRegion : null,
       };
@@ -127,17 +287,15 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     onNavigate('/app');
   };
 
-  const handleGoogleAuth = () => {
-    const googleUser: StudioAuthUser = {
-      name: 'Google User',
-      email: 'user@gmail.com',
-      workspace: 'AegisticBI Workspace',
-      role: 'analyst',
-      rls_region: null,
-    };
-    saveAuthSession(googleUser, null);
-    onAuthenticated(googleUser);
-    onNavigate('/app');
+  const handleGoogleButtonClick = () => {
+    setError(null);
+    if (googleClientId && window.google?.accounts?.id) {
+      window.google.accounts.id.prompt();
+      return;
+    }
+    setGoogleNotice(
+      'Google OAuth is ready — add GOOGLE_CLIENT_ID to .env (and Authorized JS Origin http://localhost:5173 in Google Cloud Console) to enable live Google Sign-In.'
+    );
   };
 
   return (
@@ -175,6 +333,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
               onClick={() => {
                 setMode('signup');
                 setError(null);
+                setGoogleNotice(null);
               }}
               className={`relative pb-3 -mb-3 text-[13.5px] font-medium transition-colors ${
                 mode === 'signup'
@@ -192,6 +351,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
               onClick={() => {
                 setMode('login');
                 setError(null);
+                setGoogleNotice(null);
               }}
               className={`relative pb-3 -mb-3 text-[13.5px] font-medium transition-colors ${
                 mode === 'login'
@@ -209,7 +369,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
           {/* Heading */}
           <div className="space-y-1.5">
             <h1 className="font-display text-[26px] font-semibold tracking-[-0.03em] text-[#F7F8F8] leading-tight">
-              {mode === 'signup' ? 'Start with AegisticBI.' : 'Welcome back.'}
+              {mode === 'signup' ? 'Start with Aegistic BI.' : 'Welcome back.'}
             </h1>
             <p className="text-[13.5px] text-[#8A8F98] leading-relaxed">
               {mode === 'signup'
@@ -361,7 +521,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
 
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || googleSubmitting}
               className="w-full h-10 mt-2 rounded-md bg-[#FFFFFF] hover:bg-[#E5E7EB] disabled:opacity-60 text-[#08090A] text-[14px] font-semibold transition-colors inline-flex items-center justify-center gap-2"
             >
               {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
@@ -377,40 +537,64 @@ export const AuthPage: React.FC<AuthPageProps> = ({
               <div className="h-px flex-1 bg-white/[0.08]" />
             </div>
 
-            <button
-              type="button"
-              onClick={handleGoogleAuth}
-              className="w-full h-10 rounded-md bg-[#141518] hover:bg-[#1A1B1F] border border-white/[0.08] text-[#F7F8F8] text-[13.5px] font-medium transition-colors inline-flex items-center justify-center gap-2.5"
-            >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
+            {googleClientId && (
+              <div className="flex flex-col items-center">
+                <div
+                  ref={googleButtonRef}
+                  className={gsiReady ? 'w-full flex justify-center min-h-[40px]' : 'hidden'}
+                />
+                {googleSubmitting && (
+                  <div className="mt-2 inline-flex items-center gap-1.5 text-[12.5px] text-[#8A8F98]">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>Verifying Google account...</span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {(!googleClientId || !gsiReady) && (
+              <button
+                type="button"
+                onClick={handleGoogleButtonClick}
+                disabled={googleSubmitting}
+                className="w-full h-10 rounded-md bg-[#141518] hover:bg-[#1A1B1F] disabled:opacity-60 border border-white/[0.08] text-[#F7F8F8] text-[13.5px] font-medium transition-colors inline-flex items-center justify-center gap-2.5"
               >
-                <path
-                  fill="#4285F4"
-                  d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
-                />
-                <path
-                  fill="#34A853"
-                  d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.615 24 12.255 24z"
-                />
-                <path
-                  fill="#FBBC05"
-                  d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 0 0 0 10.76l3.98-3.09z"
-                />
-                <path
-                  fill="#EA4335"
-                  d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.64 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
-                />
-              </svg>
-              <span>
-                {mode === 'signup'
-                  ? 'Sign up with Google'
-                  : 'Sign in with Google'}
-              </span>
-            </button>
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    fill="#4285F4"
+                    d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
+                  />
+                  <path
+                    fill="#34A853"
+                    d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.615 24 12.255 24z"
+                  />
+                  <path
+                    fill="#FBBC05"
+                    d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 0 0 0 10.76l3.98-3.09z"
+                  />
+                  <path
+                    fill="#EA4335"
+                    d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.64 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
+                  />
+                </svg>
+                <span>
+                  {mode === 'signup'
+                    ? 'Sign up with Google'
+                    : 'Sign in with Google'}
+                </span>
+              </button>
+            )}
+
+            {googleNotice && (
+              <div className="p-3 rounded-md bg-[#141518] border border-white/[0.08] text-[12px] text-[#8A8F98] leading-relaxed">
+                {googleNotice}
+              </div>
+            )}
 
             <button
               type="button"

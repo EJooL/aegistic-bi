@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import json
 from typing import Any, Optional
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
+from urllib.request import urlopen
 
 from fastapi import FastAPI, File, Form, Header, HTTPException, Query, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
@@ -33,6 +36,8 @@ from semantic_engine.app.schemas import (
     DeleteDashboardResponse,
     DeleteDataSourceResponse,
     DeleteModelResponse,
+    GoogleAuthConfigResponse,
+    GoogleAuthRequest,
     HealthResponse,
     LoginRequest,
     MetricCatalogResponse,
@@ -53,6 +58,42 @@ from semantic_engine.app.schemas import (
     ValidateYamlRequest,
     ValidateYamlResponse,
 )
+
+
+def verify_google_id_token(
+    id_token: str, expected_client_id: Optional[str]
+) -> dict[str, Any]:
+    """Verify a Google OAuth 2.0 ID token against Google's tokeninfo endpoint."""
+    clean_token = (id_token or "").strip()
+    if not clean_token:
+        raise ValueError("Missing Google ID token credential.")
+
+    url = f"https://oauth2.googleapis.com/tokeninfo?{urlencode({'id_token': clean_token})}"
+    try:
+        with urlopen(url, timeout=10) as resp:
+            if resp.status != 200:
+                raise ValueError(f"Google tokeninfo returned HTTP {resp.status}.")
+            payload = json.loads(resp.read().decode("utf-8"))
+    except HTTPError as exc:
+        raise ValueError(f"Invalid Google ID token (HTTP {exc.code}).") from exc
+    except (URLError, TimeoutError, json.JSONDecodeError) as exc:
+        raise ValueError(f"Failed to verify Google ID token: {exc}") from exc
+
+    if not isinstance(payload, dict):
+        raise ValueError("Malformed Google tokeninfo payload.")
+
+    email_verified = payload.get("email_verified")
+    if email_verified not in ("true", "True", True):
+        raise ValueError("Google account email is not verified.")
+
+    email = str(payload.get("email") or "").strip()
+    if not email:
+        raise ValueError("Google ID token does not contain an email address.")
+
+    if expected_client_id and payload.get("aud") != expected_client_id:
+        raise ValueError("Google ID token audience mismatch.")
+
+    return payload
 
 
 def create_app(settings_override: Optional[Settings] = None) -> FastAPI:
@@ -700,6 +741,47 @@ def create_app(settings_override: Optional[Settings] = None) -> FastAPI:
             )
         user, token = result
         return AuthResponse(token=token, user=user)
+
+    @app.get(
+        "/api/v1/auth/google/config",
+        response_model=GoogleAuthConfigResponse,
+        tags=["Auth"],
+    )
+    def auth_google_config() -> GoogleAuthConfigResponse:
+        return GoogleAuthConfigResponse(
+            enabled=bool(settings.google_client_id),
+            client_id=settings.google_client_id,
+        )
+
+    @app.post(
+        "/api/v1/auth/google",
+        response_model=AuthResponse,
+        tags=["Auth"],
+    )
+    def auth_google(request: GoogleAuthRequest) -> AuthResponse:
+        if not settings.google_client_id:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Google OAuth is not configured on this server (GOOGLE_CLIENT_ID is unset).",
+            )
+        try:
+            token_info = verify_google_id_token(
+                request.credential, settings.google_client_id
+            )
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail=str(exc),
+            ) from exc
+
+        email = str(token_info["email"]).strip()
+        name = str(token_info.get("name") or email.split("@")[0]).strip()
+        user_dict, token = auth_store.upsert_google_user(
+            email=email,
+            name=name,
+            workspace=request.workspace,
+        )
+        return AuthResponse(access_token=token, user=user_dict)
 
     @app.get(
         "/api/v1/auth/me",

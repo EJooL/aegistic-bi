@@ -150,25 +150,17 @@ export const PinnedDashboardView: React.FC<PinnedDashboardViewProps> = ({
   const [customizeTab, setCustomizeTab] = useState<'general' | 'style' | 'data'>(
     'general'
   );
-  const customizePopoverRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!openCustomizeCardId) return;
-    const handleOutside = (e: MouseEvent) => {
-      if (
-        customizePopoverRef.current &&
-        !customizePopoverRef.current.contains(e.target as Node)
-      ) {
-        setOpenCustomizeCardId(null);
-      }
-    };
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpenCustomizeCardId(null);
     };
-    document.addEventListener('mousedown', handleOutside);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     document.addEventListener('keydown', handleEsc);
     return () => {
-      document.removeEventListener('mousedown', handleOutside);
+      document.body.style.overflow = prevOverflow;
       document.removeEventListener('keydown', handleEsc);
     };
   }, [openCustomizeCardId]);
@@ -585,7 +577,7 @@ export const PinnedDashboardView: React.FC<PinnedDashboardViewProps> = ({
   return (
     <div className="flex-1 min-w-0 min-h-screen bg-[#08090A] flex flex-col">
       {/* Header */}
-      <header className="sticky top-[56px] lg:top-0 z-10 bg-[#0F1012]/95 backdrop-blur border-b border-white/[0.08] px-5 sm:px-8 min-h-[60px] py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <header className="sticky top-[56px] lg:top-0 z-10 bg-[#0F1012] border-b border-white/[0.08] px-5 sm:px-8 min-h-[60px] py-2.5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <h1 className="font-display text-[17px] font-semibold text-[#F7F8F8] tracking-[-0.02em] leading-tight shrink-0">
             Live Dashboard
@@ -1164,20 +1156,6 @@ export const PinnedDashboardView: React.FC<PinnedDashboardViewProps> = ({
                     ? savedPref.subtitle
                     : card.question;
                   const chartOverride = savedPref?.chartType ?? null;
-                  const effectiveType: ChartType =
-                    chartOverride ??
-                    card.response.chart_spec?.chart_type ??
-                    'table';
-                  const defaultLabelsOn =
-                    effectiveType === 'bar' || effectiveType === 'horizontal_bar';
-                  const labelsChecked =
-                    savedPref?.showLabels !== undefined
-                      ? savedPref.showLabels
-                      : defaultLabelsOn;
-                  const legendChecked =
-                    savedPref?.showLegend !== undefined
-                      ? savedPref.showLegend
-                      : (card.response.chart_spec?.y_keys.length ?? 0) > 1;
                   const canSwitchChart = Boolean(
                     card.response.chart_spec &&
                       card.response.chart_spec.x_key &&
@@ -1189,12 +1167,12 @@ export const PinnedDashboardView: React.FC<PinnedDashboardViewProps> = ({
                   return (
                     <article
                       key={card.id}
-                      className={`relative bg-[#0F1012] border border-white/[0.08] rounded-lg flex flex-col ${
+                      className={`bg-[#0F1012] border border-white/[0.08] rounded-lg flex flex-col overflow-hidden ${
                         isFullWidth ? 'xl:col-span-2' : ''
                       }`}
                     >
                       {/* Card Header */}
-                      <div className="px-5 py-3.5 border-b border-white/[0.08] rounded-t-lg flex flex-wrap items-start justify-between gap-3">
+                      <div className="px-5 py-3.5 border-b border-white/[0.08] flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
                             <h2 className="font-display text-[15px] font-semibold text-[#F7F8F8] truncate">
@@ -1212,572 +1190,31 @@ export const PinnedDashboardView: React.FC<PinnedDashboardViewProps> = ({
                           </p>
                         </div>
 
-                        {/* Customize Popover Trigger + Layout & Actions */}
+                        {/* Customize Studio Trigger + Layout & Actions */}
                         <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                           {canSwitchChart && (
-                            <div
-                              className="relative"
-                              ref={isCustomizeOpen ? customizePopoverRef : undefined}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCustomizeTab('general');
+                                setOpenCustomizeCardId(card.id);
+                              }}
+                              aria-haspopup="dialog"
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-[12px] font-medium transition-colors ${
+                                isCustomizeOpen
+                                  ? 'bg-[#1A1B1F] border-white/[0.22] text-[#F7F8F8]'
+                                  : 'bg-[#141518] hover:bg-[#1A1B1F] border-white/[0.08] hover:border-white/[0.16] text-[#8A8F98] hover:text-[#F7F8F8]'
+                              }`}
                             >
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setCustomizeTab('general');
-                                  setOpenCustomizeCardId((prev) =>
-                                    prev === card.id ? null : card.id
-                                  );
-                                }}
-                                aria-expanded={isCustomizeOpen}
-                                aria-haspopup="dialog"
-                                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-[12px] font-medium transition-colors ${
-                                  isCustomizeOpen
-                                    ? 'bg-[#1A1B1F] border-white/[0.22] text-[#F7F8F8]'
-                                    : 'bg-[#141518] hover:bg-[#1A1B1F] border-white/[0.08] hover:border-white/[0.16] text-[#8A8F98] hover:text-[#F7F8F8]'
-                                }`}
-                              >
-                                <SlidersHorizontal className="w-3.5 h-3.5" />
-                                <span>Customize</span>
-                                {hasCustomPref && (
-                                  <span
-                                    className="w-1.5 h-1.5 rounded-full bg-[#4EA7FC]"
-                                    aria-hidden="true"
-                                  />
-                                )}
-                              </button>
-
-                              {isCustomizeOpen && (
-                                <div
-                                  role="dialog"
-                                  aria-label={`Customize ${displayTitle}`}
-                                  className="absolute right-0 top-full mt-2 w-[344px] bg-[#0F1012] border border-white/[0.14] rounded-lg shadow-2xl z-30 p-4 space-y-4"
-                                >
-                                  <div className="flex items-center justify-between border-b border-white/[0.08] pb-2.5">
-                                    <span className="text-[12.5px] font-semibold text-[#F7F8F8]">
-                                      Customize Visualization
-                                    </span>
-                                    <button
-                                      type="button"
-                                      onClick={() => setOpenCustomizeCardId(null)}
-                                      className="p-0.5 rounded text-[#8A8F98] hover:text-[#F7F8F8]"
-                                      aria-label="Close customize panel"
-                                    >
-                                      <X className="w-3.5 h-3.5" />
-                                    </button>
-                                  </div>
-
-                                  {/* 3-Tab Inspector Navigation: General | Style | Data */}
-                                  <div
-                                    className="grid grid-cols-3 gap-1 p-0.5 bg-[#141518] border border-white/[0.08] rounded-md"
-                                    role="tablist"
-                                    aria-label="Customization sections"
-                                  >
-                                    {(
-                                      [
-                                        { id: 'general', label: 'General' },
-                                        { id: 'style', label: 'Style' },
-                                        { id: 'data', label: 'Data' },
-                                      ] as const
-                                    ).map((tab) => {
-                                      const active = customizeTab === tab.id;
-                                      return (
-                                        <button
-                                          key={tab.id}
-                                          type="button"
-                                          role="tab"
-                                          aria-selected={active}
-                                          onClick={() => setCustomizeTab(tab.id)}
-                                          className={`py-1 rounded text-[11.5px] font-medium transition-colors ${
-                                            active
-                                              ? 'bg-[#24262C] text-[#F7F8F8]'
-                                              : 'text-[#8A8F98] hover:text-[#F7F8F8]'
-                                          }`}
-                                        >
-                                          {tab.label}
-                                        </button>
-                                      );
-                                    })}
-                                  </div>
-
-                                  {/* TAB 1: GENERAL */}
-                                  {customizeTab === 'general' && (
-                                    <div className="space-y-3.5">
-                                      <div className="space-y-1.5">
-                                        <label
-                                          htmlFor={`title-${card.id}`}
-                                          className="block text-[11.5px] font-medium text-[#8A8F98]"
-                                        >
-                                          Title
-                                        </label>
-                                        <input
-                                          id={`title-${card.id}`}
-                                          type="text"
-                                          value={savedPref?.title ?? card.title}
-                                          onChange={(e) =>
-                                            updateCardPref(card.id, {
-                                              title: e.target.value,
-                                            })
-                                          }
-                                          placeholder={card.title}
-                                          className="w-full px-2.5 py-1.5 bg-[#141518] border border-white/[0.1] focus:border-white/[0.24] rounded-md text-[12.5px] text-[#F7F8F8] placeholder:text-[#5F646D] focus:outline-none"
-                                        />
-                                      </div>
-
-                                      <div className="space-y-1.5">
-                                        <label
-                                          htmlFor={`subtitle-${card.id}`}
-                                          className="block text-[11.5px] font-medium text-[#8A8F98]"
-                                        >
-                                          Subtitle
-                                        </label>
-                                        <input
-                                          id={`subtitle-${card.id}`}
-                                          type="text"
-                                          value={savedPref?.subtitle ?? ''}
-                                          onChange={(e) =>
-                                            updateCardPref(card.id, {
-                                              subtitle: e.target.value,
-                                            })
-                                          }
-                                          placeholder={card.question}
-                                          className="w-full px-2.5 py-1.5 bg-[#141518] border border-white/[0.1] focus:border-white/[0.24] rounded-md text-[12.5px] text-[#F7F8F8] placeholder:text-[#5F646D] focus:outline-none"
-                                        />
-                                      </div>
-
-                                      <div className="space-y-1.5">
-                                        <div className="text-[11.5px] font-medium text-[#8A8F98]">
-                                          Chart Type
-                                        </div>
-                                        <div className="grid grid-cols-4 gap-1 p-1 bg-[#141518] border border-white/[0.08] rounded-md">
-                                          {CARD_CHART_SWITCHER_OPTIONS.map((opt) => {
-                                            const active = effectiveType === opt.id;
-                                            return (
-                                              <button
-                                                key={opt.id}
-                                                type="button"
-                                                onClick={() =>
-                                                  updateCardPref(card.id, {
-                                                    chartType: opt.id,
-                                                  })
-                                                }
-                                                aria-pressed={active}
-                                                className={`px-1.5 py-1 rounded text-[11px] font-medium transition-colors text-center ${
-                                                  active
-                                                    ? 'bg-[#24262C] text-[#F7F8F8]'
-                                                    : 'text-[#8A8F98] hover:text-[#F7F8F8]'
-                                                }`}
-                                              >
-                                                {opt.label}
-                                              </button>
-                                            );
-                                          })}
-                                        </div>
-                                      </div>
-
-                                      <div className="space-y-1.5">
-                                        <div className="text-[11.5px] font-medium text-[#8A8F98]">
-                                          Chart Height
-                                        </div>
-                                        <div className="grid grid-cols-3 gap-1 p-0.5 bg-[#141518] border border-white/[0.08] rounded-md">
-                                          {(
-                                            [
-                                              { id: 'compact', label: 'Compact' },
-                                              { id: 'standard', label: 'Standard' },
-                                              { id: 'tall', label: 'Tall' },
-                                            ] as const
-                                          ).map((opt) => {
-                                            const currentHeight =
-                                              savedPref?.height ??
-                                              (isFullWidth ? 'standard' : 'compact');
-                                            const active = currentHeight === opt.id;
-                                            return (
-                                              <button
-                                                key={opt.id}
-                                                type="button"
-                                                onClick={() =>
-                                                  updateCardPref(card.id, {
-                                                    height: opt.id,
-                                                  })
-                                                }
-                                                aria-pressed={active}
-                                                className={`py-1 rounded text-[11.5px] font-medium transition-colors ${
-                                                  active
-                                                    ? 'bg-[#24262C] text-[#F7F8F8]'
-                                                    : 'text-[#8A8F98] hover:text-[#F7F8F8]'
-                                                }`}
-                                              >
-                                                {opt.label}
-                                              </button>
-                                            );
-                                          })}
-                                        </div>
-                                      </div>
-                                    </div>
-                                  )}
-
-                                  {/* TAB 2: STYLE */}
-                                  {customizeTab === 'style' && (
-                                    <div className="space-y-3.5">
-                                      <div className="space-y-1.5">
-                                        <div className="flex items-center justify-between">
-                                          <span className="text-[11.5px] font-medium text-[#8A8F98]">
-                                            Accent Color
-                                          </span>
-                                          <span className="text-[11px] text-[#5F646D] tabular-nums uppercase">
-                                            {savedPref?.primaryColor ?? '#4EA7FC'}
-                                          </span>
-                                        </div>
-                                        <div className="flex items-center justify-between gap-2">
-                                          <div className="flex items-center gap-2">
-                                            {CHART_ACCENT_SWATCHES.map((swatch) => {
-                                              const isSelected =
-                                                (savedPref?.primaryColor ??
-                                                  '#4EA7FC').toLowerCase() ===
-                                                swatch.toLowerCase();
-                                              return (
-                                                <button
-                                                  key={swatch}
-                                                  type="button"
-                                                  onClick={() =>
-                                                    updateCardPref(card.id, {
-                                                      primaryColor: swatch,
-                                                    })
-                                                  }
-                                                  aria-label={`Set accent color ${swatch}`}
-                                                  aria-pressed={isSelected}
-                                                  className={`w-6 h-6 rounded-full flex items-center justify-center transition-transform ${
-                                                    isSelected
-                                                      ? 'ring-2 ring-white ring-offset-2 ring-offset-[#0F1012] scale-105'
-                                                      : 'opacity-80 hover:opacity-100'
-                                                  }`}
-                                                  style={{ backgroundColor: swatch }}
-                                                >
-                                                  {isSelected && (
-                                                    <Check className="w-3 h-3 text-[#08090A]" />
-                                                  )}
-                                                </button>
-                                              );
-                                            })}
-                                          </div>
-
-                                          <label
-                                            title="Pick custom hex color"
-                                            className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-[#141518] border border-white/[0.1] hover:border-white/[0.2] cursor-pointer text-[11px] text-[#D1D5DB]"
-                                          >
-                                            <input
-                                              type="color"
-                                              value={
-                                                savedPref?.primaryColor ?? '#4EA7FC'
-                                              }
-                                              onChange={(e) =>
-                                                updateCardPref(card.id, {
-                                                  primaryColor: e.target.value,
-                                                })
-                                              }
-                                              aria-label="Custom accent hex color"
-                                              className="w-4 h-4 rounded border-0 bg-transparent cursor-pointer p-0"
-                                            />
-                                            <span>Custom</span>
-                                          </label>
-                                        </div>
-                                      </div>
-
-                                      <div className="space-y-1.5">
-                                        <div className="text-[11.5px] font-medium text-[#8A8F98]">
-                                          Bar Corners
-                                        </div>
-                                        <div className="grid grid-cols-2 gap-1 p-0.5 bg-[#141518] border border-white/[0.08] rounded-md">
-                                          {(
-                                            [
-                                              { id: 'rounded', label: 'Rounded' },
-                                              { id: 'sharp', label: 'Sharp' },
-                                            ] as const
-                                          ).map((opt) => {
-                                            const active =
-                                              (savedPref?.barRadius ?? 'rounded') ===
-                                              opt.id;
-                                            return (
-                                              <button
-                                                key={opt.id}
-                                                type="button"
-                                                onClick={() =>
-                                                  updateCardPref(card.id, {
-                                                    barRadius: opt.id,
-                                                  })
-                                                }
-                                                aria-pressed={active}
-                                                className={`py-1 rounded text-[11.5px] font-medium transition-colors ${
-                                                  active
-                                                    ? 'bg-[#24262C] text-[#F7F8F8]'
-                                                    : 'text-[#8A8F98] hover:text-[#F7F8F8]'
-                                                }`}
-                                              >
-                                                {opt.label}
-                                              </button>
-                                            );
-                                          })}
-                                        </div>
-                                      </div>
-
-                                      <div className="space-y-2 pt-1 border-t border-white/[0.06]">
-                                        <button
-                                          type="button"
-                                          role="switch"
-                                          aria-checked={Boolean(
-                                            savedPref?.multiColor
-                                          )}
-                                          onClick={() =>
-                                            updateCardPref(card.id, {
-                                              multiColor: !savedPref?.multiColor,
-                                            })
-                                          }
-                                          className="w-full flex items-center justify-between py-1 text-left"
-                                        >
-                                          <span className="text-[12px] font-medium text-[#D1D5DB]">
-                                            Multi-Color Palette
-                                          </span>
-                                          <span
-                                            className={`w-8 h-4.5 rounded-full p-0.5 transition-colors inline-flex items-center ${
-                                              savedPref?.multiColor
-                                                ? 'bg-[#4EA7FC] justify-end'
-                                                : 'bg-[#24262C] justify-start'
-                                            }`}
-                                          >
-                                            <span className="w-3.5 h-3.5 rounded-full bg-white" />
-                                          </span>
-                                        </button>
-
-                                        <button
-                                          type="button"
-                                          role="switch"
-                                          aria-checked={labelsChecked}
-                                          onClick={() =>
-                                            updateCardPref(card.id, {
-                                              showLabels: !labelsChecked,
-                                            })
-                                          }
-                                          className="w-full flex items-center justify-between py-1 text-left"
-                                        >
-                                          <span className="text-[12px] font-medium text-[#D1D5DB]">
-                                            Show Data Labels
-                                          </span>
-                                          <span
-                                            className={`w-8 h-4.5 rounded-full p-0.5 transition-colors inline-flex items-center ${
-                                              labelsChecked
-                                                ? 'bg-[#4EA7FC] justify-end'
-                                                : 'bg-[#24262C] justify-start'
-                                            }`}
-                                          >
-                                            <span className="w-3.5 h-3.5 rounded-full bg-white" />
-                                          </span>
-                                        </button>
-
-                                        <button
-                                          type="button"
-                                          role="switch"
-                                          aria-checked={savedPref?.showGrid ?? true}
-                                          onClick={() =>
-                                            updateCardPref(card.id, {
-                                              showGrid: !(
-                                                savedPref?.showGrid ?? true
-                                              ),
-                                            })
-                                          }
-                                          className="w-full flex items-center justify-between py-1 text-left"
-                                        >
-                                          <span className="text-[12px] font-medium text-[#D1D5DB]">
-                                            Show Gridlines
-                                          </span>
-                                          <span
-                                            className={`w-8 h-4.5 rounded-full p-0.5 transition-colors inline-flex items-center ${
-                                              savedPref?.showGrid ?? true
-                                                ? 'bg-[#4EA7FC] justify-end'
-                                                : 'bg-[#24262C] justify-start'
-                                            }`}
-                                          >
-                                            <span className="w-3.5 h-3.5 rounded-full bg-white" />
-                                          </span>
-                                        </button>
-
-                                        <button
-                                          type="button"
-                                          role="switch"
-                                          aria-checked={legendChecked}
-                                          onClick={() =>
-                                            updateCardPref(card.id, {
-                                              showLegend: !legendChecked,
-                                            })
-                                          }
-                                          className="w-full flex items-center justify-between py-1 text-left"
-                                        >
-                                          <span className="text-[12px] font-medium text-[#D1D5DB]">
-                                            Show Legend
-                                          </span>
-                                          <span
-                                            className={`w-8 h-4.5 rounded-full p-0.5 transition-colors inline-flex items-center ${
-                                              legendChecked
-                                                ? 'bg-[#4EA7FC] justify-end'
-                                                : 'bg-[#24262C] justify-start'
-                                            }`}
-                                          >
-                                            <span className="w-3.5 h-3.5 rounded-full bg-white" />
-                                          </span>
-                                        </button>
-                                      </div>
-                                    </div>
-                                  )}
-
-                                  {/* TAB 3: DATA */}
-                                  {customizeTab === 'data' && (
-                                    <div className="space-y-3.5">
-                                      <div className="space-y-1.5">
-                                        <div className="text-[11.5px] font-medium text-[#8A8F98]">
-                                          Sort Order
-                                        </div>
-                                        <div className="grid grid-cols-2 gap-1 p-1 bg-[#141518] border border-white/[0.08] rounded-md">
-                                          {(
-                                            [
-                                              { id: 'default', label: 'Default' },
-                                              { id: 'desc', label: 'High → Low' },
-                                              { id: 'asc', label: 'Low → High' },
-                                              { id: 'alpha', label: 'A → Z' },
-                                            ] as const
-                                          ).map((opt) => {
-                                            const active =
-                                              (savedPref?.sortOrder ?? 'default') ===
-                                              opt.id;
-                                            return (
-                                              <button
-                                                key={opt.id}
-                                                type="button"
-                                                onClick={() =>
-                                                  updateCardPref(card.id, {
-                                                    sortOrder: opt.id,
-                                                  })
-                                                }
-                                                aria-pressed={active}
-                                                className={`py-1 rounded text-[11.5px] font-medium transition-colors ${
-                                                  active
-                                                    ? 'bg-[#24262C] text-[#F7F8F8]'
-                                                    : 'text-[#8A8F98] hover:text-[#F7F8F8]'
-                                                }`}
-                                              >
-                                                {opt.label}
-                                              </button>
-                                            );
-                                          })}
-                                        </div>
-                                      </div>
-
-                                      <div className="space-y-1.5">
-                                        <div className="text-[11.5px] font-medium text-[#8A8F98]">
-                                          Limit Rows (Top N)
-                                        </div>
-                                        <div className="grid grid-cols-4 gap-1 p-0.5 bg-[#141518] border border-white/[0.08] rounded-md">
-                                          {(
-                                            [
-                                              { value: null, label: 'All' },
-                                              { value: 5, label: 'Top 5' },
-                                              { value: 10, label: 'Top 10' },
-                                              { value: 15, label: 'Top 15' },
-                                            ] as const
-                                          ).map((opt) => {
-                                            const active =
-                                              (savedPref?.topN ?? null) ===
-                                              opt.value;
-                                            return (
-                                              <button
-                                                key={opt.label}
-                                                type="button"
-                                                onClick={() =>
-                                                  updateCardPref(card.id, {
-                                                    topN: opt.value,
-                                                  })
-                                                }
-                                                aria-pressed={active}
-                                                className={`py-1 rounded text-[11px] font-medium transition-colors ${
-                                                  active
-                                                    ? 'bg-[#24262C] text-[#F7F8F8]'
-                                                    : 'text-[#8A8F98] hover:text-[#F7F8F8]'
-                                                }`}
-                                              >
-                                                {opt.label}
-                                              </button>
-                                            );
-                                          })}
-                                        </div>
-                                      </div>
-
-                                      <div className="space-y-2 pt-2 border-t border-white/[0.06]">
-                                        <div className="text-[11.5px] font-medium text-[#8A8F98]">
-                                          Reference / Target Line
-                                        </div>
-                                        <div className="grid grid-cols-2 gap-2">
-                                          <input
-                                            type="number"
-                                            step="any"
-                                            value={
-                                              savedPref?.referenceLineValue ?? ''
-                                            }
-                                            onChange={(e) => {
-                                              const raw = e.target.value.trim();
-                                              if (!raw) {
-                                                updateCardPref(card.id, {
-                                                  referenceLineValue: null,
-                                                });
-                                                return;
-                                              }
-                                              const num = Number(raw);
-                                              if (Number.isFinite(num)) {
-                                                updateCardPref(card.id, {
-                                                  referenceLineValue: num,
-                                                });
-                                              }
-                                            }}
-                                            placeholder="Target value"
-                                            aria-label="Reference line numeric value"
-                                            className="w-full px-2.5 py-1.5 bg-[#141518] border border-white/[0.1] focus:border-white/[0.24] rounded-md text-[12px] text-[#F7F8F8] placeholder:text-[#5F646D] tabular-nums focus:outline-none"
-                                          />
-                                          <input
-                                            type="text"
-                                            value={
-                                              savedPref?.referenceLineLabel ?? ''
-                                            }
-                                            onChange={(e) =>
-                                              updateCardPref(card.id, {
-                                                referenceLineLabel: e.target.value,
-                                              })
-                                            }
-                                            placeholder="Label (e.g. Goal)"
-                                            aria-label="Reference line label"
-                                            className="w-full px-2.5 py-1.5 bg-[#141518] border border-white/[0.1] focus:border-white/[0.24] rounded-md text-[12px] text-[#F7F8F8] placeholder:text-[#5F646D] focus:outline-none"
-                                          />
-                                        </div>
-                                      </div>
-                                    </div>
-                                  )}
-
-                                  {/* Footer: Reset & Done */}
-                                  <div className="pt-2.5 border-t border-white/[0.08] flex items-center justify-between">
-                                    <button
-                                      type="button"
-                                      onClick={() => resetCardPref(card.id)}
-                                      disabled={!hasCustomPref}
-                                      className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-[#8A8F98] hover:text-[#F7F8F8] disabled:opacity-35 transition-colors"
-                                    >
-                                      <RotateCcw className="w-3 h-3" />
-                                      <span>Reset to Default</span>
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => setOpenCustomizeCardId(null)}
-                                      className="px-2.5 py-1 rounded-md bg-[#FFFFFF] hover:bg-[#E5E7EB] text-[#08090A] text-[11.5px] font-medium transition-colors"
-                                    >
-                                      Done
-                                    </button>
-                                  </div>
-                                </div>
+                              <SlidersHorizontal className="w-3.5 h-3.5" />
+                              <span>Customize</span>
+                              {hasCustomPref && (
+                                <span
+                                  className="w-1.5 h-1.5 rounded-full bg-[#4EA7FC]"
+                                  aria-hidden="true"
+                                />
                               )}
-                            </div>
+                            </button>
                           )}
 
                           <div className="flex items-center gap-1">
@@ -1882,7 +1319,7 @@ export const PinnedDashboardView: React.FC<PinnedDashboardViewProps> = ({
                       </div>
 
                       {/* Card Footer */}
-                      <div className="px-5 py-2.5 bg-[#141518]/70 border-t border-white/[0.08] rounded-b-lg flex items-center justify-between gap-2 text-[11.5px] text-[#8A8F98] tabular-nums">
+                      <div className="px-5 py-2.5 bg-[#141518]/70 border-t border-white/[0.08] flex items-center justify-between gap-2 text-[11.5px] text-[#8A8F98] tabular-nums">
                         <span className="inline-flex items-center gap-1.5 font-medium text-[#D1D5DB]">
                           <span className="w-1.5 h-1.5 rounded-full bg-[#34D399]" />
                           {card.response.audit_trail.row_count} rows ·{' '}
@@ -1900,6 +1337,662 @@ export const PinnedDashboardView: React.FC<PinnedDashboardViewProps> = ({
           </div>
         )}
       </div>
+
+      {/* Centered Split-Screen Visualization Studio Modal */}
+      {(() => {
+        if (!openCustomizeCardId) return null;
+        const activeCard = cards.find((c) => c.id === openCustomizeCardId);
+        if (!activeCard) return null;
+
+        const savedPref = chartPrefs[activeCard.id];
+        const hasCustomPref = Boolean(
+          savedPref &&
+            (savedPref.title?.trim() ||
+              savedPref.subtitle?.trim() ||
+              savedPref.chartType ||
+              savedPref.height ||
+              savedPref.primaryColor ||
+              savedPref.multiColor ||
+              savedPref.barRadius === 'sharp' ||
+              savedPref.showLabels !== undefined ||
+              savedPref.showGrid === false ||
+              savedPref.showLegend !== undefined ||
+              (savedPref.sortOrder && savedPref.sortOrder !== 'default') ||
+              savedPref.topN != null ||
+              savedPref.referenceLineValue != null ||
+              savedPref.referenceLineLabel?.trim())
+        );
+        const modalTitle = savedPref?.title?.trim()
+          ? savedPref.title
+          : activeCard.title;
+        const modalSubtitle = savedPref?.subtitle?.trim()
+          ? savedPref.subtitle
+          : activeCard.question;
+        const modalChartOverride = savedPref?.chartType ?? null;
+        const modalEffectiveType: ChartType =
+          modalChartOverride ??
+          activeCard.response.chart_spec?.chart_type ??
+          'table';
+        const modalDefaultLabelsOn =
+          modalEffectiveType === 'bar' ||
+          modalEffectiveType === 'horizontal_bar';
+        const modalLabelsChecked =
+          savedPref?.showLabels !== undefined
+            ? savedPref.showLabels
+            : modalDefaultLabelsOn;
+        const modalLegendChecked =
+          savedPref?.showLegend !== undefined
+            ? savedPref.showLegend
+            : (activeCard.response.chart_spec?.y_keys.length ?? 0) > 1;
+        const modalWarnings = (activeCard.response.warnings ?? []).map((w) =>
+          formatEditorialWarning(w)
+        );
+        const modalPartialActive = hasPartialPeriodWarning(
+          activeCard.response.warnings
+        );
+        const modalIsFullWidth = activeCard.col_span === 2;
+
+        return (
+          <div
+            className="fixed inset-0 z-50 bg-black/82 flex items-center justify-center p-4 sm:p-8"
+            onClick={() => setOpenCustomizeCardId(null)}
+            role="presentation"
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Customize ${modalTitle}`}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-[1180px] max-h-[85vh] bg-[#0F1012] border border-white/[0.12] rounded-xl shadow-2xl overflow-hidden flex flex-col lg:flex-row"
+            >
+              {/* Left Pane: Enlarged Real-Time Chart Preview */}
+              <div className="flex-1 min-w-0 p-6 flex flex-col justify-between bg-[#08090A] overflow-y-auto gap-5">
+                <div className="space-y-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[#4EA7FC]/10 border border-[#4EA7FC]/25 text-[11px] font-medium text-[#4EA7FC]">
+                          Live Preview
+                        </span>
+                        {activeCard.model_name && (
+                          <span className="px-2 py-0.5 rounded bg-[#141518] border border-white/[0.08] text-[11px] text-[#8A8F98]">
+                            {activeCard.model_name}
+                          </span>
+                        )}
+                      </div>
+                      <h2 className="font-display text-[18px] font-semibold text-[#F7F8F8] tracking-[-0.015em] truncate">
+                        {modalTitle}
+                      </h2>
+                      <p className="text-[12.5px] text-[#8A8F98] truncate mt-0.5">
+                        {modalSubtitle}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Preview Card Surface */}
+                  <div className="bg-[#0F1012] border border-white/[0.08] rounded-lg overflow-hidden">
+                    {modalWarnings.length > 0 && (
+                      <div className="bg-[#E5484D]/[0.07] border-b border-white/[0.08] px-4 py-2 flex flex-wrap items-center gap-2 text-[12px]">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#E5484D]" />
+                        <span className="font-medium text-[#F7F8F8]">
+                          {modalWarnings[0].label}
+                        </span>
+                        <span className="px-1.5 py-0.5 bg-[#0F1012] border border-[#E5484D]/25 rounded text-[11px] font-medium text-[#FCA5A5] tabular-nums">
+                          {modalWarnings[0].pill}
+                        </span>
+                      </div>
+                    )}
+
+                    <div className="p-5">
+                      <ChartRenderer
+                        chartSpec={activeCard.response.chart_spec}
+                        columns={activeCard.response.columns}
+                        data={activeCard.response.data}
+                        compact={false}
+                        hasPartialPeriod={modalPartialActive}
+                        chartTypeOverride={modalChartOverride}
+                        customization={savedPref}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-3 border-t border-white/[0.06] flex items-center justify-between gap-3 text-[11.5px] text-[#5F646D] tabular-nums">
+                  <span className="inline-flex items-center gap-1.5 text-[#8A8F98]">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#34D399]" />
+                    Verified · {activeCard.response.audit_trail.row_count} rows ·{' '}
+                    {activeCard.response.audit_trail.latency_ms.toFixed(1)} ms
+                  </span>
+                  <span>Changes persist automatically to this dashboard</span>
+                </div>
+              </div>
+
+              {/* Right Pane: 3-Tab Customize Visualization Inspector */}
+              <div className="w-full lg:w-[370px] shrink-0 border-t lg:border-t-0 lg:border-l border-white/[0.08] bg-[#0F1012] flex flex-col max-h-[85vh]">
+                {/* Modal Right Header + 3-Tab Switcher */}
+                <div className="px-5 pt-4 pb-3.5 border-b border-white/[0.08] space-y-3.5 shrink-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <SlidersHorizontal className="w-4 h-4 text-[#4EA7FC]" />
+                      <span className="text-[13.5px] font-semibold text-[#F7F8F8]">
+                        Customize Visualization
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setOpenCustomizeCardId(null)}
+                      className="p-1 rounded-md text-[#8A8F98] hover:text-[#F7F8F8] hover:bg-[#1A1B1F] transition-colors"
+                      aria-label="Close customize modal"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <div
+                    className="grid grid-cols-3 gap-1 p-0.5 bg-[#141518] border border-white/[0.08] rounded-md"
+                    role="tablist"
+                    aria-label="Customization sections"
+                  >
+                    {(
+                      [
+                        { id: 'general', label: 'General' },
+                        { id: 'style', label: 'Style' },
+                        { id: 'data', label: 'Data' },
+                      ] as const
+                    ).map((tab) => {
+                      const active = customizeTab === tab.id;
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          onClick={() => setCustomizeTab(tab.id)}
+                          className={`py-1.5 rounded text-[12px] font-medium transition-colors ${
+                            active
+                              ? 'bg-[#24262C] text-[#F7F8F8]'
+                              : 'text-[#8A8F98] hover:text-[#F7F8F8]'
+                          }`}
+                        >
+                          {tab.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Scrollable Inspector Body */}
+                <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+                  {/* TAB 1: GENERAL */}
+                  {customizeTab === 'general' && (
+                    <div className="space-y-4">
+                      <div className="space-y-1.5">
+                        <label
+                          htmlFor={`modal-title-${activeCard.id}`}
+                          className="block text-[11.5px] font-medium text-[#8A8F98]"
+                        >
+                          Title
+                        </label>
+                        <input
+                          id={`modal-title-${activeCard.id}`}
+                          type="text"
+                          value={savedPref?.title ?? activeCard.title}
+                          onChange={(e) =>
+                            updateCardPref(activeCard.id, {
+                              title: e.target.value,
+                            })
+                          }
+                          placeholder={activeCard.title}
+                          className="w-full px-3 py-2 bg-[#141518] border border-white/[0.1] focus:border-white/[0.24] rounded-md text-[12.5px] text-[#F7F8F8] placeholder:text-[#5F646D] focus:outline-none"
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label
+                          htmlFor={`modal-subtitle-${activeCard.id}`}
+                          className="block text-[11.5px] font-medium text-[#8A8F98]"
+                        >
+                          Subtitle
+                        </label>
+                        <input
+                          id={`modal-subtitle-${activeCard.id}`}
+                          type="text"
+                          value={savedPref?.subtitle ?? ''}
+                          onChange={(e) =>
+                            updateCardPref(activeCard.id, {
+                              subtitle: e.target.value,
+                            })
+                          }
+                          placeholder={activeCard.question}
+                          className="w-full px-3 py-2 bg-[#141518] border border-white/[0.1] focus:border-white/[0.24] rounded-md text-[12.5px] text-[#F7F8F8] placeholder:text-[#5F646D] focus:outline-none"
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <div className="text-[11.5px] font-medium text-[#8A8F98]">
+                          Chart Type
+                        </div>
+                        <div className="grid grid-cols-4 gap-1 p-1 bg-[#141518] border border-white/[0.08] rounded-md">
+                          {CARD_CHART_SWITCHER_OPTIONS.map((opt) => {
+                            const active = modalEffectiveType === opt.id;
+                            return (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() =>
+                                  updateCardPref(activeCard.id, {
+                                    chartType: opt.id,
+                                  })
+                                }
+                                aria-pressed={active}
+                                className={`px-1.5 py-1.5 rounded text-[11.5px] font-medium transition-colors text-center ${
+                                  active
+                                    ? 'bg-[#24262C] text-[#F7F8F8]'
+                                    : 'text-[#8A8F98] hover:text-[#F7F8F8]'
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <div className="text-[11.5px] font-medium text-[#8A8F98]">
+                          Chart Height
+                        </div>
+                        <div className="grid grid-cols-3 gap-1 p-0.5 bg-[#141518] border border-white/[0.08] rounded-md">
+                          {(
+                            [
+                              { id: 'compact', label: 'Compact' },
+                              { id: 'standard', label: 'Standard' },
+                              { id: 'tall', label: 'Tall' },
+                            ] as const
+                          ).map((opt) => {
+                            const currentHeight =
+                              savedPref?.height ??
+                              (modalIsFullWidth ? 'standard' : 'compact');
+                            const active = currentHeight === opt.id;
+                            return (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() =>
+                                  updateCardPref(activeCard.id, {
+                                    height: opt.id,
+                                  })
+                                }
+                                aria-pressed={active}
+                                className={`py-1.5 rounded text-[12px] font-medium transition-colors ${
+                                  active
+                                    ? 'bg-[#24262C] text-[#F7F8F8]'
+                                    : 'text-[#8A8F98] hover:text-[#F7F8F8]'
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* TAB 2: STYLE */}
+                  {customizeTab === 'style' && (
+                    <div className="space-y-4">
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11.5px] font-medium text-[#8A8F98]">
+                            Accent Color
+                          </span>
+                          <span className="text-[11px] text-[#5F646D] tabular-nums uppercase">
+                            {savedPref?.primaryColor ?? '#4EA7FC'}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            {CHART_ACCENT_SWATCHES.map((swatch) => {
+                              const isSelected =
+                                (savedPref?.primaryColor ??
+                                  '#4EA7FC').toLowerCase() ===
+                                swatch.toLowerCase();
+                              return (
+                                <button
+                                  key={swatch}
+                                  type="button"
+                                  onClick={() =>
+                                    updateCardPref(activeCard.id, {
+                                      primaryColor: swatch,
+                                    })
+                                  }
+                                  aria-label={`Set accent color ${swatch}`}
+                                  aria-pressed={isSelected}
+                                  className={`w-6 h-6 rounded-full flex items-center justify-center transition-transform ${
+                                    isSelected
+                                      ? 'ring-2 ring-white ring-offset-2 ring-offset-[#0F1012] scale-105'
+                                      : 'opacity-80 hover:opacity-100'
+                                  }`}
+                                  style={{ backgroundColor: swatch }}
+                                >
+                                  {isSelected && (
+                                    <Check className="w-3 h-3 text-[#08090A]" />
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+
+                          <label
+                            title="Pick custom hex color"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#141518] border border-white/[0.1] hover:border-white/[0.2] cursor-pointer text-[11.5px] text-[#D1D5DB]"
+                          >
+                            <input
+                              type="color"
+                              value={savedPref?.primaryColor ?? '#4EA7FC'}
+                              onChange={(e) =>
+                                updateCardPref(activeCard.id, {
+                                  primaryColor: e.target.value,
+                                })
+                              }
+                              aria-label="Custom accent hex color"
+                              className="w-4 h-4 rounded border-0 bg-transparent cursor-pointer p-0"
+                            />
+                            <span>Custom</span>
+                          </label>
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <div className="text-[11.5px] font-medium text-[#8A8F98]">
+                          Bar Corners
+                        </div>
+                        <div className="grid grid-cols-2 gap-1 p-0.5 bg-[#141518] border border-white/[0.08] rounded-md">
+                          {(
+                            [
+                              { id: 'rounded', label: 'Rounded' },
+                              { id: 'sharp', label: 'Sharp' },
+                            ] as const
+                          ).map((opt) => {
+                            const active =
+                              (savedPref?.barRadius ?? 'rounded') === opt.id;
+                            return (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() =>
+                                  updateCardPref(activeCard.id, {
+                                    barRadius: opt.id,
+                                  })
+                                }
+                                aria-pressed={active}
+                                className={`py-1.5 rounded text-[12px] font-medium transition-colors ${
+                                  active
+                                    ? 'bg-[#24262C] text-[#F7F8F8]'
+                                    : 'text-[#8A8F98] hover:text-[#F7F8F8]'
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div className="space-y-2.5 pt-2 border-t border-white/[0.06]">
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={Boolean(savedPref?.multiColor)}
+                          onClick={() =>
+                            updateCardPref(activeCard.id, {
+                              multiColor: !savedPref?.multiColor,
+                            })
+                          }
+                          className="w-full flex items-center justify-between py-1 text-left"
+                        >
+                          <span className="text-[12.5px] font-medium text-[#D1D5DB]">
+                            Multi-Color Palette
+                          </span>
+                          <span
+                            className={`w-8 h-4.5 rounded-full p-0.5 transition-colors inline-flex items-center ${
+                              savedPref?.multiColor
+                                ? 'bg-[#4EA7FC] justify-end'
+                                : 'bg-[#24262C] justify-start'
+                            }`}
+                          >
+                            <span className="w-3.5 h-3.5 rounded-full bg-white" />
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={modalLabelsChecked}
+                          onClick={() =>
+                            updateCardPref(activeCard.id, {
+                              showLabels: !modalLabelsChecked,
+                            })
+                          }
+                          className="w-full flex items-center justify-between py-1 text-left"
+                        >
+                          <span className="text-[12.5px] font-medium text-[#D1D5DB]">
+                            Show Data Labels
+                          </span>
+                          <span
+                            className={`w-8 h-4.5 rounded-full p-0.5 transition-colors inline-flex items-center ${
+                              modalLabelsChecked
+                                ? 'bg-[#4EA7FC] justify-end'
+                                : 'bg-[#24262C] justify-start'
+                            }`}
+                          >
+                            <span className="w-3.5 h-3.5 rounded-full bg-white" />
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={savedPref?.showGrid ?? true}
+                          onClick={() =>
+                            updateCardPref(activeCard.id, {
+                              showGrid: !(savedPref?.showGrid ?? true),
+                            })
+                          }
+                          className="w-full flex items-center justify-between py-1 text-left"
+                        >
+                          <span className="text-[12.5px] font-medium text-[#D1D5DB]">
+                            Show Gridlines
+                          </span>
+                          <span
+                            className={`w-8 h-4.5 rounded-full p-0.5 transition-colors inline-flex items-center ${
+                              savedPref?.showGrid ?? true
+                                ? 'bg-[#4EA7FC] justify-end'
+                                : 'bg-[#24262C] justify-start'
+                            }`}
+                          >
+                            <span className="w-3.5 h-3.5 rounded-full bg-white" />
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={modalLegendChecked}
+                          onClick={() =>
+                            updateCardPref(activeCard.id, {
+                              showLegend: !modalLegendChecked,
+                            })
+                          }
+                          className="w-full flex items-center justify-between py-1 text-left"
+                        >
+                          <span className="text-[12.5px] font-medium text-[#D1D5DB]">
+                            Show Legend
+                          </span>
+                          <span
+                            className={`w-8 h-4.5 rounded-full p-0.5 transition-colors inline-flex items-center ${
+                              modalLegendChecked
+                                ? 'bg-[#4EA7FC] justify-end'
+                                : 'bg-[#24262C] justify-start'
+                            }`}
+                          >
+                            <span className="w-3.5 h-3.5 rounded-full bg-white" />
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* TAB 3: DATA */}
+                  {customizeTab === 'data' && (
+                    <div className="space-y-4">
+                      <div className="space-y-1.5">
+                        <div className="text-[11.5px] font-medium text-[#8A8F98]">
+                          Sort Order
+                        </div>
+                        <div className="grid grid-cols-2 gap-1 p-1 bg-[#141518] border border-white/[0.08] rounded-md">
+                          {(
+                            [
+                              { id: 'default', label: 'Default' },
+                              { id: 'desc', label: 'High → Low' },
+                              { id: 'asc', label: 'Low → High' },
+                              { id: 'alpha', label: 'A → Z' },
+                            ] as const
+                          ).map((opt) => {
+                            const active =
+                              (savedPref?.sortOrder ?? 'default') === opt.id;
+                            return (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() =>
+                                  updateCardPref(activeCard.id, {
+                                    sortOrder: opt.id,
+                                  })
+                                }
+                                aria-pressed={active}
+                                className={`py-1.5 rounded text-[12px] font-medium transition-colors ${
+                                  active
+                                    ? 'bg-[#24262C] text-[#F7F8F8]'
+                                    : 'text-[#8A8F98] hover:text-[#F7F8F8]'
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <div className="text-[11.5px] font-medium text-[#8A8F98]">
+                          Limit Rows (Top N)
+                        </div>
+                        <div className="grid grid-cols-4 gap-1 p-0.5 bg-[#141518] border border-white/[0.08] rounded-md">
+                          {(
+                            [
+                              { value: null, label: 'All' },
+                              { value: 5, label: 'Top 5' },
+                              { value: 10, label: 'Top 10' },
+                              { value: 15, label: 'Top 15' },
+                            ] as const
+                          ).map((opt) => {
+                            const active =
+                              (savedPref?.topN ?? null) === opt.value;
+                            return (
+                              <button
+                                key={opt.label}
+                                type="button"
+                                onClick={() =>
+                                  updateCardPref(activeCard.id, {
+                                    topN: opt.value,
+                                  })
+                                }
+                                aria-pressed={active}
+                                className={`py-1.5 rounded text-[11.5px] font-medium transition-colors ${
+                                  active
+                                    ? 'bg-[#24262C] text-[#F7F8F8]'
+                                    : 'text-[#8A8F98] hover:text-[#F7F8F8]'
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div className="space-y-2 pt-2 border-t border-white/[0.06]">
+                        <div className="text-[11.5px] font-medium text-[#8A8F98]">
+                          Reference / Target Line
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <input
+                            type="number"
+                            step="any"
+                            value={savedPref?.referenceLineValue ?? ''}
+                            onChange={(e) => {
+                              const raw = e.target.value.trim();
+                              if (!raw) {
+                                updateCardPref(activeCard.id, {
+                                  referenceLineValue: null,
+                                });
+                                return;
+                              }
+                              const num = Number(raw);
+                              if (Number.isFinite(num)) {
+                                updateCardPref(activeCard.id, {
+                                  referenceLineValue: num,
+                                });
+                              }
+                            }}
+                            placeholder="Target value"
+                            aria-label="Reference line numeric value"
+                            className="w-full px-2.5 py-2 bg-[#141518] border border-white/[0.1] focus:border-white/[0.24] rounded-md text-[12px] text-[#F7F8F8] placeholder:text-[#5F646D] tabular-nums focus:outline-none"
+                          />
+                          <input
+                            type="text"
+                            value={savedPref?.referenceLineLabel ?? ''}
+                            onChange={(e) =>
+                              updateCardPref(activeCard.id, {
+                                referenceLineLabel: e.target.value,
+                              })
+                            }
+                            placeholder="Label (e.g. Goal)"
+                            aria-label="Reference line label"
+                            className="w-full px-2.5 py-2 bg-[#141518] border border-white/[0.1] focus:border-white/[0.24] rounded-md text-[12px] text-[#F7F8F8] placeholder:text-[#5F646D] focus:outline-none"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Sticky Footer: Reset & Done */}
+                <div className="px-5 py-3.5 border-t border-white/[0.08] bg-[#0F1012] flex items-center justify-between shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => resetCardPref(activeCard.id)}
+                    disabled={!hasCustomPref}
+                    className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#8A8F98] hover:text-[#F7F8F8] disabled:opacity-35 transition-colors"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Reset to Default</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setOpenCustomizeCardId(null)}
+                    className="px-3.5 py-1.5 rounded-md bg-[#FFFFFF] hover:bg-[#E5E7EB] text-[#08090A] text-[12px] font-medium transition-colors"
+                  >
+                    Done
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };

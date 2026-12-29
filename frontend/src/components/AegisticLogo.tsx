@@ -12,12 +12,12 @@ export const AegisticLogo: React.FC<AegisticLogoProps> = ({
   showSubtitle = false,
   size = 'md',
 }) => {
-  const iconPx = size === 'sm' ? 22 : 24;
+  const iconPx = size === 'sm' ? 24 : 26;
   const wordmarkClass = size === 'sm' ? 'text-[15.5px]' : 'text-[16.5px]';
 
   const content = (
     <span className="inline-flex items-center gap-2.5 select-none">
-      {/* Aegistic BI Emblem: Aegistic "A" Apex + Profit-Green Ascending Trend Arrow */}
+      {/* Backgroundless Full-Scale Aegistic BI Emblem */}
       <svg
         width={iconPx}
         height={iconPx}
@@ -27,35 +27,21 @@ export const AegisticLogo: React.FC<AegisticLogoProps> = ({
         aria-hidden="true"
         className="shrink-0"
       >
-        <rect
-          x="1.5"
-          y="1.5"
-          width="29"
-          height="29"
-          rx="7"
-          fill="#111215"
-          stroke="rgba(255,255,255,0.14)"
-          strokeWidth="1.25"
-        />
-        {/* Architectural Aegistic A-apex */}
         <path
-          d="M15.2 7.5L8.2 23.5H11.5L15.2 14.6L18.9 23.5H22.2L15.2 7.5Z"
+          d="M14.5 2.5L4.0 29.0H9.2L14.5 14.2L19.8 29.0H25.0L14.5 2.5Z"
           fill="#F7F8F8"
-          fillOpacity="0.94"
         />
-        {/* Profit-green ascending trend vector */}
         <path
-          d="M7.5 21.5L13.5 17.6L16.7 19.6L23.4 10.2"
+          d="M2.5 25.5L11.8 19.2L16.8 22.4L28.5 7.2"
           stroke="#34D399"
-          strokeWidth="2.2"
+          strokeWidth="3.2"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-        {/* Crisp upward arrow head */}
         <path
-          d="M19.4 10.2H23.6V14.4"
+          d="M21.8 7.0H29.0V14.2"
           stroke="#34D399"
-          strokeWidth="2.2"
+          strokeWidth="3.2"
           strokeLinecap="round"
           strokeLinejoin="round"
         />

@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: aegistic-bi-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && python data_warehouse/build_dwh.py
+    startCommand: uvicorn semantic_engine.app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: AEGISTIC_PARSER_MODE
+        value: deterministic
+      - key: AEGISTIC_AUTH_SECRET
+        generateValue: true
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: AEGISTIC_CORS_ORIGINS
+        sync: false

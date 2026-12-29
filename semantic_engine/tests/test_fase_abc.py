@@ -244,3 +244,93 @@ def test_fase_c_auth_signup_login_me_rls_and_audit_logs(tmp_path: Path) -> None:
     assert blocked_only.status_code == 200
     assert blocked_only.json()["total"] == 1
     assert blocked_only.json()["logs"][0]["question"] == "DROP TABLE gold.fact_orders"
+
+
+def test_fase_c_google_oauth_config_and_token_verification(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import semantic_engine.app.main as main_mod
+
+    # 1. When GOOGLE_CLIENT_ID is unset -> enabled=False & POST returns 503
+    unconfigured_client = _isolated_client(tmp_path / "unconfigured")
+    cfg_off = unconfigured_client.get("/api/v1/auth/google/config")
+    assert cfg_off.status_code == 200
+    assert cfg_off.json() == {"enabled": False, "client_id": None}
+
+    resp_503 = unconfigured_client.post(
+        "/api/v1/auth/google",
+        json={"credential": "dummy-token"},
+    )
+    assert resp_503.status_code == 503
+
+    # 2. When GOOGLE_CLIENT_ID is configured
+    base = load_settings()
+    models_dir = tmp_path / "configured" / "semantic_models"
+    models_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(base.semantic_model_path, models_dir / "commerce.yaml")
+
+    client_id = "test-google-client-id.apps.googleusercontent.com"
+    settings = Settings(
+        repo_root=base.repo_root,
+        dwh_path_raw=str(base.dwh_path),
+        semantic_model_path_raw=str(models_dir / "commerce.yaml"),
+        dashboard_db_path_raw=str(tmp_path / "configured" / "data" / "dashboards.sqlite3"),
+        benchmark_path_raw=str(base.benchmark_path),
+        parser_mode="deterministic",
+        cors_origins=base.cors_origins,
+        auth_secret="test-secret-key-google-oauth",
+        google_client_id=client_id,
+    )
+    client = TestClient(create_app(settings_override=settings))
+
+    cfg_on = client.get("/api/v1/auth/google/config")
+    assert cfg_on.status_code == 200
+    assert cfg_on.json() == {"enabled": True, "client_id": client_id}
+
+    def _fake_verify(id_token: str, expected_aud: str | None) -> dict:
+        if id_token == "valid-google-jwt" and expected_aud == client_id:
+            return {
+                "email": "budi@nusantara.co.id",
+                "email_verified": "true",
+                "name": "Budi Santoso",
+                "aud": client_id,
+            }
+        raise ValueError("Invalid Google ID token.")
+
+    monkeypatch.setattr(main_mod, "verify_google_id_token", _fake_verify)
+
+    # Valid Google token -> 200 + access_token + works on /api/v1/auth/me
+    ok_res = client.post(
+        "/api/v1/auth/google",
+        json={"credential": "valid-google-jwt", "workspace": "Nusantara Analytics"},
+    )
+    assert ok_res.status_code == 200
+    ok_body = ok_res.json()
+    assert ok_body["access_token"]
+    assert ok_body["token"] == ok_body["access_token"]
+    assert ok_body["user"]["email"] == "budi@nusantara.co.id"
+    assert ok_body["user"]["name"] == "Budi Santoso"
+    assert ok_body["user"]["workspace"] == "Nusantara Analytics"
+    assert ok_body["user"]["role"] == "analyst"
+
+    me_res = client.get(
+        "/api/v1/auth/me",
+        headers={"Authorization": f"Bearer {ok_body['access_token']}"},
+    )
+    assert me_res.status_code == 200
+    assert me_res.json()["user"]["id"] == ok_body["user"]["id"]
+
+    # Second login with same email reuses the existing user (idempotent upsert)
+    ok_res2 = client.post(
+        "/api/v1/auth/google",
+        json={"credential": "valid-google-jwt"},
+    )
+    assert ok_res2.status_code == 200
+    assert ok_res2.json()["user"]["id"] == ok_body["user"]["id"]
+
+    # Invalid token -> 401 Unauthorized
+    bad_res = client.post(
+        "/api/v1/auth/google",
+        json={"credential": "forged-google-jwt"},
+    )
+    assert bad_res.status_code == 401
