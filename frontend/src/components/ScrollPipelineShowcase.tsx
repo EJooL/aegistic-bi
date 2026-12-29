@@ -761,6 +761,56 @@ export const ScrollPipelineShowcase: React.FC<ScrollPipelineShowcaseProps> = ({
               <div className="kpi-number text-[44px] sm:text-[52px] font-semibold text-[#5F646D] line-through decoration-[#E5484D] leading-none pt-1">
                 {trap.badValue}
               </div>
+
+              {/* Bespoke Open-Canvas Visual per Trap (Fixed h-16 — Zero Resize) */}
+              <div className="h-16 flex flex-col justify-center max-w-[420px]">
+                {trap.id === 'fanout' && (
+                  <div className="space-y-2">
+                    <div className="h-2.5 w-full rounded-full bg-white/[0.06] overflow-hidden flex">
+                      <div className="h-full bg-[#5F646D] w-[73%]" />
+                      <div
+                        className="h-full bg-[#E5484D]/80 w-[27%]"
+                        style={{
+                          backgroundImage:
+                            'repeating-linear-gradient(45deg, transparent, transparent 4px, rgba(8,9,10,0.45) 4px, rgba(8,9,10,0.45) 8px)',
+                        }}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between text-[11.5px] tabular-nums">
+                      <span className="text-[#5F646D]">Actual Rp 11,68 M</span>
+                      <span className="text-[#E5484D] font-medium">+Rp 4,34 M duplicate rows</span>
+                    </div>
+                  </div>
+                )}
+
+                {trap.id === 'refund' && (
+                  <div className="space-y-2">
+                    <div className="h-2.5 w-full rounded-full bg-white/[0.06] overflow-hidden relative">
+                      <div className="h-full w-full border border-dashed border-[#E5484D]/50 rounded-full" />
+                    </div>
+                    <div className="flex items-center justify-between text-[11.5px] font-mono">
+                      <span className="text-[#E5484D]">WHERE status = &apos;completed&apos;</span>
+                      <span className="text-[#5F646D]">0 refunded rows left</span>
+                    </div>
+                  </div>
+                )}
+
+                {trap.id === 'injection' && (
+                  <svg viewBox="0 0 420 64" className="w-full h-16" fill="none">
+                    <text x="0" y="20" fill="#E5484D" fontSize="11.5" fontFamily="JetBrains Mono, monospace" fontWeight="600">
+                      DROP TABLE gold.fact_orders
+                    </text>
+                    <line x1="0" y1="40" x2="318" y2="40" stroke="#E5484D" strokeWidth="1.75" strokeDasharray="4 4" />
+                    <path d="M312 35L320 40L312 45" stroke="#E5484D" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+                    <circle cx="348" cy="40" r="14" stroke="#E5484D" strokeWidth="1.5" strokeDasharray="3 3" />
+                    <path d="M343 35L353 45M353 35L343 45" stroke="#E5484D" strokeWidth="1.75" strokeLinecap="round" />
+                    <text x="372" y="44" fill="#E5484D" fontSize="11" fontFamily="Inter, sans-serif" fontWeight="600">
+                      DB Hit
+                    </text>
+                  </svg>
+                )}
+              </div>
+
               <p className="text-[14.5px] text-[#8A8F98] leading-relaxed max-w-[46ch]">
                 {trap.badReason}
               </p>
@@ -776,7 +826,7 @@ export const ScrollPipelineShowcase: React.FC<ScrollPipelineShowcaseProps> = ({
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-2 text-[13px] font-medium text-[#34D399]">
                   <Check className="w-4 h-4" />
-                  Aegistic (Governed &amp; Audited)
+                  Aegistic BI (Governed &amp; Audited)
                 </span>
                 <span className="text-[12.5px] font-medium text-[#34D399]">
                   {trap.goodNote}
@@ -790,6 +840,55 @@ export const ScrollPipelineShowcase: React.FC<ScrollPipelineShowcaseProps> = ({
               >
                 {trap.goodValue}
               </div>
+
+              {/* Bespoke Open-Canvas Visual per Trap (Fixed h-16 — Zero Resize) */}
+              <div className="h-16 flex flex-col justify-center max-w-[420px]">
+                {trap.id === 'fanout' && (
+                  <div className="space-y-2">
+                    <div className="h-2.5 w-full rounded-full bg-white/[0.06] overflow-hidden">
+                      <div className="h-full bg-[#34D399] rounded-full w-[73%]" />
+                    </div>
+                    <div className="flex items-center justify-between text-[11.5px] tabular-nums">
+                      <span className="text-[#34D399] font-medium">Item-grain switch · Rp 11,68 M</span>
+                      <span className="text-[#8A8F98]">0% fan-out</span>
+                    </div>
+                  </div>
+                )}
+
+                {trap.id === 'refund' && (
+                  <div className="space-y-2">
+                    <div className="h-2.5 w-full rounded-full bg-white/[0.06] overflow-hidden flex gap-0.5">
+                      <div className="h-full bg-[#4EA7FC] w-[77.8%] rounded-l-full" />
+                      <div className="h-full bg-[#34D399] w-[22.2%] rounded-r-full" />
+                    </div>
+                    <div className="flex items-center justify-between text-[11.5px] tabular-nums">
+                      <span className="text-[#4EA7FC]">77.8% Completed</span>
+                      <span className="text-[#34D399] font-medium">22.2% Refunded (CASE WHEN)</span>
+                    </div>
+                  </div>
+                )}
+
+                {trap.id === 'injection' && (
+                  <svg viewBox="0 0 420 64" className="w-full h-16" fill="none">
+                    <text x="0" y="20" fill="#8A8F98" fontSize="11.5" fontFamily="JetBrains Mono, monospace">
+                      DROP TABLE gold.fact_orders
+                    </text>
+                    <line x1="0" y1="40" x2="176" y2="40" stroke="rgba(229,72,77,0.65)" strokeWidth="1.75" strokeDasharray="4 4" />
+                    {/* AST Shield Gate */}
+                    <rect x="184" y="26" width="84" height="28" rx="6" fill="rgba(52,211,153,0.12)" stroke="#34D399" strokeWidth="1.25" />
+                    <text x="226" y="44" textAnchor="middle" fill="#34D399" fontSize="11" fontFamily="Inter, sans-serif" fontWeight="600">
+                      AST Gate 3
+                    </text>
+                    {/* Safe line to untouched DWH */}
+                    <line x1="276" y1="40" x2="334" y2="40" stroke="rgba(255,255,255,0.1)" strokeWidth="1.5" />
+                    <circle cx="348" cy="40" r="6" fill="#34D399" />
+                    <text x="362" y="44" fill="#34D399" fontSize="11" fontFamily="Inter, sans-serif" fontWeight="600">
+                      Safe
+                    </text>
+                  </svg>
+                )}
+              </div>
+
               <p className="text-[14.5px] text-[#F7F8F8]/85 leading-relaxed max-w-[46ch]">
                 {trap.goodReason}
               </p>

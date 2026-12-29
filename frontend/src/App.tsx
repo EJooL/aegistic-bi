@@ -10,20 +10,41 @@ import {
 } from './lib/api';
 import { AegisticLogo } from './components/AegisticLogo';
 import { LandingPage } from './components/LandingPage';
+import { AuthPage } from './components/AuthPage';
 import { Sidebar, type NavTab } from './components/Sidebar';
 import { QueryWorkspace } from './components/QueryWorkspace';
 import { PinnedDashboardView } from './components/PinnedDashboardView';
+import { SharedDashboardView } from './components/SharedDashboardView';
 import { MetricCatalogView } from './components/MetricCatalogView';
 import { DataSourcesView } from './components/DataSourcesView';
+import { AuditLogView } from './components/AuditLogView';
 import { BenchmarkView } from './components/BenchmarkView';
+import { clearAuthSession } from './lib/studioApi';
 
 interface RouteState {
-  page: 'landing' | 'app';
+  page: 'landing' | 'auth' | 'share' | 'app';
+  authMode?: 'login' | 'signup';
+  shareBoardId?: string;
   view: NavTab;
 }
 
 function parseLocation(): RouteState {
   const path = window.location.pathname.replace(/\/+$/, '') || '/';
+  if (path.startsWith('/share/')) {
+    const boardId = decodeURIComponent(path.slice('/share/'.length)) || 'default';
+    return {
+      page: 'share',
+      shareBoardId: boardId,
+      view: 'dashboard',
+    };
+  }
+  if (path === '/auth' || path === '/login' || path === '/signup') {
+    return {
+      page: 'auth',
+      authMode: path === '/login' ? 'login' : 'signup',
+      view: 'ask',
+    };
+  }
   if (path === '/app') {
     const params = new URLSearchParams(window.location.search);
     const rawView = params.get('view');
@@ -34,14 +55,46 @@ function parseLocation(): RouteState {
     if (rawView === 'sources' || rawView === 'studio') {
       return { page: 'app', view: 'sources' };
     }
+    if (rawView === 'audit') return { page: 'app', view: 'audit' };
     if (rawView === 'benchmark') return { page: 'app', view: 'benchmark' };
     return { page: 'app', view: 'ask' };
   }
   return { page: 'landing', view: 'ask' };
 }
 
+export interface AuthUser {
+  id?: string;
+  name: string;
+  email: string;
+  workspace: string;
+  role?: string;
+  rls_region?: string | null;
+}
+
+function loadStoredUser(): AuthUser | null {
+  try {
+    const raw = window.localStorage.getItem('aegistic_user');
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<AuthUser>;
+    if (parsed && typeof parsed.name === 'string' && typeof parsed.email === 'string') {
+      return {
+        id: parsed.id,
+        name: parsed.name,
+        email: parsed.email,
+        workspace: parsed.workspace || 'AegisticBI Workspace',
+        role: parsed.role,
+        rls_region: parsed.rls_region ?? null,
+      };
+    }
+  } catch {
+    // Ignore invalid storage
+  }
+  return null;
+}
+
 export const App: React.FC = () => {
   const [route, setRoute] = useState<RouteState>(() => parseLocation());
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(() => loadStoredUser());
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [healthLoading, setHealthLoading] = useState(true);
   const [healthError, setHealthError] = useState<string | null>(null);
@@ -50,6 +103,7 @@ export const App: React.FC = () => {
   const [parserMode, setParserMode] = useState<ParserMode | ''>('');
   const [models, setModels] = useState<SemanticModelSummary[]>([]);
   const [activeModelName, setActiveModelName] = useState<string>('nusantara_commerce');
+  const [selectedBoardId, setSelectedBoardId] = useState<string | null>(null);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const navigate = useCallback((targetPath: string) => {
@@ -141,6 +195,33 @@ export const App: React.FC = () => {
     setQueuedQuestion(null);
   }, []);
 
+  const handleSignOut = useCallback(() => {
+    clearAuthSession();
+    setCurrentUser(null);
+    navigate('/auth');
+  }, [navigate]);
+
+  if (route.page === 'share') {
+    return (
+      <SharedDashboardView
+        boardId={route.shareBoardId || 'default'}
+        onNavigate={navigate}
+      />
+    );
+  }
+
+  if (route.page === 'auth') {
+    return (
+      <AuthPage
+        initialMode={route.authMode ?? 'signup'}
+        onNavigate={navigate}
+        onAuthenticated={(user) => {
+          setCurrentUser(user);
+        }}
+      />
+    );
+  }
+
   if (route.page === 'landing') {
     return (
       <LandingPage
@@ -170,6 +251,8 @@ export const App: React.FC = () => {
         activeTab={route.view}
         onSelectTab={handleSelectTab}
         onNavigateHome={() => navigate('/')}
+        currentUser={currentUser}
+        onSignOut={handleSignOut}
         health={health}
         healthLoading={healthLoading}
         healthError={healthError}
@@ -199,6 +282,9 @@ export const App: React.FC = () => {
           <PinnedDashboardView
             onCardsChanged={setPinnedCount}
             onAskQuestion={handleAskQuestion}
+            models={models}
+            activeModelName={activeModelName}
+            initialBoardId={selectedBoardId}
           />
         )}
 
@@ -220,8 +306,15 @@ export const App: React.FC = () => {
               handleSelectTab('ask');
             }}
             onModelsChanged={() => void loadModels()}
+            onOpenGeneratedBoard={(boardId) => {
+              setSelectedBoardId(boardId);
+              void loadPinnedCount();
+              navigate('/app?view=dashboard');
+            }}
           />
         )}
+
+        {route.view === 'audit' && <AuditLogView />}
 
         {route.view === 'benchmark' && <BenchmarkView />}
       </main>

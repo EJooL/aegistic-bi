@@ -16,20 +16,32 @@ import {
   ImageDown,
   X,
   CornerDownRight,
+  History,
+  Trash2,
+  Plus,
+  ChevronDown,
+  CheckCircle2,
+  AlertTriangle,
 } from 'lucide-react';
 import {
   runQuery,
   pinToDashboard,
   fetchMetrics,
+  fetchDashboardBoards,
+  createDashboardBoard,
   formatValue,
+  formatTimestamp,
   isNumericFormat,
   normalizeSuggestion,
   formatEditorialWarning,
   hasPartialPeriodWarning,
+  type ChartType,
+  type DashboardBoard,
   type MetricCatalogResponse,
   type ParserMode,
   type QueryPlan,
   type QueryResponse,
+  type QueryStatus,
   type SemanticModelSummary,
 } from '../lib/api';
 import { ChartRenderer } from './ChartRenderer';
@@ -45,6 +57,19 @@ interface QueryWorkspaceProps {
   activeModelName?: string;
   onSelectModel?: (modelName: string) => void;
 }
+
+interface QueryHistoryEntry {
+  id: string;
+  question: string;
+  status: QueryStatus;
+  modelName: string;
+  rowCount: number;
+  latencyMs: number;
+  timestamp: string;
+}
+
+const HISTORY_STORAGE_KEY = 'aegistic_query_history';
+const MAX_HISTORY_ITEMS = 15;
 
 const STARTER_QUERY =
   'Show monthly Net Revenue trend over the last 12 months';
@@ -81,15 +106,52 @@ const SAMPLE_QUERIES: {
   },
 ];
 
+const CHART_SWITCHER_OPTIONS: { id: ChartType; label: string }[] = [
+  { id: 'area', label: 'Area' },
+  { id: 'line', label: 'Line' },
+  { id: 'bar', label: 'Bar' },
+  { id: 'horizontal_bar', label: 'Horizontal' },
+  { id: 'donut', label: 'Donut' },
+  { id: 'composed', label: 'Combo' },
+  { id: 'table', label: 'Table' },
+];
+
 const CHART_TYPE_LABELS: Record<string, string> = {
   line: 'Line chart',
+  area: 'Area chart',
   bar: 'Bar chart',
+  horizontal_bar: 'Horizontal bar',
+  donut: 'Donut chart',
+  composed: 'Combo chart',
   kpi: 'KPI summary',
   table: 'Table view',
 };
 
 const DANGEROUS_SQL_PATTERN =
   /(DROP\s+TABLE|DROP\s+DATABASE|DELETE\s+FROM|TRUNCATE\s+TABLE|ALTER\s+TABLE|CROSS\s+JOIN|bronze\.[a-zA-Z0-9_]+|silver\.[a-zA-Z0-9_]+|\bDROP\b|\bDELETE\b|\bUPDATE\b|\bINSERT\b|\bALTER\b|\bCOPY\b|\bATTACH\b)/gi;
+
+function loadQueryHistory(): QueryHistoryEntry[] {
+  try {
+    const raw = window.localStorage.getItem(HISTORY_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.slice(0, MAX_HISTORY_ITEMS) as QueryHistoryEntry[];
+  } catch {
+    return [];
+  }
+}
+
+function saveQueryHistory(entries: QueryHistoryEntry[]): void {
+  try {
+    window.localStorage.setItem(
+      HISTORY_STORAGE_KEY,
+      JSON.stringify(entries.slice(0, MAX_HISTORY_ITEMS))
+    );
+  } catch {
+    // Ignore storage quota / access errors
+  }
+}
 
 function renderHighlightedSqlSnippet(snippet: string): React.ReactNode {
   const parts = snippet.split(DANGEROUS_SQL_PATTERN);
@@ -102,7 +164,7 @@ function renderHighlightedSqlSnippet(snippet: string): React.ReactNode {
       return (
         <span
           key={idx}
-          className="px-1.5 py-0.5 bg-[#FFFFFF] text-[#08090A] font-bold"
+          className="px-1.5 py-0.5 rounded bg-[#E5484D]/20 text-[#FCA5A5] font-semibold border border-[#E5484D]/35"
         >
           {part}
         </span>
@@ -144,7 +206,10 @@ function summarizePlanContext(plan: QueryPlan): string {
   }
   if (plan.filters.length > 0) {
     const f = plan.filters
-      .map((flt) => `${flt.dimension}=${Array.isArray(flt.value) ? flt.value.join('/') : flt.value}`)
+      .map(
+        (flt) =>
+          `${flt.dimension}=${Array.isArray(flt.value) ? flt.value.join('/') : flt.value}`
+      )
       .join(', ');
     parts.push(f);
   }
@@ -168,16 +233,61 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
   const [followUpPlan, setFollowUpPlan] = useState<QueryPlan | null>(null);
 
   const [isAuditOpen, setIsAuditOpen] = useState(false);
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const [history, setHistory] = useState<QueryHistoryEntry[]>(() =>
+    loadQueryHistory()
+  );
 
-  const [pinState, setPinState] = useState<'idle' | 'pinning' | 'pinned' | 'error'>('idle');
+  // Chart-type override
+  const [chartTypeOverride, setChartTypeOverride] = useState<ChartType | null>(
+    null
+  );
+
+  // Board picker popover for Pin to Dashboard
+  const [pinState, setPinState] = useState<
+    'idle' | 'pinning' | 'pinned' | 'error'
+  >('idle');
+  const [pinnedBoardName, setPinnedBoardName] = useState<string | null>(null);
   const [pinError, setPinError] = useState<string | null>(null);
-  const [exportFeedback, setExportFeedback] = useState<'csv' | 'png' | null>(null);
+  const [pinPopoverOpen, setPinPopoverOpen] = useState(false);
+  const [boards, setBoards] = useState<DashboardBoard[]>([]);
+  const [loadingBoards, setLoadingBoards] = useState(false);
+  const [newBoardName, setNewBoardName] = useState('');
+  const [creatingBoard, setCreatingBoard] = useState(false);
+
+  const [exportFeedback, setExportFeedback] = useState<'csv' | 'png' | null>(
+    null
+  );
   const [sortCol, setSortCol] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [showTableSection, setShowTableSection] = useState(true);
-  const [activeCatalog, setActiveCatalog] = useState<MetricCatalogResponse | null>(null);
+  const [activeCatalog, setActiveCatalog] =
+    useState<MetricCatalogResponse | null>(null);
+
   const didInitialLoad = useRef(false);
   const chartContainerRef = useRef<HTMLDivElement>(null);
+  const pinPopoverRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!pinPopoverOpen) return;
+    const handleOutside = (event: MouseEvent) => {
+      if (
+        pinPopoverRef.current &&
+        !pinPopoverRef.current.contains(event.target as Node)
+      ) {
+        setPinPopoverOpen(false);
+      }
+    };
+    const handleEsc = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPinPopoverOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [pinPopoverOpen]);
 
   useEffect(() => {
     if (activeModelName === 'nusantara_commerce') {
@@ -215,20 +325,20 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
       chips.push({
         tag: firstDim.label,
         dotColor: '#4EA7FC',
-        question: `Tampilkan ${firstMetric.label} per ${firstDim.label}`,
+        question: `Show ${firstMetric.label} by ${firstDim.label}`,
       });
     }
     if (secondMetric && firstDim) {
       chips.push({
         tag: secondMetric.label,
         dotColor: '#4EA7FC',
-        question: `Tampilkan ${secondMetric.label} per ${firstDim.label}`,
+        question: `Show ${secondMetric.label} by ${firstDim.label}`,
       });
     } else if (firstMetric && secondDim) {
       chips.push({
         tag: secondDim.label,
         dotColor: '#5E6AD2',
-        question: `Tampilkan ${firstMetric.label} per ${secondDim.label}`,
+        question: `Show ${firstMetric.label} by ${secondDim.label}`,
       });
     }
     chips.push({
@@ -245,16 +355,22 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
     if (activeModelName === 'nusantara_commerce') {
       const suggestions: { label: string; prompt: string }[] = [];
       if (!currentDims.has('region')) {
-        suggestions.push({ label: 'Break down by region', prompt: 'pecah per region' });
+        suggestions.push({
+          label: 'Break down by region',
+          prompt: 'break down by region',
+        });
       }
       if (!currentDims.has('product_category')) {
         suggestions.push({
           label: 'Break down by category',
-          prompt: 'pecah per kategori produk',
+          prompt: 'break down by product category',
         });
       }
-      if (!currentDims.has('order_date') || followUpPlan.time_grain !== 'month') {
-        suggestions.push({ label: 'Monthly trend', prompt: 'bulanan' });
+      if (
+        !currentDims.has('order_date') ||
+        followUpPlan.time_grain !== 'month'
+      ) {
+        suggestions.push({ label: 'Monthly trend', prompt: 'monthly' });
       }
       suggestions.push({ label: 'Top 5', prompt: 'top 5' });
       return suggestions.slice(0, 4);
@@ -274,12 +390,41 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
     return customSuggestions;
   }, [followUpPlan, activeModelName, activeCatalog]);
 
+  const recordHistory = (
+    q: string,
+    res: QueryResponse,
+    modelName: string
+  ) => {
+    const entry: QueryHistoryEntry = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      question: q,
+      status: res.status,
+      modelName,
+      rowCount: res.audit_trail.row_count,
+      latencyMs: res.audit_trail.latency_ms,
+      timestamp: new Date().toISOString(),
+    };
+    setHistory((prev) => {
+      const deduped = prev.filter(
+        (item) =>
+          !(
+            item.question.toLowerCase() === q.toLowerCase() &&
+            item.modelName === modelName
+          )
+      );
+      const next = [entry, ...deduped].slice(0, MAX_HISTORY_ITEMS);
+      saveQueryHistory(next);
+      return next;
+    });
+  };
+
   const executeQuestion = async (
     q: string,
     options: {
       openAudit?: boolean;
       useFollowUp?: boolean;
       modelOverride?: string;
+      skipHistory?: boolean;
     } = {}
   ) => {
     const trimmed = q.trim();
@@ -288,6 +433,7 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
       openAudit = true,
       useFollowUp = false,
       modelOverride,
+      skipHistory = false,
     } = options;
     const targetModel = modelOverride ?? activeModelName;
     const previousPlan = useFollowUp ? followUpPlan : null;
@@ -300,8 +446,11 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
     setLoading(true);
     setError(null);
     setPinState('idle');
+    setPinnedBoardName(null);
     setPinError(null);
+    setPinPopoverOpen(false);
     setSortCol(null);
+    setChartTypeOverride(null);
 
     try {
       const res = await runQuery(
@@ -311,6 +460,9 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
         previousPlan
       );
       setResponse(res);
+      if (!skipHistory) {
+        recordHistory(trimmed, res, targetModel);
+      }
       if (res.status === 'verified' && res.query_plan) {
         setFollowUpPlan(res.query_plan);
       } else if (!useFollowUp) {
@@ -320,7 +472,8 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
         setIsAuditOpen(true);
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to execute query.';
+      const msg =
+        err instanceof Error ? err.message : 'Failed to execute query.';
       setError(msg);
     } finally {
       setLoading(false);
@@ -330,13 +483,20 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
   useEffect(() => {
     if (externalQuestion) {
       didInitialLoad.current = true;
-      void executeQuestion(externalQuestion, { openAudit: true, useFollowUp: false });
+      void executeQuestion(externalQuestion, {
+        openAudit: true,
+        useFollowUp: false,
+      });
       onExternalQuestionConsumed();
       return;
     }
     if (!didInitialLoad.current) {
       didInitialLoad.current = true;
-      void executeQuestion(STARTER_QUERY, { openAudit: false, useFollowUp: false });
+      void executeQuestion(STARTER_QUERY, {
+        openAudit: false,
+        useFollowUp: false,
+        skipHistory: true,
+      });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [externalQuestion]);
@@ -349,7 +509,35 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
     });
   };
 
-  const handlePin = async () => {
+  const openPinPicker = async () => {
+    if (!response || response.status !== 'verified') return;
+    if (pinPopoverOpen) {
+      setPinPopoverOpen(false);
+      return;
+    }
+    setPinPopoverOpen(true);
+    setLoadingBoards(true);
+    setPinError(null);
+    try {
+      const res = await fetchDashboardBoards();
+      setBoards(res.boards);
+    } catch {
+      setBoards([
+        {
+          id: 'default',
+          name: 'Executive Overview',
+          description: '',
+          is_default: true,
+          card_count: 0,
+          created_at: new Date().toISOString(),
+        },
+      ]);
+    } finally {
+      setLoadingBoards(false);
+    }
+  };
+
+  const handlePinToBoard = async (boardId: string, boardName: string) => {
     if (!response || response.status !== 'verified') return;
     setPinState('pinning');
     setPinError(null);
@@ -363,13 +551,41 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
         title,
         question: response.question,
         model_name: activeModelName,
+        dashboard_id: boardId,
       });
       setPinState('pinned');
+      setPinnedBoardName(boardName);
+      setPinPopoverOpen(false);
       onCardPinned();
     } catch (err) {
       setPinState('error');
       setPinError(err instanceof Error ? err.message : 'Failed to pin card.');
     }
+  };
+
+  const handleCreateBoardAndPin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = newBoardName.trim();
+    if (!trimmed) return;
+    setCreatingBoard(true);
+    setPinError(null);
+    try {
+      const created = await createDashboardBoard(trimmed);
+      setBoards((prev) => [...prev, created]);
+      setNewBoardName('');
+      await handlePinToBoard(created.id, created.name);
+    } catch (err) {
+      setPinError(
+        err instanceof Error ? err.message : 'Failed to create dashboard.'
+      );
+    } finally {
+      setCreatingBoard(false);
+    }
+  };
+
+  const handleClearHistory = () => {
+    setHistory([]);
+    saveQueryHistory([]);
   };
 
   const handleExportCsv = () => {
@@ -437,7 +653,7 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
       const ctx = canvas.getContext('2d');
       if (ctx) {
         ctx.scale(scale, scale);
-        ctx.fillStyle = '#FFFFFF';
+        ctx.fillStyle = '#0F1012';
         ctx.fillRect(0, 0, width + padding * 2, height + padding * 2);
         ctx.drawImage(img, padding, padding, width, height);
         const pngUrl = canvas.toDataURL('image/png');
@@ -462,7 +678,7 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
 
   const handleDrillDown = (value: string) => {
     if (!value || loading) return;
-    void executeQuestion(`khusus ${value}`, {
+    void executeQuestion(`only ${value}`, {
       openAudit: true,
       useFollowUp: true,
     });
@@ -510,20 +726,33 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
     [response?.warnings]
   );
 
-  const supportsPngExport = Boolean(
+  const effectiveChartType: ChartType =
+    chartTypeOverride ?? response?.chart_spec?.chart_type ?? 'table';
+
+  const canSwitchChartType = Boolean(
     response?.chart_spec &&
-      (response.chart_spec.chart_type === 'bar' ||
-        response.chart_spec.chart_type === 'line')
+      response.chart_spec.chart_type !== 'kpi' &&
+      response.chart_spec.x_key &&
+      response.chart_spec.y_keys.length > 0 &&
+      response.data.length > 0
   );
 
+  const supportsVisualInteraction =
+    effectiveChartType === 'bar' ||
+    effectiveChartType === 'horizontal_bar' ||
+    effectiveChartType === 'line' ||
+    effectiveChartType === 'area' ||
+    effectiveChartType === 'donut' ||
+    effectiveChartType === 'composed';
+
   return (
-    <div className="flex flex-1 min-w-0 min-h-screen bg-[#0F1012]">
+    <div className="flex flex-1 min-w-0 min-h-screen bg-[#08090A]">
       {/* Center Analytics Canvas */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Tamed Neo-Brutalist Top Header */}
-        <header className="sticky top-[62px] lg:top-0 z-10 bg-[#0F1012] border-b border-white/[0.08] px-5 sm:px-8 h-[70px] flex items-center justify-between gap-4">
+        {/* Linear Obsidian Top Header */}
+        <header className="sticky top-[56px] lg:top-0 z-10 bg-[#0F1012]/95 backdrop-blur border-b border-white/[0.08] px-5 sm:px-8 h-[60px] flex items-center justify-between gap-4">
           <div className="min-w-0 flex items-center gap-3">
-            <h1 className="font-display text-[21px] font-bold text-[#F7F8F8] leading-tight shrink-0">
+            <h1 className="font-display text-[17px] font-semibold text-[#F7F8F8] tracking-[-0.02em] leading-tight shrink-0">
               Ask Aegistic
             </h1>
             {models.length > 0 && onSelectModel && (
@@ -542,7 +771,7 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
                   }
                 }}
                 aria-label="Active Semantic Model"
-                className="px-2.5 py-1 bg-[#141518] border border-white/[0.1] rounded-md text-[12.5px] font-bold text-[#F7F8F8] focus:outline-none max-w-[240px] truncate cursor-pointer"
+                className="px-2.5 py-1 bg-[#141518] border border-white/[0.08] hover:border-white/[0.16] rounded-md text-[12px] font-medium text-[#F7F8F8] focus:outline-none focus:border-[#4EA7FC]/60 max-w-[240px] truncate cursor-pointer transition-colors"
               >
                 {models.map((m) => (
                   <option key={m.model_name} value={m.model_name}>
@@ -553,37 +782,57 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={() => setIsAuditOpen((prev) => !prev)}
-            aria-expanded={isAuditOpen}
-            className={`brutal-btn inline-flex items-center gap-2 px-3.5 py-2 text-[13px] font-bold shrink-0 ${
-              isAuditOpen
-                ? 'bg-[#4EA7FC]/15 text-[#F7F8F8]'
-                : 'bg-[#0F1012] hover:bg-[#141518] text-[#F7F8F8]'
-            }`}
-          >
-            {isAuditOpen ? (
-              <PanelRightClose className="w-4 h-4 text-[#F7F8F8]" />
-            ) : (
-              <PanelRightOpen className="w-4 h-4 text-[#F7F8F8]" />
-            )}
-            <span className="hidden sm:inline">Inspect Audit Trail</span>
-            <span className="sm:hidden">Audit Trail</span>
-            {guardrailTotalCount > 0 && (
-              <span className="inline-flex items-center gap-1.5 text-[12px] font-bold tabular-nums pl-2 border-l border-[#09090B]">
-                <span
-                  className={`w-2 h-2 border border-white/[0.12] rounded ${
-                    guardrailPassedCount === guardrailTotalCount
-                      ? 'bg-[#4EA7FC]/15'
-                      : 'bg-[#5E6AD2]'
-                  }`}
-                  aria-hidden="true"
-                />
-                {guardrailPassedCount}/{guardrailTotalCount}
-              </span>
-            )}
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsHistoryOpen((prev) => !prev)}
+              aria-expanded={isHistoryOpen}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border text-[12.5px] font-medium transition-colors ${
+                isHistoryOpen
+                  ? 'bg-[#1A1B1F] border-white/[0.16] text-[#F7F8F8]'
+                  : 'bg-[#141518] hover:bg-[#1A1B1F] border-white/[0.08] text-[#8A8F98] hover:text-[#F7F8F8]'
+              }`}
+            >
+              <History className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">History</span>
+              {history.length > 0 && (
+                <span className="px-1.5 py-0.2 rounded bg-white/[0.06] text-[11px] font-medium text-[#F7F8F8] tabular-nums">
+                  {history.length}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsAuditOpen((prev) => !prev)}
+              aria-expanded={isAuditOpen}
+              className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-md border text-[12.5px] font-medium shrink-0 transition-colors ${
+                isAuditOpen
+                  ? 'bg-[#4EA7FC]/12 border-[#4EA7FC]/35 text-[#F7F8F8]'
+                  : 'bg-[#141518] hover:bg-[#1A1B1F] border-white/[0.08] text-[#F7F8F8]'
+              }`}
+            >
+              {isAuditOpen ? (
+                <PanelRightClose className="w-3.5 h-3.5 text-[#4EA7FC]" />
+              ) : (
+                <PanelRightOpen className="w-3.5 h-3.5 text-[#8A8F98]" />
+              )}
+              <span className="hidden sm:inline">Audit Trail</span>
+              {guardrailTotalCount > 0 && (
+                <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium tabular-nums pl-2 border-l border-white/[0.08]">
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      guardrailPassedCount === guardrailTotalCount
+                        ? 'bg-[#34D399]'
+                        : 'bg-[#E5484D]'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  {guardrailPassedCount}/{guardrailTotalCount}
+                </span>
+              )}
+            </button>
+          </div>
         </header>
 
         {/* Main Workspace Body */}
@@ -592,10 +841,14 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
           <section className="space-y-3" aria-label="Query Command Bar">
             <form
               onSubmit={handleSubmit}
-              className="flex flex-col sm:flex-row items-stretch gap-3"
+              className="flex flex-col sm:flex-row items-stretch gap-2 p-1.5 bg-[#111215] border border-white/[0.18] focus-within:border-white/[0.4] rounded-lg transition-all"
+              style={{
+                boxShadow:
+                  '0 0 0 1px rgba(255, 255, 255, 0.05), 0 10px 30px rgba(0, 0, 0, 0.55), 0 0 28px rgba(78, 167, 252, 0.09)',
+              }}
             >
-              <div className="relative flex-1 bg-[#0F1012] border border-white/[0.1] rounded-md transition-shadow duration-100 focus-within:">
-                <Search className="w-4 h-4 text-[#F7F8F8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-[#F7F8F8]/70 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={question}
@@ -606,14 +859,14 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
                       : 'Ask a governed business question in English...'
                   }
                   aria-label="Analytics question"
-                  className="w-full pl-10 pr-4 py-3 bg-transparent text-[14px] font-semibold text-[#F7F8F8] placeholder:text-[#8A8F98] focus:outline-none"
+                  className="w-full pl-10 pr-4 py-2.5 bg-transparent text-[14px] font-medium text-[#FFFFFF] placeholder:text-[#6B7280] focus:outline-none"
                   disabled={loading}
                 />
               </div>
               <button
                 type="submit"
                 disabled={loading || !question.trim()}
-                className="brutal-btn-primary inline-flex items-center justify-center gap-2 px-6 py-3 disabled:opacity-60 disabled:cursor-not-allowed text-[14px] font-bold shrink-0"
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-md bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#08090A] disabled:opacity-50 disabled:cursor-not-allowed text-[13.5px] font-semibold shrink-0 transition-all shadow-[0_0_20px_rgba(255,255,255,0.22)] hover:shadow-[0_0_28px_rgba(255,255,255,0.35)]"
               >
                 {loading ? (
                   <>
@@ -623,31 +876,128 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
                 ) : (
                   <>
                     <span>Run Query</span>
-                    <span aria-hidden="true">→</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
                   </>
                 )}
               </button>
             </form>
 
+            {/* Collapsible Session Query History Strip */}
+            {isHistoryOpen && (
+              <div className="bg-[#0F1012] border border-white/[0.08] rounded-lg overflow-hidden">
+                <div className="px-4 py-2.5 bg-[#141518] border-b border-white/[0.08] flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <History className="w-3.5 h-3.5 text-[#8A8F98]" />
+                    <span className="text-[12.5px] font-medium text-[#F7F8F8]">
+                      Session Query History
+                    </span>
+                    <span className="text-[11.5px] text-[#5F646D] tabular-nums">
+                      ({history.length}/{MAX_HISTORY_ITEMS})
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {history.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleClearHistory}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11.5px] font-medium text-[#8A8F98] hover:text-[#E5484D] hover:bg-[#E5484D]/10 transition-colors"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        <span>Clear</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setIsHistoryOpen(false)}
+                      className="p-1 rounded text-[#8A8F98] hover:text-[#F7F8F8] hover:bg-white/[0.06] transition-colors"
+                      aria-label="Close session query history"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                {history.length === 0 ? (
+                  <div className="px-4 py-5 text-center text-[12.5px] text-[#8A8F98]">
+                    Your recent queries in this session will appear here for one-click re-run.
+                  </div>
+                ) : (
+                  <div className="divide-y divide-white/[0.06] max-h-[240px] overflow-y-auto">
+                    {history.map((item) => {
+                      const dotClass =
+                        item.status === 'verified'
+                          ? 'bg-[#34D399]'
+                          : item.status === 'clarification_required'
+                            ? 'bg-[#F59E0B]'
+                            : 'bg-[#E5484D]';
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          disabled={loading}
+                          onClick={() => {
+                            if (
+                              onSelectModel &&
+                              item.modelName &&
+                              item.modelName !== activeModelName
+                            ) {
+                              onSelectModel(item.modelName);
+                            }
+                            void executeQuestion(item.question, {
+                              openAudit: true,
+                              useFollowUp: false,
+                              modelOverride: item.modelName,
+                            });
+                          }}
+                          className="w-full px-4 py-2.5 flex items-center justify-between gap-4 text-left hover:bg-[#141518] transition-colors disabled:opacity-50"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span
+                              className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotClass}`}
+                              aria-hidden="true"
+                            />
+                            <span className="text-[13px] font-medium text-[#F7F8F8] truncate">
+                              {item.question}
+                            </span>
+                            {item.modelName &&
+                              item.modelName !== 'nusantara_commerce' && (
+                                <span className="px-1.5 py-0.5 rounded bg-[#141518] border border-white/[0.08] text-[10.5px] text-[#8A8F98] shrink-0">
+                                  {item.modelName}
+                                </span>
+                              )}
+                          </div>
+                          <div className="flex items-center gap-3 text-[11.5px] text-[#5F646D] tabular-nums shrink-0">
+                            <span className="hidden sm:inline">
+                              {item.rowCount} rows · {item.latencyMs.toFixed(0)} ms
+                            </span>
+                            <span>{formatTimestamp(item.timestamp)}</span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Dismissible Multi-Turn Follow-Up Context Pill & Quick Refinements */}
             {followUpPlan && (
               <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                <span className="inline-flex items-center gap-2 px-2.5 py-1 bg-[#141518] border border-white/[0.12] rounded text-[12px] font-bold text-[#F7F8F8]">
+                <span className="inline-flex items-center gap-2 px-2.5 py-1 bg-[#141518] border border-white/[0.08] rounded-md text-[12px] font-medium text-[#F7F8F8]">
                   <span
-                    className="w-2 h-2 bg-[#4EA7FC]/15 border border-white/[0.12] rounded shrink-0"
+                    className="w-1.5 h-1.5 rounded-full bg-[#34D399] shrink-0"
                     aria-hidden="true"
                   />
-                  <span>Follow-up context active</span>
-                  <span className="font-medium text-[#8A8F98] hidden md:inline">
+                  <span>Follow-up context</span>
+                  <span className="text-[#8A8F98] hidden md:inline">
                     ({summarizePlanContext(followUpPlan)})
                   </span>
                   <button
                     type="button"
                     onClick={() => setFollowUpPlan(null)}
-                    className="ml-1 inline-flex items-center gap-0.5 text-[#E5484D] hover:underline focus:outline-none"
+                    className="ml-1 inline-flex items-center gap-0.5 text-[#8A8F98] hover:text-[#E5484D] transition-colors focus:outline-none"
                     aria-label="Clear follow-up context"
                   >
-                    <span>Clear</span>
                     <X className="w-3 h-3" />
                   </button>
                 </span>
@@ -663,26 +1013,19 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
                         useFollowUp: true,
                       })
                     }
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#0F1012] border border-white/[0.08] hover:border-[#09090B] hover:bg-[#141518] text-[12px] font-bold text-[#F7F8F8] transition-colors disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#0F1012] border border-white/[0.08] hover:border-white/[0.18] hover:bg-[#141518] text-[12px] font-medium text-[#F7F8F8] transition-colors disabled:opacity-50"
                   >
-                    <CornerDownRight className="w-3 h-3 text-[#5E6AD2]" />
+                    <CornerDownRight className="w-3 h-3 text-[#4EA7FC]" />
                     <span>{fu.label}</span>
                   </button>
                 ))}
               </div>
             )}
 
-            {/* De-Noised Top-Level Scenario Trigger Chips (Always start fresh context) */}
+            {/* Scenario Trigger Chips (Always start fresh context) */}
             <div className="flex flex-wrap items-center gap-2">
               {scenarioChips.map((item) => {
                 const isSelected = response?.question === item.question;
-                const activeClasses =
-                  item.dotColor === '#4EA7FC'
-                    ? 'bg-[#4EA7FC]/15 text-[#F7F8F8] border border-white/[0.1] rounded-md '
-                    : item.dotColor === '#5E6AD2'
-                      ? 'bg-[#FFFFFF] text-[#08090A] border border-white/[0.1] rounded-md '
-                      : 'bg-[#09090B] text-[#FFFFFF] border border-white/[0.1] rounded-md ';
-
                 return (
                   <button
                     key={item.question}
@@ -694,41 +1037,21 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
                         useFollowUp: false,
                       })
                     }
-                    className={`inline-flex items-center gap-2 px-3 py-1.5 text-left transition-[border-color,box-shadow,transform,background-color] duration-100 ${
+                    className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-md border text-left transition-colors ${
                       isSelected
-                        ? activeClasses
-                        : 'bg-[#0F1012] text-[#F7F8F8] border border-white/[0.08] hover:border-[#09090B] hover: hover:-translate-x-[1px] hover:-translate-y-[1px] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none'
+                        ? 'bg-[#1A1B1F] border-white/[0.2] text-[#F7F8F8]'
+                        : 'bg-[#0F1012] border-white/[0.08] text-[#8A8F98] hover:text-[#F7F8F8] hover:border-white/[0.16] hover:bg-[#141518]'
                     }`}
                   >
                     <span
-                      className={`w-2 h-2 shrink-0 ${
-                        isSelected && item.dotColor !== '#4EA7FC'
-                          ? 'border border-[#FFFFFF]'
-                          : 'border border-white/[0.12] rounded'
-                      }`}
+                      className="w-1.5 h-1.5 rounded-full shrink-0"
                       style={{ backgroundColor: item.dotColor }}
                       aria-hidden="true"
                     />
-                    <span
-                      className={`text-[12px] font-bold shrink-0 ${
-                        isSelected
-                          ? item.dotColor === '#4EA7FC'
-                            ? 'text-[#F7F8F8]'
-                            : 'text-[#FFFFFF]'
-                          : 'text-[#8A8F98]'
-                      }`}
-                    >
+                    <span className="text-[11.5px] font-medium text-[#8A8F98] shrink-0">
                       {item.tag}
                     </span>
-                    <span
-                      className={`text-[12.5px] font-semibold ${
-                        isSelected
-                          ? item.dotColor === '#4EA7FC'
-                            ? 'text-[#F7F8F8]'
-                            : 'text-[#FFFFFF]'
-                          : 'text-[#F7F8F8]'
-                      }`}
-                    >
+                    <span className="text-[12.5px] font-medium text-[#F7F8F8]">
                       {item.question}
                     </span>
                   </button>
@@ -737,27 +1060,24 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
             </div>
           </section>
 
-          {/* Network Error Strip (Dark Obsidian) */}
+          {/* Network Error Strip */}
           {error && (
-            <div className="bg-[#09090B] border border-white/[0.1] rounded-md text-[#FFFFFF] px-5 py-4 flex items-start gap-3">
-              <span
-                className="w-2.5 h-2.5 bg-[#5E6AD2] border border-[#FFFFFF] shrink-0 mt-1"
-                aria-hidden="true"
-              />
+            <div className="bg-[#E5484D]/10 border border-[#E5484D]/30 rounded-lg text-[#F7F8F8] px-4 py-3.5 flex items-start gap-3">
+              <AlertTriangle className="w-4 h-4 text-[#E5484D] shrink-0 mt-0.5" />
               <div className="min-w-0">
-                <div className="text-[14px] font-bold text-[#FFFFFF]">
+                <div className="text-[13.5px] font-medium text-[#F7F8F8]">
                   Query request failed
                 </div>
-                <p className="text-[13.5px] text-[#D1D5DB] mt-0.5">{error}</p>
+                <p className="text-[13px] text-[#8A8F98] mt-0.5">{error}</p>
               </div>
             </div>
           )}
 
           {/* Loading State */}
           {loading && (
-            <div className="bg-[#141518] border border-white/[0.1] rounded-md px-5 py-5 flex items-center gap-3">
-              <Loader2 className="w-5 h-5 text-[#E5484D] animate-spin shrink-0" />
-              <span className="text-[14px] font-bold text-[#F7F8F8]">
+            <div className="bg-[#0F1012] border border-white/[0.08] rounded-lg px-5 py-4 flex items-center gap-3">
+              <Loader2 className="w-4 h-4 text-[#4EA7FC] animate-spin shrink-0" />
+              <span className="text-[13.5px] font-medium text-[#F7F8F8]">
                 Compiling semantic query plan and verifying SQL AST...
               </span>
             </div>
@@ -765,37 +1085,45 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
 
           {/* Query Results */}
           {response && !loading && (
-            <div className="space-y-6 animate-stage-fade">
+            <div className="space-y-5 animate-stage-fade">
               {response.status === 'verified' ? (
                 <>
-                  {/* Passive Result Summary Banner */}
-                  <div className="bg-[#141518] border border-white/[0.1] rounded-md px-5 py-4 flex flex-wrap items-center justify-between gap-4">
+                  {/* Verified Summary Banner */}
+                  <div className="bg-[#0F1012] border border-white/[0.08] rounded-lg px-5 py-4 flex flex-wrap items-center justify-between gap-4">
                     <div className="space-y-1.5 min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2.5">
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-[#4EA7FC]/15 border border-white/[0.12] rounded text-[12px] font-bold text-[#F7F8F8]">
+                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-[#34D399]/10 border border-[#34D399]/25 rounded-md text-[11.5px] font-medium text-[#34D399]">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
                           Verified by Semantic Layer
                         </span>
-                        <span className="text-[12.5px] font-semibold text-[#8A8F98] tabular-nums">
+                        <span className="text-[12px] text-[#8A8F98] tabular-nums">
                           {response.audit_trail.row_count} rows ·{' '}
                           {response.audit_trail.latency_ms.toFixed(1)} ms
                         </span>
                       </div>
-                      <p className="text-[15px] font-bold text-[#F7F8F8] leading-snug">
+                      <p className="text-[14.5px] font-medium text-[#F7F8F8] leading-snug">
                         {response.summary}
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-2.5 shrink-0">
+                    <div
+                      className="relative flex items-center gap-2 shrink-0"
+                      ref={pinPopoverRef}
+                    >
                       {pinState === 'pinned' ? (
                         <>
-                          <span className="inline-flex items-center gap-1.5 px-3 py-2 border border-white/[0.1] rounded-md bg-[#4EA7FC]/15 text-[#F7F8F8] text-[13px] font-bold">
-                            <Check className="w-4 h-4" />
-                            Pinned
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#34D399]/25 bg-[#34D399]/10 text-[#34D399] text-[12.5px] font-medium">
+                            <Check className="w-3.5 h-3.5" />
+                            <span>
+                              {pinnedBoardName
+                                ? `Pinned to ${pinnedBoardName}`
+                                : 'Pinned'}
+                            </span>
                           </span>
                           <button
                             type="button"
                             onClick={onNavigateDashboard}
-                            className="brutal-btn inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#0F1012] hover:bg-[#141518] text-[#F7F8F8] text-[13px] font-bold"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#141518] hover:bg-[#1A1B1F] border border-white/[0.08] text-[#F7F8F8] text-[12.5px] font-medium transition-colors"
                           >
                             <span>View Dashboard</span>
                             <ExternalLink className="w-3.5 h-3.5" />
@@ -804,9 +1132,11 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
                       ) : (
                         <button
                           type="button"
-                          onClick={handlePin}
+                          onClick={() => void openPinPicker()}
                           disabled={pinState === 'pinning'}
-                          className="brutal-btn-primary inline-flex items-center gap-2 px-4 py-2 disabled:opacity-60 text-[13px] font-bold"
+                          aria-expanded={pinPopoverOpen}
+                          aria-haspopup="dialog"
+                          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-md bg-[#FFFFFF] hover:bg-[#E5E7EB] text-[#08090A] disabled:opacity-60 text-[13px] font-medium transition-colors"
                         >
                           {pinState === 'pinning' ? (
                             <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -814,100 +1144,211 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
                             <Pin className="w-3.5 h-3.5" />
                           )}
                           <span>Pin to Dashboard</span>
+                          <ChevronDown className="w-3.5 h-3.5 opacity-70" />
                         </button>
+                      )}
+
+                      {/* Board Picker Popover */}
+                      {pinPopoverOpen && (
+                        <div
+                          role="dialog"
+                          aria-label="Choose dashboard board"
+                          className="absolute right-0 top-full mt-2 w-72 bg-[#0F1012] border border-white/[0.12] rounded-lg shadow-2xl z-30 overflow-hidden"
+                        >
+                          <div className="px-3.5 py-2.5 bg-[#141518] border-b border-white/[0.08] flex items-center justify-between">
+                            <span className="text-[12px] font-medium text-[#F7F8F8]">
+                              Pin to dashboard board
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setPinPopoverOpen(false)}
+                              className="p-0.5 text-[#8A8F98] hover:text-[#F7F8F8]"
+                              aria-label="Close board picker"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+
+                          <div className="p-1.5 max-h-52 overflow-y-auto space-y-0.5">
+                            {loadingBoards ? (
+                              <div className="px-3 py-4 flex items-center justify-center gap-2 text-[12px] text-[#8A8F98]">
+                                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#4EA7FC]" />
+                                <span>Loading boards...</span>
+                              </div>
+                            ) : (
+                              boards.map((board) => (
+                                <button
+                                  key={board.id}
+                                  type="button"
+                                  disabled={pinState === 'pinning'}
+                                  onClick={() =>
+                                    void handlePinToBoard(board.id, board.name)
+                                  }
+                                  className="w-full px-2.5 py-2 rounded-md text-left hover:bg-[#1A1B1F] flex items-center justify-between gap-2 transition-colors disabled:opacity-50"
+                                >
+                                  <div className="min-w-0">
+                                    <div className="text-[12.5px] font-medium text-[#F7F8F8] truncate">
+                                      {board.name}
+                                    </div>
+                                    {board.is_default && (
+                                      <div className="text-[10.5px] text-[#5F646D]">
+                                        Default board
+                                      </div>
+                                    )}
+                                  </div>
+                                  <span className="px-1.5 py-0.5 rounded bg-[#141518] border border-white/[0.06] text-[11px] text-[#8A8F98] tabular-nums shrink-0">
+                                    {board.card_count}
+                                  </span>
+                                </button>
+                              ))
+                            )}
+                          </div>
+
+                          <form
+                            onSubmit={handleCreateBoardAndPin}
+                            className="p-2 border-t border-white/[0.08] bg-[#141518]/60 flex items-center gap-1.5"
+                          >
+                            <input
+                              type="text"
+                              value={newBoardName}
+                              onChange={(e) => setNewBoardName(e.target.value)}
+                              placeholder="New board name..."
+                              className="flex-1 min-w-0 px-2.5 py-1.5 bg-[#0F1012] border border-white/[0.08] focus:border-white/[0.2] rounded-md text-[12px] text-[#F7F8F8] placeholder:text-[#5F646D] focus:outline-none"
+                            />
+                            <button
+                              type="submit"
+                              disabled={
+                                creatingBoard || !newBoardName.trim()
+                              }
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[#FFFFFF] hover:bg-[#E5E7EB] text-[#08090A] disabled:opacity-40 text-[12px] font-medium shrink-0 transition-colors"
+                            >
+                              {creatingBoard ? (
+                                <Loader2 className="w-3 h-3 animate-spin" />
+                              ) : (
+                                <Plus className="w-3 h-3" />
+                              )}
+                              <span>Create</span>
+                            </button>
+                          </form>
+                        </div>
                       )}
                     </div>
                   </div>
 
                   {pinError && (
-                    <div className="bg-[#E5484D]/10 border border-white/[0.1] rounded-md px-4 py-2.5 text-[13px] font-bold text-[#F7F8F8] flex items-center gap-2">
-                      <span
-                        className="w-2 h-2 bg-[#5E6AD2] border border-white/[0.12] rounded shrink-0"
-                        aria-hidden="true"
-                      />
+                    <div className="bg-[#E5484D]/10 border border-[#E5484D]/25 rounded-lg px-4 py-2.5 text-[12.5px] font-medium text-[#FCA5A5] flex items-center gap-2">
+                      <AlertTriangle className="w-3.5 h-3.5 text-[#E5484D] shrink-0" />
                       <span>{pinError}</span>
                     </div>
                   )}
 
-                  {/* Chart Card with Export CSV / Export PNG + Interactive Drill-Down */}
-                  <section className="bg-[#0F1012] border border-white/[0.08] overflow-hidden">
-                    <div className="px-5 py-4 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
+                  {/* Chart Card with Chart-Type Switcher, Export CSV/PNG + Interactive Drill-Down */}
+                  <section className="bg-[#0F1012] border border-white/[0.08] rounded-lg overflow-hidden">
+                    <div className="px-5 py-3.5 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
                       <div className="min-w-0">
-                        <h2 className="font-display text-[17.5px] font-bold text-[#F7F8F8] truncate">
+                        <h2 className="font-display text-[15.5px] font-semibold text-[#F7F8F8] tracking-[-0.015em] truncate">
                           {response.chart_spec?.title || 'Query visualization'}
                         </h2>
-                        {supportsPngExport && (
-                          <p className="text-[12px] font-medium text-[#8A8F98] mt-0.5">
-                            Click any bar or point to drill down into that slice
+                        {supportsVisualInteraction && (
+                          <p className="text-[12px] text-[#5F646D] mt-0.5">
+                            Click any data point or slice to drill down
                           </p>
                         )}
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        {/* Segmented Chart-Type Switcher */}
+                        {canSwitchChartType && (
+                          <div
+                            className="inline-flex items-center p-0.5 bg-[#141518] border border-white/[0.08] rounded-md"
+                            role="group"
+                            aria-label="Visualization type"
+                          >
+                            {CHART_SWITCHER_OPTIONS.map((opt) => {
+                              const active = effectiveChartType === opt.id;
+                              return (
+                                <button
+                                  key={opt.id}
+                                  type="button"
+                                  onClick={() => setChartTypeOverride(opt.id)}
+                                  aria-pressed={active}
+                                  className={`px-2.5 py-1 rounded text-[11.5px] font-medium transition-colors ${
+                                    active
+                                      ? 'bg-[#24262C] text-[#F7F8F8]'
+                                      : 'text-[#8A8F98] hover:text-[#F7F8F8]'
+                                  }`}
+                                >
+                                  {opt.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+
                         {response.data.length > 0 && (
                           <button
                             type="button"
                             onClick={handleExportCsv}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#0F1012] hover:bg-[#141518] border border-white/[0.08] hover:border-[#09090B] text-[12px] font-bold text-[#F7F8F8] transition-colors"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#141518] hover:bg-[#1A1B1F] border border-white/[0.08] text-[12px] font-medium text-[#F7F8F8] transition-colors"
                           >
                             {exportFeedback === 'csv' ? (
-                              <Check className="w-3.5 h-3.5 text-[#4EA7FC]" />
+                              <Check className="w-3.5 h-3.5 text-[#34D399]" />
                             ) : (
                               <Download className="w-3.5 h-3.5 text-[#8A8F98]" />
                             )}
                             <span>
-                              {exportFeedback === 'csv' ? 'CSV Saved' : 'Export CSV'}
+                              {exportFeedback === 'csv' ? 'Saved' : 'CSV'}
                             </span>
                           </button>
                         )}
 
-                        {supportsPngExport && (
+                        {supportsVisualInteraction && (
                           <button
                             type="button"
                             onClick={handleExportPng}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#0F1012] hover:bg-[#141518] border border-white/[0.08] hover:border-[#09090B] text-[12px] font-bold text-[#F7F8F8] transition-colors"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#141518] hover:bg-[#1A1B1F] border border-white/[0.08] text-[12px] font-medium text-[#F7F8F8] transition-colors"
                           >
                             {exportFeedback === 'png' ? (
-                              <Check className="w-3.5 h-3.5 text-[#4EA7FC]" />
+                              <Check className="w-3.5 h-3.5 text-[#34D399]" />
                             ) : (
                               <ImageDown className="w-3.5 h-3.5 text-[#8A8F98]" />
                             )}
                             <span>
-                              {exportFeedback === 'png' ? 'PNG Saved' : 'Export PNG'}
+                              {exportFeedback === 'png' ? 'Saved' : 'PNG'}
                             </span>
                           </button>
                         )}
 
-                        {response.chart_spec && (
-                          <span className="px-2.5 py-1 bg-[#141518] border border-white/[0.12] rounded text-[12px] font-bold text-[#F7F8F8]">
-                            {CHART_TYPE_LABELS[response.chart_spec.chart_type] ??
-                              response.chart_spec.chart_type}
+                        {!canSwitchChartType && response.chart_spec && (
+                          <span className="px-2.5 py-1 rounded-md bg-[#141518] border border-white/[0.08] text-[11.5px] font-medium text-[#8A8F98]">
+                            {CHART_TYPE_LABELS[effectiveChartType] ??
+                              effectiveChartType}
                           </span>
                         )}
                       </div>
                     </div>
 
-                    {/* Tier A — Docked Partial Period Strip */}
+                    {/* Docked Sanity / Partial Period Warnings */}
                     {editorialWarnings.length > 0 && (
-                      <div className="divide-y divide-white/[0.06] border-b border-white/[0.08] bg-[#E5484D]/10">
+                      <div className="divide-y divide-white/[0.06] border-b border-white/[0.08] bg-[#E5484D]/[0.07]">
                         {editorialWarnings.map((warn, idx) => (
                           <div
                             key={`${warn.label}-${idx}`}
                             className="px-5 py-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5"
                           >
-                            <div className="flex items-center gap-2.5 shrink-0">
+                            <div className="flex items-center gap-2 shrink-0">
                               <span
-                                className="inline-flex h-2 w-2 bg-[#5E6AD2] border border-white/[0.12] rounded shrink-0"
+                                className="inline-flex h-1.5 w-1.5 rounded-full bg-[#E5484D] shrink-0"
                                 aria-hidden="true"
                               />
-                              <span className="text-[13px] font-bold text-[#F7F8F8]">
+                              <span className="text-[12.5px] font-medium text-[#F7F8F8]">
                                 {warn.label}
                               </span>
-                              <span className="px-2 py-0.5 bg-[#0F1012] border border-white/[0.12] rounded text-[12px] font-bold text-[#F7F8F8] tabular-nums">
+                              <span className="px-2 py-0.5 rounded bg-[#0F1012] border border-[#E5484D]/25 text-[11.5px] font-medium text-[#FCA5A5] tabular-nums">
                                 {warn.pill}
                               </span>
                             </div>
-                            <p className="text-[13px] font-medium text-[#8A8F98] leading-snug">
+                            <p className="text-[12.5px] text-[#8A8F98] leading-snug">
                               {warn.message}
                             </p>
                           </div>
@@ -922,65 +1363,67 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
                         columns={response.columns}
                         data={response.data}
                         hasPartialPeriod={partialPeriodActive}
+                        chartTypeOverride={chartTypeOverride}
                         onDrillDown={
-                          supportsPngExport ? handleDrillDown : undefined
+                          supportsVisualInteraction ? handleDrillDown : undefined
                         }
                       />
                     </div>
                   </section>
 
-                  {/* Passive Sortable Data Table */}
+                  {/* Sortable Data Table */}
                   {response.data.length > 0 &&
-                    response.chart_spec?.chart_type !== 'table' && (
+                    effectiveChartType !== 'table' && (
                       <section className="space-y-3">
                         <div className="flex items-center justify-between">
-                          <h3 className="font-display text-[16px] font-bold text-[#F7F8F8]">
+                          <h3 className="font-display text-[14.5px] font-semibold text-[#F7F8F8]">
                             Verified data table{' '}
-                            <span className="text-[13px] font-semibold text-[#8A8F98] tabular-nums">
+                            <span className="text-[12.5px] font-normal text-[#8A8F98] tabular-nums">
                               ({response.data.length} rows)
                             </span>
                           </h3>
                           <button
                             type="button"
                             onClick={() => setShowTableSection((prev) => !prev)}
-                            className="brutal-chip px-3 py-1 bg-[#0F1012] hover:bg-[#4EA7FC]/15 text-[12.5px] font-bold text-[#F7F8F8]"
+                            className="px-2.5 py-1 rounded-md bg-[#141518] hover:bg-[#1A1B1F] border border-white/[0.08] text-[12px] font-medium text-[#8A8F98] hover:text-[#F7F8F8] transition-colors"
                           >
                             {showTableSection ? 'Hide table' : 'Show table'}
                           </button>
                         </div>
 
                         {showTableSection && (
-                          <div className="overflow-x-auto bg-[#0F1012] border border-white/[0.1] rounded-md">
+                          <div className="overflow-x-auto bg-[#0F1012] border border-white/[0.08] rounded-lg">
                             <table className="w-full text-left border-collapse">
                               <thead>
                                 <tr className="bg-[#141518] border-b border-white/[0.08]">
                                   {response.columns.map((col) => {
                                     const numeric =
-                                      col.is_metric || isNumericFormat(col.format);
+                                      col.is_metric ||
+                                      isNumericFormat(col.format);
                                     const isSorted = sortCol === col.key;
                                     return (
                                       <th
                                         key={col.key}
-                                        className={`px-4 py-3 text-[12.5px] font-bold text-[#F7F8F8] whitespace-nowrap ${
+                                        className={`px-4 py-2.5 text-[12px] font-medium text-[#8A8F98] whitespace-nowrap ${
                                           numeric ? 'text-right' : 'text-left'
                                         }`}
                                       >
                                         <button
                                           type="button"
                                           onClick={() => handleSort(col.key)}
-                                          className={`inline-flex items-center gap-1.5 hover:text-[#E5484D] transition-colors duration-150 ${
+                                          className={`inline-flex items-center gap-1.5 hover:text-[#F7F8F8] transition-colors ${
                                             numeric ? 'flex-row-reverse' : ''
                                           }`}
                                         >
                                           <span>{col.label}</span>
                                           {isSorted ? (
                                             sortDir === 'asc' ? (
-                                              <ArrowUp className="w-3.5 h-3.5 text-[#E5484D]" />
+                                              <ArrowUp className="w-3.5 h-3.5 text-[#4EA7FC]" />
                                             ) : (
-                                              <ArrowDown className="w-3.5 h-3.5 text-[#E5484D]" />
+                                              <ArrowDown className="w-3.5 h-3.5 text-[#4EA7FC]" />
                                             )
                                           ) : (
-                                            <ArrowUpDown className="w-3.5 h-3.5 text-[#8A8F98]" />
+                                            <ArrowUpDown className="w-3 h-3 text-[#5F646D]" />
                                           )}
                                         </button>
                                       </th>
@@ -992,21 +1435,25 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
                                 {sortedRows.map((row, idx) => (
                                   <tr
                                     key={idx}
-                                    className="hover:bg-[#141518] transition-colors duration-150"
+                                    className="hover:bg-[#141518] transition-colors"
                                   >
                                     {response.columns.map((col) => {
                                       const numeric =
-                                        col.is_metric || isNumericFormat(col.format);
+                                        col.is_metric ||
+                                        isNumericFormat(col.format);
                                       return (
                                         <td
                                           key={col.key}
-                                          className={`px-4 py-2.5 text-[13.5px] whitespace-nowrap ${
+                                          className={`px-4 py-2.5 text-[13px] whitespace-nowrap ${
                                             numeric
-                                              ? 'text-right font-bold text-[#F7F8F8] tabular-nums'
-                                              : 'text-left font-medium text-[#F7F8F8]'
+                                              ? 'text-right font-medium text-[#F7F8F8] tabular-nums'
+                                              : 'text-left text-[#D1D5DB]'
                                           }`}
                                         >
-                                          {formatValue(row[col.key], col.format)}
+                                          {formatValue(
+                                            row[col.key],
+                                            col.format
+                                          )}
                                         </td>
                                       );
                                     })}
@@ -1020,11 +1467,11 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
                     )}
                 </>
               ) : (
-                /* Tier B — Deep Obsidian Interception Panel */
-                <section className="bg-[#09090B] border border-white/[0.1] rounded-md text-[#FFFFFF] p-6 sm:p-7 space-y-5">
+                /* Interception / Graceful Refusal Panel */
+                <section className="bg-[#0F1012] border border-[#E5484D]/30 rounded-lg text-[#F7F8F8] p-6 space-y-5">
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <span className="inline-flex items-center gap-2 px-3 py-1 bg-[#5E6AD2] border-2 border-[#FFFFFF] text-[#FFFFFF] text-[13px] font-bold">
-                      <ShieldAlert className="w-4 h-4 shrink-0" />
+                    <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#E5484D]/15 border border-[#E5484D]/30 text-[#FCA5A5] text-[12.5px] font-medium">
+                      <ShieldAlert className="w-4 h-4 shrink-0 text-[#E5484D]" />
                       {response.status === 'guardrail_blocked'
                         ? 'AST Guardrail Blocked'
                         : response.status === 'clarification_required'
@@ -1032,7 +1479,7 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
                           : 'Metric Out of Scope'}
                     </span>
 
-                    <span className="text-[13px] font-bold text-[#D1D5DB] tabular-nums">
+                    <span className="text-[12px] text-[#8A8F98] tabular-nums">
                       {response.status === 'guardrail_blocked'
                         ? 'Gate 3 · 0 rows touched'
                         : 'Gate 1 · 0 rows touched'}{' '}
@@ -1040,21 +1487,21 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
                     </span>
                   </div>
 
-                  <div className="space-y-2">
-                    <h2 className="font-display text-[21px] font-bold text-[#FFFFFF]">
+                  <div className="space-y-1.5">
+                    <h2 className="font-display text-[18px] font-semibold text-[#F7F8F8] tracking-[-0.015em]">
                       {response.status === 'guardrail_blocked'
                         ? 'Request intercepted by SQL AST security policy'
                         : response.status === 'clarification_required'
                           ? 'Ambiguous business metric detected'
                           : 'Metric not governed in Semantic Layer'}
                     </h2>
-                    <p className="text-[14.5px] text-[#D1D5DB] leading-relaxed max-w-[64ch]">
+                    <p className="text-[13.5px] text-[#8A8F98] leading-relaxed max-w-[66ch]">
                       {response.summary}
                     </p>
                   </div>
 
                   {response.status === 'guardrail_blocked' && (
-                    <pre className="sql-code-block-dark px-4 py-3.5 overflow-x-auto whitespace-pre-wrap break-words">
+                    <pre className="bg-[#0B0C0E] border border-white/[0.08] rounded-md font-mono text-[12px] leading-relaxed px-4 py-3.5 overflow-x-auto whitespace-pre-wrap break-words">
                       <code>
                         {renderHighlightedSqlSnippet(
                           response.audit_trail.compiled_sql || response.question
@@ -1064,18 +1511,18 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
                   )}
 
                   {editorialWarnings.length > 0 && (
-                    <div className="divide-y-2 divide-[#27272A] border-t-2 border-[#27272A] pt-2">
+                    <div className="divide-y divide-white/[0.06] border-t border-white/[0.08] pt-2">
                       {editorialWarnings.map((w, idx) => (
                         <div
                           key={`${w.label}-${idx}`}
-                          className="py-2.5 text-[13px] text-[#D1D5DB] flex items-start gap-2.5"
+                          className="py-2.5 text-[12.5px] text-[#8A8F98] flex items-start gap-2.5"
                         >
                           <span
-                            className="w-2.5 h-2.5 bg-[#5E6AD2] border border-[#FFFFFF] shrink-0 mt-1"
+                            className="w-1.5 h-1.5 rounded-full bg-[#E5484D] shrink-0 mt-1.5"
                             aria-hidden="true"
                           />
                           <div>
-                            <span className="font-bold text-[#FFFFFF]">
+                            <span className="font-medium text-[#F7F8F8]">
                               {w.label}:
                             </span>{' '}
                             <span>{w.message}</span>
@@ -1086,11 +1533,11 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
                   )}
 
                   {response.suggestions.length > 0 && (
-                    <div className="pt-4 border-t-2 border-[#27272A] space-y-3">
-                      <div className="text-[13px] font-bold text-[#9CA3AF]">
+                    <div className="pt-4 border-t border-white/[0.08] space-y-3">
+                      <div className="text-[12px] font-medium text-[#8A8F98]">
                         Recover with a governed query
                       </div>
-                      <div className="flex flex-wrap gap-2.5">
+                      <div className="flex flex-wrap gap-2">
                         {response.suggestions.map((rawItem, idx) => {
                           const s = normalizeSuggestion(rawItem);
                           if (!s.question) return null;
@@ -1104,14 +1551,14 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
                                   useFollowUp: false,
                                 })
                               }
-                              className="brutal-btn-on-dark inline-flex items-center gap-2 px-3.5 py-2 bg-[#141417] hover:bg-[#0F1012] text-[#FFFFFF] hover:text-[#F7F8F8] text-[13px] font-bold"
+                              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-[#141518] hover:bg-[#1A1B1F] border border-white/[0.1] hover:border-white/[0.2] text-[#F7F8F8] text-[12.5px] font-medium transition-colors"
                             >
                               <span
-                                className="w-2 h-2 bg-[#4EA7FC]/15 shrink-0"
+                                className="w-1.5 h-1.5 rounded-full bg-[#4EA7FC] shrink-0"
                                 aria-hidden="true"
                               />
                               <span>{s.label}</span>
-                              <ArrowRight className="w-3.5 h-3.5" />
+                              <ArrowRight className="w-3.5 h-3.5 text-[#8A8F98]" />
                             </button>
                           );
                         })}
@@ -1125,7 +1572,7 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
         </div>
       </div>
 
-      {/* Smoothly Sliding Verification & Audit Trail Drawer */}
+      {/* Verification & Audit Trail Drawer */}
       <AuditTrailDrawer
         auditTrail={response?.audit_trail ?? null}
         status={response?.status ?? null}

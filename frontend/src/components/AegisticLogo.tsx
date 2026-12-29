@@ -17,7 +17,7 @@ export const AegisticLogo: React.FC<AegisticLogoProps> = ({
 
   const content = (
     <span className="inline-flex items-center gap-2.5 select-none">
-      {/* Minimal Geometric "A" Apex Monogram */}
+      {/* Aegistic BI Emblem: Aegistic "A" Apex + Profit-Green Ascending Trend Arrow */}
       <svg
         width={iconPx}
         height={iconPx}
@@ -37,20 +37,35 @@ export const AegisticLogo: React.FC<AegisticLogoProps> = ({
           stroke="rgba(255,255,255,0.14)"
           strokeWidth="1.25"
         />
-        {/* Clean architectural A-apex */}
+        {/* Architectural Aegistic A-apex */}
         <path
-          d="M16 7.5L8.75 23.5H12.1L16 14.4L19.9 23.5H23.25L16 7.5Z"
+          d="M15.2 7.5L8.2 23.5H11.5L15.2 14.6L18.9 23.5H22.2L15.2 7.5Z"
           fill="#F7F8F8"
+          fillOpacity="0.94"
         />
-        {/* Subtle Linear-indigo precision crossbar */}
-        <rect x="13.2" y="19.2" width="5.6" height="2.2" rx="1.1" fill="#5E6AD2" />
+        {/* Profit-green ascending trend vector */}
+        <path
+          d="M7.5 21.5L13.5 17.6L16.7 19.6L23.4 10.2"
+          stroke="#34D399"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        {/* Crisp upward arrow head */}
+        <path
+          d="M19.4 10.2H23.6V14.4"
+          stroke="#34D399"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
       </svg>
 
       <span className="flex flex-col text-left leading-none">
         <span
           className={`font-display ${wordmarkClass} font-semibold tracking-[-0.03em] text-[#F7F8F8]`}
         >
-          AegisticBI
+          Aegistic BI
         </span>
         {showSubtitle && (
           <span className="text-[11px] font-normal tracking-[-0.01em] text-[#8A8F98] mt-1">
@@ -67,7 +82,7 @@ export const AegisticLogo: React.FC<AegisticLogoProps> = ({
         type="button"
         onClick={onClick}
         className="inline-flex items-center focus:outline-none hover:opacity-85 transition-opacity"
-        aria-label="AegisticBI Home"
+        aria-label="Aegistic BI Home"
       >
         {content}
       </button>

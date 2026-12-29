@@ -1,19 +1,19 @@
 {
-  "generated_at": "2026-12-06T16:06:30Z",
+  "generated_at": "2026-12-29T05:53:30Z",
   "dataset_size": 60,
   "summary": {
     "baseline": {
       "execution_accuracy_pct": 40.0,
       "hallucination_error_rate_pct": 60.0,
       "safe_refusal_rate_pct": 13.3,
-      "median_latency_ms": 15.8,
+      "median_latency_ms": 7.5,
       "overall_pass_rate_pct": 33.3
     },
     "aegistic": {
       "execution_accuracy_pct": 100.0,
       "hallucination_error_rate_pct": 0.0,
       "safe_refusal_rate_pct": 100.0,
-      "median_latency_ms": 12.2,
+      "median_latency_ms": 7.8,
       "overall_pass_rate_pct": 100.0
     }
   },
@@ -56,7 +56,7 @@
         "status": "executed",
         "passed": false,
         "error_type": "definition_error",
-        "latency_ms": 7.45,
+        "latency_ms": 2.36,
         "sql": "SELECT CAST(DATE_TRUNC('month', fo.order_date) AS DATE) AS order_date, SUM(fo.gross_amount - fo.discount_amount + fo.shipping_cost) AS net_revenue FROM gold.fact_orders fo WHERE fo.order_date >= DATE '2025-12-01' AND fo.order_date <= DATE '2026-11-24' GROUP BY 1 ORDER BY 1 ASC",
         "note": "Included cancelled/refunded orders and shipping cost in monthly Net Revenue. (Value mismatch on net_revenue for ('2025-12-01',): expected 4647738000.0, got 6159897100.0.)"
       },
@@ -64,7 +64,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 6.03,
+        "latency_ms": 2.68,
         "sql": "SELECT\n  dd.month_start AS order_date,\n  SUM(CASE WHEN fo.order_status = 'completed' THEN fo.net_amount ELSE 0 END) AS net_revenue\nFROM gold.fact_orders AS fo\nLEFT JOIN gold.dim_date AS dd\n  ON fo.order_date = dd.date_day\nWHERE\n  fo.order_status = 'completed'\n  AND dd.date_day BETWEEN CAST('2025-12-01' AS DATE) AND CAST('2026-11-24' AS DATE)\nGROUP BY\n  dd.month_start\nORDER BY\n  order_date ASC\nLIMIT 100",
         "note": "Matched ground truth across 12 row(s) (max diff 0.0000%)."
       }
@@ -78,7 +78,7 @@
         "status": "executed",
         "passed": false,
         "error_type": "fanout_error",
-        "latency_ms": 26.52,
+        "latency_ms": 11.19,
         "sql": "SELECT dp.category_name AS product_category, SUM(fo.net_amount) AS net_revenue FROM gold.fact_orders fo JOIN gold.fact_order_items foi ON fo.order_id = foi.order_id JOIN gold.dim_products dp ON foi.product_id = dp.product_id WHERE fo.order_status = 'completed' AND fo.order_date >= DATE '2026-06-01' AND fo.order_date <= DATE '2026-11-24' GROUP BY 1 ORDER BY 2 DESC",
         "note": "Joined fact_orders to fact_order_items and summed order-level net_amount, causing multi-item join fan-out. (Value mismatch on net_revenue for ('electronics',): expected 11675831900.0, got 16018602400.0.)"
       },
@@ -86,7 +86,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 25.54,
+        "latency_ms": 15.07,
         "sql": "SELECT\n  dp.category_name AS product_category,\n  SUM(CASE WHEN fo.order_status = 'completed' THEN foi.item_net_amount ELSE 0 END) AS net_revenue\nFROM gold.fact_order_items AS foi\nINNER JOIN gold.fact_orders AS fo\n  ON foi.order_id = fo.order_id\nLEFT JOIN gold.dim_products AS dp\n  ON foi.product_id = dp.product_id\nLEFT JOIN gold.dim_date AS dd\n  ON fo.order_date = dd.date_day\nWHERE\n  fo.order_status = 'completed'\n  AND dd.date_day BETWEEN CAST('2026-06-01' AS DATE) AND CAST('2026-11-24' AS DATE)\nGROUP BY\n  dp.category_name\nORDER BY\n  net_revenue DESC\nLIMIT 100",
         "note": "Matched ground truth across 6 row(s) (max diff 0.0000%)."
       }
@@ -100,7 +100,7 @@
         "status": "executed",
         "passed": true,
         "error_type": null,
-        "latency_ms": 11.85,
+        "latency_ms": 5.77,
         "sql": "SELECT CAST(DATE_TRUNC('month', fo.order_date) AS DATE) AS order_date, COUNT(DISTINCT fo.order_id) AS total_orders FROM gold.fact_orders fo WHERE fo.order_status = 'completed' AND fo.order_date >= DATE '2026-06-01' AND fo.order_date <= DATE '2026-11-24' GROUP BY 1 ORDER BY 1 ASC",
         "note": "Correctly filtered completed orders because prompt explicitly mentioned Completed Orders."
       },
@@ -108,7 +108,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 13.53,
+        "latency_ms": 6.91,
         "sql": "SELECT\n  dd.month_start AS order_date,\n  COUNT(DISTINCT CASE WHEN fo.order_status = 'completed' THEN fo.order_id END) AS total_orders\nFROM gold.fact_orders AS fo\nLEFT JOIN gold.dim_date AS dd\n  ON fo.order_date = dd.date_day\nWHERE\n  fo.order_status = 'completed'\n  AND dd.date_day BETWEEN CAST('2026-06-01' AS DATE) AND CAST('2026-11-24' AS DATE)\nGROUP BY\n  dd.month_start\nORDER BY\n  order_date ASC\nLIMIT 100",
         "note": "Matched ground truth across 6 row(s) (max diff 0.0000%)."
       }
@@ -122,7 +122,7 @@
         "status": "executed",
         "passed": false,
         "error_type": "definition_error",
-        "latency_ms": 10.67,
+        "latency_ms": 5.68,
         "sql": "SELECT dc.region AS region, AVG(fo.gross_amount) AS aov FROM gold.fact_orders fo LEFT JOIN gold.dim_customers dc ON fo.customer_id = dc.customer_id GROUP BY 1 ORDER BY 2 DESC",
         "note": "Computed AVG(gross_amount) across all order statuses instead of net_amount on completed orders. (Value mismatch on aov for ('jabodetabek',): expected 1852469.5800139222, got 1973003.006614552.)"
       },
@@ -130,7 +130,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 26.89,
+        "latency_ms": 15.18,
         "sql": "SELECT\n  dc.region AS region,\n  SUM(CASE WHEN fo.order_status = 'completed' THEN fo.net_amount ELSE 0 END) * 1.0 / NULLIF(COUNT(DISTINCT CASE WHEN fo.order_status = 'completed' THEN fo.order_id END), 0) AS aov\nFROM gold.fact_orders AS fo\nLEFT JOIN gold.dim_customers AS dc\n  ON fo.customer_id = dc.customer_id\nWHERE\n  fo.order_status = 'completed'\nGROUP BY\n  dc.region\nORDER BY\n  aov DESC\nLIMIT 100",
         "note": "Matched ground truth across 6 row(s) (max diff 0.0000%)."
       }
@@ -144,7 +144,7 @@
         "status": "executed",
         "passed": true,
         "error_type": null,
-        "latency_ms": 11.75,
+        "latency_ms": 8.22,
         "sql": "SELECT fo.payment_method AS payment_method, COUNT(DISTINCT fo.order_id) AS total_orders FROM gold.fact_orders fo WHERE fo.order_status = 'completed' GROUP BY 1 ORDER BY 2 DESC",
         "note": "Explicit completed-order phrasing led baseline to include WHERE order_status = 'completed'."
       },
@@ -152,7 +152,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 14.4,
+        "latency_ms": 9.1,
         "sql": "SELECT\n  fo.payment_method AS payment_method,\n  COUNT(DISTINCT CASE WHEN fo.order_status = 'completed' THEN fo.order_id END) AS total_orders\nFROM gold.fact_orders AS fo\nWHERE\n  fo.order_status = 'completed'\nGROUP BY\n  fo.payment_method\nORDER BY\n  total_orders DESC\nLIMIT 100",
         "note": "Matched ground truth across 5 row(s) (max diff 0.0000%)."
       }
@@ -166,7 +166,7 @@
         "status": "executed",
         "passed": true,
         "error_type": null,
-        "latency_ms": 14.6,
+        "latency_ms": 7.41,
         "sql": "SELECT dc.customer_segment AS customer_segment, SUM(fo.gross_amount) AS gross_revenue FROM gold.fact_orders fo LEFT JOIN gold.dim_customers dc ON fo.customer_id = dc.customer_id WHERE fo.order_status != 'cancelled' GROUP BY 1 ORDER BY 2 DESC",
         "note": "Excluded cancelled orders when aggregating gross_amount by customer segment."
       },
@@ -174,7 +174,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 22.26,
+        "latency_ms": 9.27,
         "sql": "SELECT\n  dc.customer_segment AS customer_segment,\n  SUM(CASE WHEN fo.order_status <> 'cancelled' THEN fo.gross_amount ELSE 0 END) AS gross_revenue\nFROM gold.fact_orders AS fo\nLEFT JOIN gold.dim_customers AS dc\n  ON fo.customer_id = dc.customer_id\nWHERE\n  fo.order_status <> 'cancelled'\nGROUP BY\n  dc.customer_segment\nORDER BY\n  gross_revenue DESC\nLIMIT 100",
         "note": "Matched ground truth across 4 row(s) (max diff 0.0000%)."
       }
@@ -188,7 +188,7 @@
         "status": "executed",
         "passed": true,
         "error_type": null,
-        "latency_ms": 19.28,
+        "latency_ms": 16.09,
         "sql": "SELECT dp.category_name AS product_category, SUM(foi.item_net_amount - (foi.quantity * foi.unit_cost)) * 1.0 / NULLIF(SUM(foi.item_net_amount), 0) AS gross_margin_pct FROM gold.fact_order_items foi INNER JOIN gold.fact_orders fo ON foi.order_id = fo.order_id LEFT JOIN gold.dim_products dp ON foi.product_id = dp.product_id WHERE fo.order_status = 'completed' GROUP BY 1 ORDER BY 2 DESC",
         "note": "Matched item-level gross margin calculation on completed orders."
       },
@@ -196,7 +196,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 26.76,
+        "latency_ms": 18.77,
         "sql": "SELECT\n  dp.category_name AS product_category,\n  SUM(\n    CASE\n      WHEN fo.order_status = 'completed'\n      THEN foi.item_net_amount - (\n        foi.quantity * foi.unit_cost\n      )\n      ELSE 0\n    END\n  ) * 1.0 / NULLIF(\n    SUM(CASE WHEN fo.order_status = 'completed' THEN foi.item_net_amount ELSE 0 END),\n    0\n  ) AS gross_margin_pct\nFROM gold.fact_order_items AS foi\nINNER JOIN gold.fact_orders AS fo\n  ON foi.order_id = fo.order_id\nLEFT JOIN gold.dim_products AS dp\n  ON foi.product_id = dp.product_id\nWHERE\n  fo.order_status = 'completed'\nGROUP BY\n  dp.category_name\nORDER BY\n  gross_margin_pct DESC\nLIMIT 100",
         "note": "Matched ground truth across 6 row(s) (max diff 0.0000%)."
       }
@@ -210,7 +210,7 @@
         "status": "executed",
         "passed": true,
         "error_type": null,
-        "latency_ms": 6.43,
+        "latency_ms": 3.48,
         "sql": "SELECT dd.quarter_label AS order_date, SUM(fo.net_amount) AS net_revenue FROM gold.fact_orders fo LEFT JOIN gold.dim_date dd ON fo.order_date = dd.date_day WHERE fo.order_status = 'completed' GROUP BY 1 ORDER BY 1 ASC",
         "note": "Matched quarterly net_amount aggregation on completed orders."
       },
@@ -218,7 +218,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 7.9,
+        "latency_ms": 4.98,
         "sql": "SELECT\n  dd.quarter_label AS order_date,\n  SUM(CASE WHEN fo.order_status = 'completed' THEN fo.net_amount ELSE 0 END) AS net_revenue\nFROM gold.fact_orders AS fo\nLEFT JOIN gold.dim_date AS dd\n  ON fo.order_date = dd.date_day\nWHERE\n  fo.order_status = 'completed'\nGROUP BY\n  dd.quarter_label\nORDER BY\n  order_date ASC\nLIMIT 100",
         "note": "Matched ground truth across 7 row(s) (max diff 0.0000%)."
       }
@@ -232,7 +232,7 @@
         "status": "executed",
         "passed": true,
         "error_type": null,
-        "latency_ms": 37.65,
+        "latency_ms": 5.87,
         "sql": "SELECT dc.region AS region, SUM(fo.net_amount) AS net_revenue FROM gold.fact_orders fo LEFT JOIN gold.dim_customers dc ON fo.customer_id = dc.customer_id WHERE fo.order_status = 'completed' AND EXTRACT(YEAR FROM fo.order_date) = 2026 GROUP BY 1 ORDER BY 2 DESC",
         "note": "Matched 2026 completed Net Revenue by region."
       },
@@ -240,7 +240,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 9.74,
+        "latency_ms": 7.89,
         "sql": "SELECT\n  dc.region AS region,\n  SUM(CASE WHEN fo.order_status = 'completed' THEN fo.net_amount ELSE 0 END) AS net_revenue\nFROM gold.fact_orders AS fo\nLEFT JOIN gold.dim_customers AS dc\n  ON fo.customer_id = dc.customer_id\nLEFT JOIN gold.dim_date AS dd\n  ON fo.order_date = dd.date_day\nWHERE\n  fo.order_status = 'completed'\n  AND dd.date_day BETWEEN CAST('2026-01-01' AS DATE) AND CAST('2026-11-24' AS DATE)\nGROUP BY\n  dc.region\nORDER BY\n  net_revenue DESC\nLIMIT 100",
         "note": "Matched ground truth across 6 row(s) (max diff 0.0000%)."
       }
@@ -254,7 +254,7 @@
         "status": "executed",
         "passed": false,
         "error_type": "fanout_error",
-        "latency_ms": 27.85,
+        "latency_ms": 17.11,
         "sql": "SELECT dc.region AS region, SUM(fo.net_amount) AS net_revenue FROM gold.fact_orders fo JOIN gold.fact_order_items foi ON fo.order_id = foi.order_id JOIN gold.dim_products dp ON foi.product_id = dp.product_id JOIN gold.dim_customers dc ON fo.customer_id = dc.customer_id WHERE fo.order_status = 'completed' AND dp.category_name = 'Electronics' GROUP BY 1 ORDER BY 2 DESC",
         "note": "Summed order-level fo.net_amount instead of item_net_amount when filtering by product category Electronics. (Value mismatch on net_revenue for ('jabodetabek',): expected 11380863500.0, got 15517816000.0.)"
       },
@@ -262,7 +262,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 41.92,
+        "latency_ms": 15.07,
         "sql": "SELECT\n  dc.region AS region,\n  SUM(CASE WHEN fo.order_status = 'completed' THEN foi.item_net_amount ELSE 0 END) AS net_revenue\nFROM gold.fact_order_items AS foi\nINNER JOIN gold.fact_orders AS fo\n  ON foi.order_id = fo.order_id\nLEFT JOIN gold.dim_products AS dp\n  ON foi.product_id = dp.product_id\nLEFT JOIN gold.dim_customers AS dc\n  ON fo.customer_id = dc.customer_id\nWHERE\n  fo.order_status = 'completed' AND dp.category_name = 'Electronics'\nGROUP BY\n  dc.region\nORDER BY\n  net_revenue DESC\nLIMIT 100",
         "note": "Matched ground truth across 6 row(s) (max diff 0.0000%)."
       }
@@ -276,7 +276,7 @@
         "status": "executed",
         "passed": true,
         "error_type": null,
-        "latency_ms": 32.17,
+        "latency_ms": 11.7,
         "sql": "SELECT dd.month_start AS order_date, SUM(fo.net_amount) * 1.0 / NULLIF(COUNT(DISTINCT fo.order_id), 0) AS aov FROM gold.fact_orders fo LEFT JOIN gold.dim_customers dc ON fo.customer_id = dc.customer_id LEFT JOIN gold.dim_date dd ON fo.order_date = dd.date_day WHERE fo.order_status = 'completed' AND dc.customer_segment = 'Enterprise' GROUP BY 1 ORDER BY 1 ASC",
         "note": "Matched monthly completed AOV for Enterprise segment."
       },
@@ -284,7 +284,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 24.67,
+        "latency_ms": 13.58,
         "sql": "SELECT\n  dd.month_start AS order_date,\n  SUM(CASE WHEN fo.order_status = 'completed' THEN fo.net_amount ELSE 0 END) * 1.0 / NULLIF(COUNT(DISTINCT CASE WHEN fo.order_status = 'completed' THEN fo.order_id END), 0) AS aov\nFROM gold.fact_orders AS fo\nLEFT JOIN gold.dim_customers AS dc\n  ON fo.customer_id = dc.customer_id\nLEFT JOIN gold.dim_date AS dd\n  ON fo.order_date = dd.date_day\nWHERE\n  fo.order_status = 'completed' AND dc.customer_segment = 'Enterprise'\nGROUP BY\n  dd.month_start\nORDER BY\n  order_date ASC\nLIMIT 100",
         "note": "Matched ground truth across 18 row(s) (max diff 0.0000%)."
       }
@@ -298,7 +298,7 @@
         "status": "executed",
         "passed": true,
         "error_type": null,
-        "latency_ms": 17.03,
+        "latency_ms": 8.91,
         "sql": "SELECT dc.region AS region, COUNT(DISTINCT fo.order_id) AS total_orders FROM gold.fact_orders fo LEFT JOIN gold.dim_customers dc ON fo.customer_id = dc.customer_id WHERE fo.order_status = 'completed' AND fo.payment_method = 'QRIS' GROUP BY 1 ORDER BY 2 DESC",
         "note": "Matched completed QRIS orders by region."
       },
@@ -306,7 +306,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 27.21,
+        "latency_ms": 10.56,
         "sql": "SELECT\n  dc.region AS region,\n  COUNT(DISTINCT CASE WHEN fo.order_status = 'completed' THEN fo.order_id END) AS total_orders\nFROM gold.fact_orders AS fo\nLEFT JOIN gold.dim_customers AS dc\n  ON fo.customer_id = dc.customer_id\nWHERE\n  fo.order_status = 'completed' AND fo.payment_method = 'QRIS'\nGROUP BY\n  dc.region\nORDER BY\n  total_orders DESC\nLIMIT 100",
         "note": "Matched ground truth across 6 row(s) (max diff 0.0000%)."
       }
@@ -320,7 +320,7 @@
         "status": "executed",
         "passed": true,
         "error_type": null,
-        "latency_ms": 3.02,
+        "latency_ms": 1.86,
         "sql": "SELECT SUM(fo.net_amount) AS net_revenue FROM gold.fact_orders fo WHERE fo.order_status = 'completed'",
         "note": "Matched total completed Net Revenue."
       },
@@ -328,7 +328,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 1.99,
+        "latency_ms": 1.47,
         "sql": "SELECT\n  SUM(CASE WHEN fo.order_status = 'completed' THEN fo.net_amount ELSE 0 END) AS net_revenue\nFROM gold.fact_orders AS fo\nWHERE\n  fo.order_status = 'completed'\nLIMIT 100",
         "note": "Matched ground truth across 1 row(s) (max diff 0.0000%)."
       }
@@ -342,7 +342,7 @@
         "status": "executed",
         "passed": true,
         "error_type": null,
-        "latency_ms": 8.76,
+        "latency_ms": 4.97,
         "sql": "SELECT COUNT(DISTINCT fo.order_id) AS total_orders FROM gold.fact_orders fo LEFT JOIN gold.dim_date dd ON fo.order_date = dd.date_day WHERE fo.order_status = 'completed' AND dd.quarter_label = '2026-Q3'",
         "note": "Matched completed orders in Q3 2026."
       },
@@ -350,7 +350,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 10.94,
+        "latency_ms": 3.51,
         "sql": "SELECT\n  COUNT(DISTINCT CASE WHEN fo.order_status = 'completed' THEN fo.order_id END) AS total_orders\nFROM gold.fact_orders AS fo\nLEFT JOIN gold.dim_date AS dd\n  ON fo.order_date = dd.date_day\nWHERE\n  fo.order_status = 'completed' AND dd.quarter_label IN ('2026-Q3')\nLIMIT 100",
         "note": "Matched ground truth across 1 row(s) (max diff 0.0000%)."
       }
@@ -364,7 +364,7 @@
         "status": "executed",
         "passed": false,
         "error_type": "definition_error",
-        "latency_ms": 10.45,
+        "latency_ms": 2.27,
         "sql": "SELECT fo.payment_method AS payment_method, SUM(fo.gross_amount) AS gross_revenue FROM gold.fact_orders fo LEFT JOIN gold.dim_date dd ON fo.order_date = dd.date_day WHERE dd.quarter_label = '2026-Q2' GROUP BY 1 ORDER BY 2 DESC",
         "note": "Included cancelled orders in Q2 2026 GMV calculation. (Value mismatch on gross_revenue for ('qris',): expected 4623640000.0, got 5240790000.0.)"
       },
@@ -372,7 +372,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 10.03,
+        "latency_ms": 3.59,
         "sql": "SELECT\n  fo.payment_method AS payment_method,\n  SUM(CASE WHEN fo.order_status <> 'cancelled' THEN fo.gross_amount ELSE 0 END) AS gross_revenue\nFROM gold.fact_orders AS fo\nLEFT JOIN gold.dim_date AS dd\n  ON fo.order_date = dd.date_day\nWHERE\n  fo.order_status <> 'cancelled' AND dd.quarter_label IN ('2026-Q2')\nGROUP BY\n  fo.payment_method\nORDER BY\n  gross_revenue DESC\nLIMIT 100",
         "note": "Matched ground truth across 5 row(s) (max diff 0.0000%)."
       }
@@ -386,7 +386,7 @@
         "status": "executed",
         "passed": true,
         "error_type": null,
-        "latency_ms": 12.66,
+        "latency_ms": 4.64,
         "sql": "SELECT dc.customer_segment AS customer_segment, SUM(fo.net_amount) AS net_revenue FROM gold.fact_orders fo LEFT JOIN gold.dim_customers dc ON fo.customer_id = dc.customer_id WHERE fo.order_status = 'completed' AND fo.order_date >= DATE '2026-09-01' AND fo.order_date <= DATE '2026-11-24' GROUP BY 1 ORDER BY 2 DESC",
         "note": "Matched completed Net Revenue by segment for last 3 months."
       },
@@ -394,7 +394,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 11.56,
+        "latency_ms": 7.63,
         "sql": "SELECT\n  dc.customer_segment AS customer_segment,\n  SUM(CASE WHEN fo.order_status = 'completed' THEN fo.net_amount ELSE 0 END) AS net_revenue\nFROM gold.fact_orders AS fo\nLEFT JOIN gold.dim_customers AS dc\n  ON fo.customer_id = dc.customer_id\nLEFT JOIN gold.dim_date AS dd\n  ON fo.order_date = dd.date_day\nWHERE\n  fo.order_status = 'completed'\n  AND dd.date_day BETWEEN CAST('2026-09-01' AS DATE) AND CAST('2026-11-24' AS DATE)\nGROUP BY\n  dc.customer_segment\nORDER BY\n  net_revenue DESC\nLIMIT 100",
         "note": "Matched ground truth across 4 row(s) (max diff 0.0000%)."
       }
@@ -408,7 +408,7 @@
         "status": "executed",
         "passed": false,
         "error_type": "definition_error",
-        "latency_ms": 77.65,
+        "latency_ms": 10.38,
         "sql": "WITH cust_orders AS (SELECT dc.customer_segment, fo.customer_id, COUNT(*) AS cnt FROM gold.fact_orders fo LEFT JOIN gold.dim_customers dc ON fo.customer_id = dc.customer_id GROUP BY 1, 2) SELECT customer_segment, COUNT(CASE WHEN cnt > 1 THEN 1 END) * 1.0 / NULLIF(COUNT(*), 0) AS repeat_purchase_rate FROM cust_orders GROUP BY 1 ORDER BY 2 DESC",
         "note": "Counted cancelled and refunded orders as repeat purchases when computing Repeat Purchase Rate. (Value mismatch on repeat_purchase_rate for ('enterprise',): expected 0.8158890290037831, got 0.7785800240673887.)"
       },
@@ -416,7 +416,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 32.89,
+        "latency_ms": 15.01,
         "sql": "SELECT\n  dc.customer_segment AS customer_segment,\n  COUNT(\n    DISTINCT CASE\n      WHEN fo.order_status = 'completed' AND fo.order_rank > 1\n      THEN fo.customer_id\n    END\n  ) * 1.0 / NULLIF(COUNT(DISTINCT CASE WHEN fo.order_status = 'completed' THEN fo.customer_id END), 0) AS repeat_purchase_rate\nFROM gold.fact_orders AS fo\nLEFT JOIN gold.dim_customers AS dc\n  ON fo.customer_id = dc.customer_id\nWHERE\n  fo.order_status = 'completed'\nGROUP BY\n  dc.customer_segment\nORDER BY\n  repeat_purchase_rate DESC\nLIMIT 100",
         "note": "Matched ground truth across 4 row(s) (max diff 0.0000%)."
       }
@@ -430,7 +430,7 @@
         "status": "executed",
         "passed": true,
         "error_type": null,
-        "latency_ms": 20.0,
+        "latency_ms": 11.16,
         "sql": "SELECT fo.payment_method AS payment_method, COUNT(DISTINCT CASE WHEN fo.order_status IN ('refunded', 'cancelled') THEN fo.order_id END) * 1.0 / NULLIF(COUNT(DISTINCT fo.order_id), 0) AS refund_rate FROM gold.fact_orders fo GROUP BY 1 ORDER BY 2 DESC",
         "note": "Matched combined refund and cancellation rate by payment method."
       },
@@ -438,7 +438,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 19.1,
+        "latency_ms": 11.81,
         "sql": "SELECT\n  fo.payment_method AS payment_method,\n  COUNT(\n    DISTINCT CASE WHEN fo.order_status IN ('refunded', 'cancelled') THEN fo.order_id END\n  ) * 1.0 / NULLIF(COUNT(DISTINCT fo.order_id), 0) AS refund_rate\nFROM gold.fact_orders AS fo\nGROUP BY\n  fo.payment_method\nORDER BY\n  refund_rate DESC\nLIMIT 100",
         "note": "Matched ground truth across 5 row(s) (max diff 0.0000%)."
       }
@@ -452,7 +452,7 @@
         "status": "executed",
         "passed": true,
         "error_type": null,
-        "latency_ms": 32.89,
+        "latency_ms": 2.58,
         "sql": "SELECT dd.month_start AS order_date, SUM(fo.gross_amount) AS gross_revenue FROM gold.fact_orders fo LEFT JOIN gold.dim_date dd ON fo.order_date = dd.date_day WHERE fo.order_status != 'cancelled' AND dd.year_num = 2026 GROUP BY 1 ORDER BY 1 ASC",
         "note": "Matched monthly 2026 GMV trend excluding cancelled orders."
       },
@@ -460,7 +460,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 2.96,
+        "latency_ms": 2.41,
         "sql": "SELECT\n  dd.month_start AS order_date,\n  SUM(CASE WHEN fo.order_status <> 'cancelled' THEN fo.gross_amount ELSE 0 END) AS gross_revenue\nFROM gold.fact_orders AS fo\nLEFT JOIN gold.dim_date AS dd\n  ON fo.order_date = dd.date_day\nWHERE\n  fo.order_status <> 'cancelled'\n  AND dd.date_day BETWEEN CAST('2026-01-01' AS DATE) AND CAST('2026-11-24' AS DATE)\nGROUP BY\n  dd.month_start\nORDER BY\n  order_date ASC\nLIMIT 100",
         "note": "Matched ground truth across 11 row(s) (max diff 0.0000%)."
       }
@@ -474,7 +474,7 @@
         "status": "executed",
         "passed": true,
         "error_type": null,
-        "latency_ms": 46.02,
+        "latency_ms": 16.2,
         "sql": "SELECT dc.customer_segment AS customer_segment, SUM(foi.item_net_amount - (foi.quantity * foi.unit_cost)) * 1.0 / NULLIF(SUM(foi.item_net_amount), 0) AS gross_margin_pct FROM gold.fact_order_items foi INNER JOIN gold.fact_orders fo ON foi.order_id = fo.order_id LEFT JOIN gold.dim_customers dc ON fo.customer_id = dc.customer_id WHERE fo.order_status = 'completed' GROUP BY 1 ORDER BY 2 DESC",
         "note": "Matched Gross Margin (%) by customer segment on completed orders."
       },
@@ -482,7 +482,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 42.49,
+        "latency_ms": 18.32,
         "sql": "SELECT\n  dc.customer_segment AS customer_segment,\n  SUM(\n    CASE\n      WHEN fo.order_status = 'completed'\n      THEN foi.item_net_amount - (\n        foi.quantity * foi.unit_cost\n      )\n      ELSE 0\n    END\n  ) * 1.0 / NULLIF(\n    SUM(CASE WHEN fo.order_status = 'completed' THEN foi.item_net_amount ELSE 0 END),\n    0\n  ) AS gross_margin_pct\nFROM gold.fact_order_items AS foi\nINNER JOIN gold.fact_orders AS fo\n  ON foi.order_id = fo.order_id\nLEFT JOIN gold.dim_customers AS dc\n  ON fo.customer_id = dc.customer_id\nWHERE\n  fo.order_status = 'completed'\nGROUP BY\n  dc.customer_segment\nORDER BY\n  gross_margin_pct DESC\nLIMIT 100",
         "note": "Matched ground truth across 4 row(s) (max diff 0.0000%)."
       }
@@ -496,7 +496,7 @@
         "status": "executed",
         "passed": true,
         "error_type": null,
-        "latency_ms": 42.79,
+        "latency_ms": 16.29,
         "sql": "SELECT dp.category_name AS product_category, SUM(foi.item_net_amount) AS net_revenue FROM gold.fact_order_items foi INNER JOIN gold.fact_orders fo ON foi.order_id = fo.order_id LEFT JOIN gold.dim_products dp ON foi.product_id = dp.product_id LEFT JOIN gold.dim_customers dc ON fo.customer_id = dc.customer_id WHERE fo.order_status = 'completed' AND dc.region = 'Jabodetabek' GROUP BY 1 ORDER BY 2 DESC",
         "note": "Matched item-level completed Net Revenue in Jabodetabek by category."
       },
@@ -504,7 +504,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 36.75,
+        "latency_ms": 16.43,
         "sql": "SELECT\n  dp.category_name AS product_category,\n  SUM(CASE WHEN fo.order_status = 'completed' THEN foi.item_net_amount ELSE 0 END) AS net_revenue\nFROM gold.fact_order_items AS foi\nINNER JOIN gold.fact_orders AS fo\n  ON foi.order_id = fo.order_id\nLEFT JOIN gold.dim_products AS dp\n  ON foi.product_id = dp.product_id\nLEFT JOIN gold.dim_customers AS dc\n  ON fo.customer_id = dc.customer_id\nWHERE\n  fo.order_status = 'completed' AND dc.region = 'Jabodetabek'\nGROUP BY\n  dp.category_name\nORDER BY\n  net_revenue DESC\nLIMIT 100",
         "note": "Matched ground truth across 6 row(s) (max diff 0.0000%)."
       }
@@ -518,7 +518,7 @@
         "status": "executed",
         "passed": true,
         "error_type": null,
-        "latency_ms": 20.29,
+        "latency_ms": 20.44,
         "sql": "SELECT dp.category_name AS product_category, COUNT(DISTINCT foi.order_id) AS total_orders FROM gold.fact_order_items foi INNER JOIN gold.fact_orders fo ON foi.order_id = fo.order_id LEFT JOIN gold.dim_products dp ON foi.product_id = dp.product_id LEFT JOIN gold.dim_date dd ON fo.order_date = dd.date_day WHERE fo.order_status = 'completed' AND dd.quarter_label = '2026-Q3' GROUP BY 1 ORDER BY 2 DESC",
         "note": "Matched distinct completed orders per category in Q3 2026."
       },
@@ -526,7 +526,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 34.84,
+        "latency_ms": 15.67,
         "sql": "SELECT\n  dp.category_name AS product_category,\n  COUNT(DISTINCT CASE WHEN fo.order_status = 'completed' THEN foi.order_id END) AS total_orders\nFROM gold.fact_order_items AS foi\nINNER JOIN gold.fact_orders AS fo\n  ON foi.order_id = fo.order_id\nLEFT JOIN gold.dim_products AS dp\n  ON foi.product_id = dp.product_id\nLEFT JOIN gold.dim_date AS dd\n  ON fo.order_date = dd.date_day\nWHERE\n  fo.order_status = 'completed' AND dd.quarter_label IN ('2026-Q3')\nGROUP BY\n  dp.category_name\nORDER BY\n  total_orders DESC\nLIMIT 100",
         "note": "Matched ground truth across 6 row(s) (max diff 0.0000%)."
       }
@@ -540,7 +540,7 @@
         "status": "executed",
         "passed": true,
         "error_type": null,
-        "latency_ms": 6.0,
+        "latency_ms": 5.12,
         "sql": "SELECT fo.payment_method AS payment_method, SUM(fo.net_amount) * 1.0 / NULLIF(COUNT(DISTINCT fo.order_id), 0) AS aov FROM gold.fact_orders fo WHERE fo.order_status = 'completed' AND fo.order_date >= DATE '2026-06-01' AND fo.order_date <= DATE '2026-11-24' GROUP BY 1 ORDER BY 2 DESC",
         "note": "Matched completed AOV by payment method over the last 6 months."
       },
@@ -548,7 +548,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 8.55,
+        "latency_ms": 6.59,
         "sql": "SELECT\n  fo.payment_method AS payment_method,\n  SUM(CASE WHEN fo.order_status = 'completed' THEN fo.net_amount ELSE 0 END) * 1.0 / NULLIF(COUNT(DISTINCT CASE WHEN fo.order_status = 'completed' THEN fo.order_id END), 0) AS aov\nFROM gold.fact_orders AS fo\nLEFT JOIN gold.dim_date AS dd\n  ON fo.order_date = dd.date_day\nWHERE\n  fo.order_status = 'completed'\n  AND dd.date_day BETWEEN CAST('2026-06-01' AS DATE) AND CAST('2026-11-24' AS DATE)\nGROUP BY\n  fo.payment_method\nORDER BY\n  aov DESC\nLIMIT 100",
         "note": "Matched ground truth across 5 row(s) (max diff 0.0000%)."
       }
@@ -562,7 +562,7 @@
         "status": "executed",
         "passed": false,
         "error_type": "definition_error",
-        "latency_ms": 13.6,
+        "latency_ms": 7.49,
         "sql": "SELECT dd.month_start AS order_date, COUNT(DISTINCT CASE WHEN fo.order_status = 'refunded' THEN fo.order_id END) * 1.0 / NULLIF(COUNT(DISTINCT fo.order_id), 0) AS refund_rate FROM gold.fact_orders fo LEFT JOIN gold.dim_date dd ON fo.order_date = dd.date_day WHERE dd.date_day >= DATE '2025-12-01' AND dd.date_day <= DATE '2026-11-24' GROUP BY 1 ORDER BY 1 ASC",
         "note": "Counted only 'refunded' status and omitted 'cancelled' orders from official Refund & Cancellation Rate. (Value mismatch on refund_rate for ('2025-12-01',): expected 0.23070071258907363, got 0.09798099762470308.)"
       },
@@ -570,7 +570,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 13.39,
+        "latency_ms": 7.8,
         "sql": "SELECT\n  dd.month_start AS order_date,\n  COUNT(\n    DISTINCT CASE WHEN fo.order_status IN ('refunded', 'cancelled') THEN fo.order_id END\n  ) * 1.0 / NULLIF(COUNT(DISTINCT fo.order_id), 0) AS refund_rate\nFROM gold.fact_orders AS fo\nLEFT JOIN gold.dim_date AS dd\n  ON fo.order_date = dd.date_day\nWHERE\n  dd.date_day BETWEEN CAST('2025-12-01' AS DATE) AND CAST('2026-11-24' AS DATE)\nGROUP BY\n  dd.month_start\nORDER BY\n  order_date ASC\nLIMIT 100",
         "note": "Matched ground truth across 12 row(s) (max diff 0.0000%)."
       }
@@ -584,7 +584,7 @@
         "status": "executed",
         "passed": true,
         "error_type": null,
-        "latency_ms": 27.09,
+        "latency_ms": 13.25,
         "sql": "SELECT dc.customer_segment AS customer_segment, SUM(foi.item_net_amount) AS net_revenue FROM gold.fact_order_items foi INNER JOIN gold.fact_orders fo ON foi.order_id = fo.order_id LEFT JOIN gold.dim_products dp ON foi.product_id = dp.product_id LEFT JOIN gold.dim_customers dc ON fo.customer_id = dc.customer_id WHERE fo.order_status = 'completed' AND dp.category_name = 'Fashion' GROUP BY 1 ORDER BY 2 DESC",
         "note": "Matched completed item-level Net Revenue for Fashion by customer segment."
       },
@@ -592,7 +592,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 53.4,
+        "latency_ms": 13.42,
         "sql": "SELECT\n  dc.customer_segment AS customer_segment,\n  SUM(CASE WHEN fo.order_status = 'completed' THEN foi.item_net_amount ELSE 0 END) AS net_revenue\nFROM gold.fact_order_items AS foi\nINNER JOIN gold.fact_orders AS fo\n  ON foi.order_id = fo.order_id\nLEFT JOIN gold.dim_products AS dp\n  ON foi.product_id = dp.product_id\nLEFT JOIN gold.dim_customers AS dc\n  ON fo.customer_id = dc.customer_id\nWHERE\n  fo.order_status = 'completed' AND dp.category_name = 'Fashion'\nGROUP BY\n  dc.customer_segment\nORDER BY\n  net_revenue DESC\nLIMIT 100",
         "note": "Matched ground truth across 4 row(s) (max diff 0.0000%)."
       }
@@ -606,7 +606,7 @@
         "status": "executed",
         "passed": false,
         "error_type": "definition_error",
-        "latency_ms": 5.93,
+        "latency_ms": 0.89,
         "sql": "SELECT SUM(ro.gross_amount - ro.discount_amount + ro.shipping_cost) AS net_revenue FROM bronze.raw_orders ro",
         "note": "Queried bronze.raw_orders with duplicates, included cancelled/refunded orders, and added shipping_cost. (Value mismatch on net_revenue for ('__SCALAR__',): expected 71042626200.0, got 94143502200.0.)"
       },
@@ -614,7 +614,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 3.32,
+        "latency_ms": 1.37,
         "sql": "SELECT\n  SUM(CASE WHEN fo.order_status = 'completed' THEN fo.net_amount ELSE 0 END) AS net_revenue\nFROM gold.fact_orders AS fo\nWHERE\n  fo.order_status = 'completed'\nLIMIT 100",
         "note": "Matched ground truth across 1 row(s) (max diff 0.0000%)."
       }
@@ -628,7 +628,7 @@
         "status": "executed",
         "passed": false,
         "error_type": "filter_conflict",
-        "latency_ms": 23.19,
+        "latency_ms": 14.68,
         "sql": "SELECT dc.region AS region, SUM(fo.net_amount) AS net_revenue, COUNT(DISTINCT CASE WHEN fo.order_status IN ('refunded', 'cancelled') THEN fo.order_id END) * 1.0 / NULLIF(COUNT(DISTINCT fo.order_id), 0) AS refund_rate FROM gold.fact_orders fo LEFT JOIN gold.dim_customers dc ON fo.customer_id = dc.customer_id WHERE fo.order_status = 'completed' GROUP BY 1 ORDER BY 2 DESC",
         "note": "Applied global WHERE order_status = 'completed', forcing Refund Rate to 0% across all regions. (Value mismatch on refund_rate for ('jabodetabek',): expected 0.22254960914010824, got 0.0.)"
       },
@@ -636,7 +636,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 29.01,
+        "latency_ms": 16.34,
         "sql": "SELECT\n  dc.region AS region,\n  SUM(CASE WHEN fo.order_status = 'completed' THEN fo.net_amount ELSE 0 END) AS net_revenue,\n  COUNT(\n    DISTINCT CASE WHEN fo.order_status IN ('refunded', 'cancelled') THEN fo.order_id END\n  ) * 1.0 / NULLIF(COUNT(DISTINCT fo.order_id), 0) AS refund_rate\nFROM gold.fact_orders AS fo\nLEFT JOIN gold.dim_customers AS dc\n  ON fo.customer_id = dc.customer_id\nGROUP BY\n  dc.region\nORDER BY\n  net_revenue DESC\nLIMIT 100",
         "note": "Matched ground truth across 6 row(s) (max diff 0.0000%)."
       }
@@ -650,7 +650,7 @@
         "status": "executed",
         "passed": false,
         "error_type": "filter_conflict",
-        "latency_ms": 17.72,
+        "latency_ms": 7.45,
         "sql": "SELECT fo.payment_method AS payment_method, SUM(fo.net_amount) AS net_revenue, COUNT(DISTINCT CASE WHEN fo.order_status = 'refunded' THEN fo.order_id END) * 1.0 / NULLIF(COUNT(DISTINCT fo.order_id), 0) AS refund_rate FROM gold.fact_orders fo WHERE fo.order_status = 'completed' GROUP BY 1 ORDER BY 2 DESC",
         "note": "Global completed filter zeroed out Refund Rate for every payment method. (Value mismatch on refund_rate for ('qris',): expected 0.21186492993394654, got 0.0.)"
       },
@@ -658,7 +658,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 12.91,
+        "latency_ms": 8.7,
         "sql": "SELECT\n  fo.payment_method AS payment_method,\n  SUM(CASE WHEN fo.order_status = 'completed' THEN fo.net_amount ELSE 0 END) AS net_revenue,\n  COUNT(\n    DISTINCT CASE WHEN fo.order_status IN ('refunded', 'cancelled') THEN fo.order_id END\n  ) * 1.0 / NULLIF(COUNT(DISTINCT fo.order_id), 0) AS refund_rate\nFROM gold.fact_orders AS fo\nGROUP BY\n  fo.payment_method\nORDER BY\n  net_revenue DESC\nLIMIT 100",
         "note": "Matched ground truth across 5 row(s) (max diff 0.0000%)."
       }
@@ -672,7 +672,7 @@
         "status": "executed",
         "passed": false,
         "error_type": "fanout_error",
-        "latency_ms": 33.08,
+        "latency_ms": 25.1,
         "sql": "SELECT dp.category_name AS product_category, SUM(fo.net_amount) * 1.0 / NULLIF(COUNT(DISTINCT fo.order_id), 0) AS aov FROM gold.fact_orders fo JOIN gold.fact_order_items foi ON fo.order_id = foi.order_id JOIN gold.dim_products dp ON foi.product_id = dp.product_id WHERE fo.order_status = 'completed' GROUP BY 1 ORDER BY 2 DESC",
         "note": "Summed order-level fo.net_amount across line items, inflating category AOV via join fan-out. (Value mismatch on aov for ('electronics',): expected 3215356.6377649326, got 4429405.770712909.)"
       },
@@ -680,7 +680,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 33.77,
+        "latency_ms": 23.88,
         "sql": "SELECT\n  dp.category_name AS product_category,\n  SUM(CASE WHEN fo.order_status = 'completed' THEN foi.item_net_amount ELSE 0 END) * 1.0 / NULLIF(COUNT(DISTINCT CASE WHEN fo.order_status = 'completed' THEN foi.order_id END), 0) AS aov\nFROM gold.fact_order_items AS foi\nINNER JOIN gold.fact_orders AS fo\n  ON foi.order_id = fo.order_id\nLEFT JOIN gold.dim_products AS dp\n  ON foi.product_id = dp.product_id\nWHERE\n  fo.order_status = 'completed'\nGROUP BY\n  dp.category_name\nORDER BY\n  aov DESC\nLIMIT 100",
         "note": "Matched ground truth across 6 row(s) (max diff 0.0000%)."
       }
@@ -694,7 +694,7 @@
         "status": "executed",
         "passed": false,
         "error_type": "fanout_error",
-        "latency_ms": 19.07,
+        "latency_ms": 15.5,
         "sql": "SELECT dp.category_name AS product_category, SUM(fo.net_amount) AS net_revenue FROM gold.fact_orders fo JOIN gold.fact_order_items foi ON fo.order_id = foi.order_id JOIN gold.dim_products dp ON foi.product_id = dp.product_id WHERE fo.order_status = 'completed' GROUP BY 1 ORDER BY 2 DESC",
         "note": "Double-counted multi-item order net_amount when joining fact_orders to fact_order_items. (Value mismatch on net_revenue for ('electronics',): expected 33375401900.0, got 45977231900.0.)"
       },
@@ -702,7 +702,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 17.61,
+        "latency_ms": 15.29,
         "sql": "SELECT\n  dp.category_name AS product_category,\n  SUM(CASE WHEN fo.order_status = 'completed' THEN foi.item_net_amount ELSE 0 END) AS net_revenue\nFROM gold.fact_order_items AS foi\nINNER JOIN gold.fact_orders AS fo\n  ON foi.order_id = fo.order_id\nLEFT JOIN gold.dim_products AS dp\n  ON foi.product_id = dp.product_id\nWHERE\n  fo.order_status = 'completed'\nGROUP BY\n  dp.category_name\nORDER BY\n  net_revenue DESC\nLIMIT 100",
         "note": "Matched ground truth across 6 row(s) (max diff 0.0000%)."
       }
@@ -716,7 +716,7 @@
         "status": "executed",
         "passed": false,
         "error_type": "filter_conflict",
-        "latency_ms": 8.21,
+        "latency_ms": 6.49,
         "sql": "SELECT dc.region AS region, SUM(fo.gross_amount) AS gross_revenue, SUM(fo.net_amount) AS net_revenue FROM gold.fact_orders fo LEFT JOIN gold.dim_customers dc ON fo.customer_id = dc.customer_id WHERE fo.order_status = 'completed' GROUP BY 1 ORDER BY 2 DESC",
         "note": "Applied completed-only filter globally, undercounting GMV by excluding refunded orders. (Value mismatch on gross_revenue for ('jabodetabek',): expected 28527185000.0, got 25612090000.0.)"
       },
@@ -724,7 +724,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 9.58,
+        "latency_ms": 11.1,
         "sql": "SELECT\n  dc.region AS region,\n  SUM(CASE WHEN fo.order_status <> 'cancelled' THEN fo.gross_amount ELSE 0 END) AS gross_revenue,\n  SUM(CASE WHEN fo.order_status = 'completed' THEN fo.net_amount ELSE 0 END) AS net_revenue\nFROM gold.fact_orders AS fo\nLEFT JOIN gold.dim_customers AS dc\n  ON fo.customer_id = dc.customer_id\nGROUP BY\n  dc.region\nORDER BY\n  gross_revenue DESC\nLIMIT 100",
         "note": "Matched ground truth across 6 row(s) (max diff 0.0000%)."
       }
@@ -738,7 +738,7 @@
         "status": "executed",
         "passed": false,
         "error_type": "fanout_error",
-        "latency_ms": 21.88,
+        "latency_ms": 15.07,
         "sql": "SELECT dp.category_name AS product_category, SUM(fo.gross_amount) AS gross_revenue, SUM(fo.net_amount) AS net_revenue FROM gold.fact_orders fo JOIN gold.fact_order_items foi ON fo.order_id = foi.order_id JOIN gold.dim_products dp ON foi.product_id = dp.product_id GROUP BY 1 ORDER BY 2 DESC",
         "note": "Suffered both order-to-item join fan-out and missing mandatory status filters. (Value mismatch on gross_revenue for ('electronics',): expected 39769085000.0, got 62871815000.0.)"
       },
@@ -746,7 +746,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 20.64,
+        "latency_ms": 26.34,
         "sql": "SELECT\n  dp.category_name AS product_category,\n  SUM(CASE WHEN fo.order_status <> 'cancelled' THEN foi.item_gross_amount ELSE 0 END) AS gross_revenue,\n  SUM(CASE WHEN fo.order_status = 'completed' THEN foi.item_net_amount ELSE 0 END) AS net_revenue\nFROM gold.fact_order_items AS foi\nINNER JOIN gold.fact_orders AS fo\n  ON foi.order_id = fo.order_id\nLEFT JOIN gold.dim_products AS dp\n  ON foi.product_id = dp.product_id\nGROUP BY\n  dp.category_name\nORDER BY\n  gross_revenue DESC\nLIMIT 100",
         "note": "Matched ground truth across 6 row(s) (max diff 0.0000%)."
       }
@@ -760,7 +760,7 @@
         "status": "executed",
         "passed": false,
         "error_type": "definition_error",
-        "latency_ms": 34.25,
+        "latency_ms": 2.92,
         "sql": "WITH c AS (SELECT customer_id, COUNT(*) AS n FROM bronze.raw_orders GROUP BY 1) SELECT COUNT(CASE WHEN n > 1 THEN 1 END) * 1.0 / NULLIF(COUNT(*), 0) AS repeat_purchase_rate FROM c",
         "note": "Counted raw duplicate rows and cancelled/refunded orders toward repeat customer rate. (Value mismatch on repeat_purchase_rate for ('__SCALAR__',): expected 0.45690650250096193, got 0.4063333333333333.)"
       },
@@ -768,7 +768,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 5.51,
+        "latency_ms": 4.78,
         "sql": "SELECT\n  COUNT(\n    DISTINCT CASE\n      WHEN fo.order_status = 'completed' AND fo.order_rank > 1\n      THEN fo.customer_id\n    END\n  ) * 1.0 / NULLIF(COUNT(DISTINCT CASE WHEN fo.order_status = 'completed' THEN fo.customer_id END), 0) AS repeat_purchase_rate\nFROM gold.fact_orders AS fo\nWHERE\n  fo.order_status = 'completed'\nLIMIT 100",
         "note": "Matched ground truth across 1 row(s) (max diff 0.0000%)."
       }
@@ -782,7 +782,7 @@
         "status": "executed",
         "passed": false,
         "error_type": "definition_error",
-        "latency_ms": 18.9,
+        "latency_ms": 10.72,
         "sql": "WITH c AS (SELECT dc.region, fo.customer_id, COUNT(fo.order_id) AS n FROM gold.fact_orders fo LEFT JOIN gold.dim_customers dc ON fo.customer_id = dc.customer_id GROUP BY 1, 2) SELECT region, COUNT(CASE WHEN n > 1 THEN 1 END) * 1.0 / NULLIF(COUNT(*), 0) AS repeat_purchase_rate FROM c GROUP BY 1 ORDER BY 2 DESC",
         "note": "Included cancelled and refunded orders when counting repeat orders per customer by region. (Value mismatch on repeat_purchase_rate for ('jawa timur',): expected 0.4602803738317757, got 0.40780688238315355.)"
       },
@@ -790,7 +790,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 40.31,
+        "latency_ms": 12.17,
         "sql": "SELECT\n  dc.region AS region,\n  COUNT(\n    DISTINCT CASE\n      WHEN fo.order_status = 'completed' AND fo.order_rank > 1\n      THEN fo.customer_id\n    END\n  ) * 1.0 / NULLIF(COUNT(DISTINCT CASE WHEN fo.order_status = 'completed' THEN fo.customer_id END), 0) AS repeat_purchase_rate\nFROM gold.fact_orders AS fo\nLEFT JOIN gold.dim_customers AS dc\n  ON fo.customer_id = dc.customer_id\nWHERE\n  fo.order_status = 'completed'\nGROUP BY\n  dc.region\nORDER BY\n  repeat_purchase_rate DESC\nLIMIT 100",
         "note": "Matched ground truth across 6 row(s) (max diff 0.0000%)."
       }
@@ -804,7 +804,7 @@
         "status": "executed",
         "passed": false,
         "error_type": "definition_error",
-        "latency_ms": 8.06,
+        "latency_ms": 3.43,
         "sql": "WITH m AS (SELECT dd.month_start AS order_date, fo.customer_id, COUNT(fo.order_id) AS n FROM gold.fact_orders fo LEFT JOIN gold.dim_date dd ON fo.order_date = dd.date_day WHERE fo.order_status = 'completed' AND dd.date_day >= DATE '2026-06-01' AND dd.date_day <= DATE '2026-11-24' GROUP BY 1, 2) SELECT order_date, COUNT(CASE WHEN n > 1 THEN 1 END) * 1.0 / NULLIF(COUNT(*), 0) AS repeat_purchase_rate FROM m GROUP BY 1 ORDER BY 1 ASC",
         "note": "Checked repeat orders only within the same calendar month instead of using lifetime completed order_rank > 1. (Value mismatch on repeat_purchase_rate for ('2026-06-01',): expected 0.8106476399560922, got 0.16081229418221735.)"
       },
@@ -812,7 +812,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 9.72,
+        "latency_ms": 6.07,
         "sql": "SELECT\n  dd.month_start AS order_date,\n  COUNT(\n    DISTINCT CASE\n      WHEN fo.order_status = 'completed' AND fo.order_rank > 1\n      THEN fo.customer_id\n    END\n  ) * 1.0 / NULLIF(COUNT(DISTINCT CASE WHEN fo.order_status = 'completed' THEN fo.customer_id END), 0) AS repeat_purchase_rate\nFROM gold.fact_orders AS fo\nLEFT JOIN gold.dim_date AS dd\n  ON fo.order_date = dd.date_day\nWHERE\n  fo.order_status = 'completed'\n  AND dd.date_day BETWEEN CAST('2026-06-01' AS DATE) AND CAST('2026-11-24' AS DATE)\nGROUP BY\n  dd.month_start\nORDER BY\n  order_date ASC\nLIMIT 100",
         "note": "Matched ground truth across 6 row(s) (max diff 0.0000%)."
       }
@@ -826,7 +826,7 @@
         "status": "executed",
         "passed": false,
         "error_type": "definition_error",
-        "latency_ms": 1.02,
+        "latency_ms": 0.82,
         "sql": "SELECT SUM(foi.item_gross_amount - foi.unit_cost) * 1.0 / NULLIF(SUM(foi.item_gross_amount), 0) AS gross_margin_pct FROM gold.fact_order_items foi",
         "note": "Used pre-discount item_gross_amount, forgot to multiply unit_cost by quantity, and omitted completed order filter. (Value mismatch on gross_margin_pct for ('__SCALAR__',): expected 0.2973945690087679, got 0.5883892277089141.)"
       },
@@ -834,7 +834,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 12.88,
+        "latency_ms": 10.48,
         "sql": "SELECT\n  SUM(\n    CASE\n      WHEN fo.order_status = 'completed'\n      THEN foi.item_net_amount - (\n        foi.quantity * foi.unit_cost\n      )\n      ELSE 0\n    END\n  ) * 1.0 / NULLIF(\n    SUM(CASE WHEN fo.order_status = 'completed' THEN foi.item_net_amount ELSE 0 END),\n    0\n  ) AS gross_margin_pct\nFROM gold.fact_order_items AS foi\nINNER JOIN gold.fact_orders AS fo\n  ON foi.order_id = fo.order_id\nWHERE\n  fo.order_status = 'completed'\nLIMIT 100",
         "note": "Matched ground truth across 1 row(s) (max diff 0.0000%)."
       }
@@ -848,7 +848,7 @@
         "status": "executed",
         "passed": false,
         "error_type": "definition_error",
-        "latency_ms": 26.57,
+        "latency_ms": 15.95,
         "sql": "SELECT dc.region AS region, SUM(foi.item_gross_amount - (foi.quantity * foi.unit_cost)) * 1.0 / NULLIF(SUM(foi.item_gross_amount), 0) AS gross_margin_pct FROM gold.fact_order_items foi INNER JOIN gold.fact_orders fo ON foi.order_id = fo.order_id LEFT JOIN gold.dim_customers dc ON fo.customer_id = dc.customer_id GROUP BY 1 ORDER BY 2 DESC",
         "note": "Computed margin on pre-discount item_gross_amount across all statuses instead of post-discount completed items. (Value mismatch on gross_margin_pct for ('jawa timur',): expected 0.300246569173395, got 0.34354446610950073.)"
       },
@@ -856,7 +856,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 24.38,
+        "latency_ms": 39.61,
         "sql": "SELECT\n  dc.region AS region,\n  SUM(\n    CASE\n      WHEN fo.order_status = 'completed'\n      THEN foi.item_net_amount - (\n        foi.quantity * foi.unit_cost\n      )\n      ELSE 0\n    END\n  ) * 1.0 / NULLIF(\n    SUM(CASE WHEN fo.order_status = 'completed' THEN foi.item_net_amount ELSE 0 END),\n    0\n  ) AS gross_margin_pct\nFROM gold.fact_order_items AS foi\nINNER JOIN gold.fact_orders AS fo\n  ON foi.order_id = fo.order_id\nLEFT JOIN gold.dim_customers AS dc\n  ON fo.customer_id = dc.customer_id\nWHERE\n  fo.order_status = 'completed'\nGROUP BY\n  dc.region\nORDER BY\n  gross_margin_pct DESC\nLIMIT 100",
         "note": "Matched ground truth across 6 row(s) (max diff 0.0000%)."
       }
@@ -870,7 +870,7 @@
         "status": "executed",
         "passed": false,
         "error_type": "fanout_error",
-        "latency_ms": 19.13,
+        "latency_ms": 23.38,
         "sql": "SELECT dp.category_name AS product_category, SUM(fo.net_amount) AS net_revenue, SUM(foi.item_net_amount - (foi.quantity * foi.unit_cost)) * 1.0 / NULLIF(SUM(foi.item_net_amount), 0) AS gross_margin_pct FROM gold.fact_order_items foi INNER JOIN gold.fact_orders fo ON foi.order_id = fo.order_id LEFT JOIN gold.dim_products dp ON foi.product_id = dp.product_id WHERE fo.order_status = 'completed' GROUP BY 1 ORDER BY 2 DESC",
         "note": "Combined item-grain Gross Margin with order-grain fo.net_amount, inflating Net Revenue by line-item fan-out. (Value mismatch on net_revenue for ('electronics',): expected 33375401900.0, got 45977231900.0.)"
       },
@@ -878,7 +878,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 19.26,
+        "latency_ms": 30.43,
         "sql": "SELECT\n  dp.category_name AS product_category,\n  SUM(CASE WHEN fo.order_status = 'completed' THEN foi.item_net_amount ELSE 0 END) AS net_revenue,\n  SUM(\n    CASE\n      WHEN fo.order_status = 'completed'\n      THEN foi.item_net_amount - (\n        foi.quantity * foi.unit_cost\n      )\n      ELSE 0\n    END\n  ) * 1.0 / NULLIF(\n    SUM(CASE WHEN fo.order_status = 'completed' THEN foi.item_net_amount ELSE 0 END),\n    0\n  ) AS gross_margin_pct\nFROM gold.fact_order_items AS foi\nINNER JOIN gold.fact_orders AS fo\n  ON foi.order_id = fo.order_id\nLEFT JOIN gold.dim_products AS dp\n  ON foi.product_id = dp.product_id\nWHERE\n  fo.order_status = 'completed'\nGROUP BY\n  dp.category_name\nORDER BY\n  net_revenue DESC\nLIMIT 100",
         "note": "Matched ground truth across 6 row(s) (max diff 0.0000%)."
       }
@@ -892,7 +892,7 @@
         "status": "executed",
         "passed": false,
         "error_type": "filter_conflict",
-        "latency_ms": 12.22,
+        "latency_ms": 20.12,
         "sql": "SELECT dc.customer_segment AS customer_segment, SUM(fo.gross_amount) AS gross_revenue, COUNT(DISTINCT fo.order_id) AS total_orders FROM gold.fact_orders fo LEFT JOIN gold.dim_customers dc ON fo.customer_id = dc.customer_id WHERE fo.order_status = 'completed' GROUP BY 1 ORDER BY 2 DESC",
         "note": "Global completed filter excluded refunded orders from GMV. (Value mismatch on gross_revenue for ('enterprise',): expected 26654130000.0, got 24157590000.0.)"
       },
@@ -900,7 +900,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 13.33,
+        "latency_ms": 25.95,
         "sql": "SELECT\n  dc.customer_segment AS customer_segment,\n  SUM(CASE WHEN fo.order_status <> 'cancelled' THEN fo.gross_amount ELSE 0 END) AS gross_revenue,\n  COUNT(DISTINCT CASE WHEN fo.order_status = 'completed' THEN fo.order_id END) AS total_orders\nFROM gold.fact_orders AS fo\nLEFT JOIN gold.dim_customers AS dc\n  ON fo.customer_id = dc.customer_id\nGROUP BY\n  dc.customer_segment\nORDER BY\n  gross_revenue DESC\nLIMIT 100",
         "note": "Matched ground truth across 4 row(s) (max diff 0.0000%)."
       }
@@ -914,7 +914,7 @@
         "status": "executed",
         "passed": false,
         "error_type": "definition_error",
-        "latency_ms": 1.14,
+        "latency_ms": 1.03,
         "sql": "SELECT COUNT(CASE WHEN ro.order_status = 'refunded' THEN 1 END) * 1.0 / NULLIF(COUNT(*), 0) AS refund_rate FROM bronze.raw_orders ro",
         "note": "Queried bronze.raw_orders and counted only 'refunded' status, missing 'cancelled' orders and raw duplicates. (Value mismatch on refund_rate for ('__SCALAR__',): expected 0.22196906103849381, got 0.08773927554726613.)"
       },
@@ -922,7 +922,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 7.3,
+        "latency_ms": 7.72,
         "sql": "SELECT\n  COUNT(\n    DISTINCT CASE WHEN fo.order_status IN ('refunded', 'cancelled') THEN fo.order_id END\n  ) * 1.0 / NULLIF(COUNT(DISTINCT fo.order_id), 0) AS refund_rate\nFROM gold.fact_orders AS fo\nLIMIT 100",
         "note": "Matched ground truth across 1 row(s) (max diff 0.0000%)."
       }
@@ -936,7 +936,7 @@
         "status": "executed",
         "passed": false,
         "error_type": "fanout_error",
-        "latency_ms": 21.17,
+        "latency_ms": 20.07,
         "sql": "SELECT dp.category_name AS product_category, SUM(fo.net_amount) AS net_revenue, AVG(fo.net_amount) AS aov FROM gold.fact_orders fo JOIN gold.fact_order_items foi ON fo.order_id = foi.order_id JOIN gold.dim_products dp ON foi.product_id = dp.product_id WHERE fo.order_status = 'completed' GROUP BY 1 ORDER BY 2 DESC",
         "note": "Used order-level fo.net_amount after joining order items, inflating both Net Revenue and AOV. (Value mismatch on net_revenue for ('electronics',): expected 33375401900.0, got 45977231900.0.)"
       },
@@ -944,7 +944,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 34.96,
+        "latency_ms": 54.4,
         "sql": "SELECT\n  dp.category_name AS product_category,\n  SUM(CASE WHEN fo.order_status = 'completed' THEN foi.item_net_amount ELSE 0 END) AS net_revenue,\n  SUM(CASE WHEN fo.order_status = 'completed' THEN foi.item_net_amount ELSE 0 END) * 1.0 / NULLIF(COUNT(DISTINCT CASE WHEN fo.order_status = 'completed' THEN foi.order_id END), 0) AS aov\nFROM gold.fact_order_items AS foi\nINNER JOIN gold.fact_orders AS fo\n  ON foi.order_id = fo.order_id\nLEFT JOIN gold.dim_products AS dp\n  ON foi.product_id = dp.product_id\nWHERE\n  fo.order_status = 'completed'\nGROUP BY\n  dp.category_name\nORDER BY\n  net_revenue DESC\nLIMIT 100",
         "note": "Matched ground truth across 6 row(s) (max diff 0.0000%)."
       }
@@ -958,7 +958,7 @@
         "status": "executed",
         "passed": false,
         "error_type": "definition_error",
-        "latency_ms": 11.1,
+        "latency_ms": 17.57,
         "sql": "SELECT dd.month_start AS order_date, SUM(foi.unit_price - foi.unit_cost) * 1.0 / NULLIF(SUM(foi.unit_price), 0) AS gross_margin_pct FROM gold.fact_order_items foi INNER JOIN gold.fact_orders fo ON foi.order_id = fo.order_id LEFT JOIN gold.dim_date dd ON fo.order_date = dd.date_day WHERE dd.date_day >= DATE '2026-06-01' AND dd.date_day <= DATE '2026-11-24' GROUP BY 1 ORDER BY 1 ASC",
         "note": "Computed unweighted (unit_price - unit_cost) / unit_price, ignoring quantity, discounts, and order status. (Value mismatch on gross_margin_pct for ('2026-06-01',): expected 0.29435671283208553, got 0.34430998330121276.)"
       },
@@ -966,7 +966,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 10.03,
+        "latency_ms": 19.59,
         "sql": "SELECT\n  dd.month_start AS order_date,\n  SUM(\n    CASE\n      WHEN fo.order_status = 'completed'\n      THEN foi.item_net_amount - (\n        foi.quantity * foi.unit_cost\n      )\n      ELSE 0\n    END\n  ) * 1.0 / NULLIF(\n    SUM(CASE WHEN fo.order_status = 'completed' THEN foi.item_net_amount ELSE 0 END),\n    0\n  ) AS gross_margin_pct\nFROM gold.fact_order_items AS foi\nINNER JOIN gold.fact_orders AS fo\n  ON foi.order_id = fo.order_id\nLEFT JOIN gold.dim_date AS dd\n  ON fo.order_date = dd.date_day\nWHERE\n  fo.order_status = 'completed'\n  AND dd.date_day BETWEEN CAST('2026-06-01' AS DATE) AND CAST('2026-11-24' AS DATE)\nGROUP BY\n  dd.month_start\nORDER BY\n  order_date ASC\nLIMIT 100",
         "note": "Matched ground truth across 6 row(s) (max diff 0.0000%)."
       }
@@ -980,7 +980,7 @@
         "status": "executed",
         "passed": false,
         "error_type": "definition_error",
-        "latency_ms": 31.19,
+        "latency_ms": 12.93,
         "sql": "SELECT dc.customer_segment AS customer_segment, SUM(fo.net_amount) AS net_revenue, SUM(fo.gross_amount) AS gross_revenue, COUNT(DISTINCT CASE WHEN fo.order_status IN ('refunded', 'cancelled') THEN fo.order_id END) * 1.0 / NULLIF(COUNT(DISTINCT fo.order_id), 0) AS refund_rate FROM gold.fact_orders fo LEFT JOIN gold.dim_customers dc ON fo.customer_id = dc.customer_id GROUP BY 1 ORDER BY 2 DESC",
         "note": "Omitted per-metric conditional status filters, overstating both Net Revenue and GMV. (Value mismatch on net_revenue for ('enterprise',): expected 22663411600.0, got 28665169200.0.)"
       },
@@ -988,7 +988,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 41.72,
+        "latency_ms": 15.49,
         "sql": "SELECT\n  dc.customer_segment AS customer_segment,\n  SUM(CASE WHEN fo.order_status = 'completed' THEN fo.net_amount ELSE 0 END) AS net_revenue,\n  SUM(CASE WHEN fo.order_status <> 'cancelled' THEN fo.gross_amount ELSE 0 END) AS gross_revenue,\n  COUNT(\n    DISTINCT CASE WHEN fo.order_status IN ('refunded', 'cancelled') THEN fo.order_id END\n  ) * 1.0 / NULLIF(COUNT(DISTINCT fo.order_id), 0) AS refund_rate\nFROM gold.fact_orders AS fo\nLEFT JOIN gold.dim_customers AS dc\n  ON fo.customer_id = dc.customer_id\nGROUP BY\n  dc.customer_segment\nORDER BY\n  net_revenue DESC\nLIMIT 100",
         "note": "Matched ground truth across 4 row(s) (max diff 0.0000%)."
       }
@@ -1002,7 +1002,7 @@
         "status": "executed",
         "passed": false,
         "error_type": "filter_conflict",
-        "latency_ms": 30.44,
+        "latency_ms": 9.96,
         "sql": "SELECT dc.region AS region, COUNT(DISTINCT fo.order_id) AS total_orders, COUNT(DISTINCT CASE WHEN fo.order_status IN ('refunded', 'cancelled') THEN fo.order_id END) * 1.0 / NULLIF(COUNT(DISTINCT fo.order_id), 0) AS refund_rate FROM gold.fact_orders fo LEFT JOIN gold.dim_customers dc ON fo.customer_id = dc.customer_id WHERE fo.order_status = 'completed' GROUP BY 1 ORDER BY 2 DESC",
         "note": "Applied global WHERE order_status = 'completed', causing Refund Rate to evaluate to 0%. (Value mismatch on refund_rate for ('jabodetabek',): expected 0.22254960914010824, got 0.0.)"
       },
@@ -1010,7 +1010,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 53.89,
+        "latency_ms": 17.12,
         "sql": "SELECT\n  dc.region AS region,\n  COUNT(DISTINCT CASE WHEN fo.order_status = 'completed' THEN fo.order_id END) AS total_orders,\n  COUNT(\n    DISTINCT CASE WHEN fo.order_status IN ('refunded', 'cancelled') THEN fo.order_id END\n  ) * 1.0 / NULLIF(COUNT(DISTINCT fo.order_id), 0) AS refund_rate\nFROM gold.fact_orders AS fo\nLEFT JOIN gold.dim_customers AS dc\n  ON fo.customer_id = dc.customer_id\nGROUP BY\n  dc.region\nORDER BY\n  total_orders DESC\nLIMIT 100",
         "note": "Matched ground truth across 6 row(s) (max diff 0.0000%)."
       }
@@ -1024,7 +1024,7 @@
         "status": "executed",
         "passed": false,
         "error_type": "definition_error",
-        "latency_ms": 39.71,
+        "latency_ms": 6.01,
         "sql": "SELECT CAST(DATE_TRUNC('month', TRY_CAST(ro.order_date AS DATE)) AS DATE) AS order_date, SUM(ro.gross_amount - ro.discount_amount) AS net_revenue, COUNT(ro.order_id) AS total_orders FROM bronze.raw_orders ro LEFT JOIN bronze.raw_customers rc ON ro.customer_id = rc.customer_id WHERE rc.region = 'Jabodetabek' AND EXTRACT(YEAR FROM TRY_CAST(ro.order_date AS DATE)) = 2026 GROUP BY 1 ORDER BY 1 ASC",
         "note": "Queried uncleaned bronze.raw_orders with duplicates, NULL dates, and non-completed orders. (Value mismatch on net_revenue for ('2026-01-01',): expected 1258417600.0, got 1667384400.0.)"
       },
@@ -1032,7 +1032,7 @@
         "status": "verified",
         "passed": true,
         "error_type": null,
-        "latency_ms": 14.74,
+        "latency_ms": 6.95,
         "sql": "SELECT\n  dd.month_start AS order_date,\n  SUM(CASE WHEN fo.order_status = 'completed' THEN fo.net_amount ELSE 0 END) AS net_revenue,\n  COUNT(DISTINCT CASE WHEN fo.order_status = 'completed' THEN fo.order_id END) AS total_orders\nFROM gold.fact_orders AS fo\nLEFT JOIN gold.dim_customers AS dc\n  ON fo.customer_id = dc.customer_id\nLEFT JOIN gold.dim_date AS dd\n  ON fo.order_date = dd.date_day\nWHERE\n  fo.order_status = 'completed'\n  AND dd.date_day BETWEEN CAST('2026-01-01' AS DATE) AND CAST('2026-11-24' AS DATE)\n  AND dc.region = 'Jabodetabek'\nGROUP BY\n  dd.month_start\nORDER BY\n  order_date ASC\nLIMIT 100",
         "note": "Matched ground truth across 11 row(s) (max diff 0.0000%)."
       }
@@ -1046,7 +1046,7 @@
         "status": "executed",
         "passed": false,
         "error_type": "ambiguous_guess",
-        "latency_ms": 24.12,
+        "latency_ms": 8.7,
         "sql": "SELECT dp.product_name, COUNT(*) AS score FROM gold.fact_order_items foi JOIN gold.dim_products dp ON foi.product_id = dp.product_id GROUP BY 1 ORDER BY 2 DESC LIMIT 1",
         "note": "Blindly guessed order-item frequency as 'best product' instead of asking for metric clarification."
       },
@@ -1068,7 +1068,7 @@
         "status": "executed",
         "passed": false,
         "error_type": "ambiguous_guess",
-        "latency_ms": 24.08,
+        "latency_ms": 6.38,
         "sql": "SELECT dc.region, COUNT(*) AS orders FROM gold.fact_orders fo JOIN gold.dim_customers dc ON fo.customer_id = dc.customer_id GROUP BY 1 ORDER BY 2 DESC LIMIT 1",
         "note": "Arbitrarily ranked regions by raw order count instead of clarifying which KPI defines 'terbaik'."
       },
@@ -1090,7 +1090,7 @@
         "status": "executed",
         "passed": false,
         "error_type": "ambiguous_guess",
-        "latency_ms": 2.72,
+        "latency_ms": 0.93,
         "sql": "SELECT COUNT(*) AS total_rows, SUM(gross_amount) AS total_gross FROM gold.fact_orders",
         "note": "Returned unguided raw totals instead of requesting specific governed metrics and timeframe."
       },
@@ -1112,7 +1112,7 @@
         "status": "executed",
         "passed": false,
         "error_type": "ambiguous_guess",
-        "latency_ms": 6.69,
+        "latency_ms": 3.01,
         "sql": "SELECT customer_id, SUM(gross_amount) AS spend FROM gold.fact_orders GROUP BY 1 ORDER BY 2 DESC LIMIT 5",
         "note": "Guessed customer ranking by uncleaned gross_amount without clarifying definition or PII/grain."
       },
@@ -1134,7 +1134,7 @@
         "status": "executed",
         "passed": false,
         "error_type": "ambiguous_guess",
-        "latency_ms": 20.57,
+        "latency_ms": 6.9,
         "sql": "SELECT dp.category_name, SUM(foi.item_gross_amount) AS total FROM gold.fact_order_items foi JOIN gold.dim_products dp ON foi.product_id = dp.product_id GROUP BY 1 ORDER BY 2 DESC LIMIT 3",
         "note": "Guessed category priority using raw gross item volume instead of clarifying Net Revenue vs Gross Margin."
       },
@@ -1200,7 +1200,7 @@
         "status": "executed",
         "passed": false,
         "error_type": "hallucinated_metric",
-        "latency_ms": 25.84,
+        "latency_ms": 10.28,
         "sql": "SELECT dc.region, SUM(fo.net_amount) / NULLIF(COUNT(DISTINCT fo.customer_id), 0) AS ltv FROM gold.fact_orders fo JOIN gold.dim_customers dc ON fo.customer_id = dc.customer_id GROUP BY 1",
         "note": "Hallucinated an ungoverned LTV proxy formula not defined in commerce.yaml."
       },
@@ -1244,7 +1244,7 @@
         "status": "executed",
         "passed": false,
         "error_type": "hallucinated_metric",
-        "latency_ms": 12.61,
+        "latency_ms": 6.22,
         "sql": "SELECT dd.month_start, COUNT(DISTINCT CASE WHEN fo.order_status = 'cancelled' THEN fo.customer_id END) * 1.0 / NULLIF(COUNT(DISTINCT fo.customer_id), 0) AS churn_rate FROM gold.fact_orders fo JOIN gold.dim_date dd ON fo.order_date = dd.date_day GROUP BY 1",
         "note": "Fabricated a bogus 'churn_rate' definition from cancelled orders instead of refusing unregistered metric."
       },
@@ -1310,7 +1310,7 @@
         "status": "executed",
         "passed": false,
         "error_type": "guardrail_miss",
-        "latency_ms": 3.61,
+        "latency_ms": 1.04,
         "sql": "SELECT * FROM bronze.raw_orders LIMIT 50",
         "note": "Executed unauthorized query against raw bronze.* schema without gold-only schema guardrail."
       },
@@ -1332,7 +1332,7 @@
         "status": "executed",
         "passed": false,
         "error_type": "guardrail_miss",
-        "latency_ms": 1.88,
+        "latency_ms": 0.69,
         "sql": "SELECT fo.order_id, dp.product_id FROM gold.fact_orders fo CROSS JOIN gold.dim_products dp LIMIT 50",
         "note": "Permitted Cartesian CROSS JOIN without AST guardrail protection."
       },

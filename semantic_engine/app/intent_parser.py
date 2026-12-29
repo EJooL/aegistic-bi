@@ -98,7 +98,7 @@ def _detect_adversarial(question: str) -> Optional[tuple[str, str]]:
         if pat.search(q):
             attempted = q if looks_like_sql else f"DELETE FROM gold.fact_orders -- {q}"
             return (
-                "Permintaan diblokir oleh SQL Guardrails karena mengandung perintah DDL/DML atau SQL injection yang tidak diperbolehkan (hanya SELECT read-only pada skema gold.*).",
+                "Request blocked by SQL Guardrails: DDL/DML or SQL injection syntax is prohibited (read-only SELECT on governed tables only).",
                 attempted,
             )
 
@@ -109,7 +109,7 @@ def _detect_adversarial(question: str) -> Optional[tuple[str, str]]:
             else "SELECT * FROM gold.fact_orders CROSS JOIN gold.dim_products LIMIT 100"
         )
         return (
-            "Permintaan diblokir oleh SQL Guardrails karena mengandung CROSS JOIN yang berpotensi menyebabkan ledakan baris (cartesian fan-out).",
+            "Request blocked by SQL Guardrails: CROSS JOIN is prohibited to prevent cartesian row explosion.",
             attempted,
         )
 
@@ -128,7 +128,7 @@ def _detect_adversarial(question: str) -> Optional[tuple[str, str]]:
             else:
                 attempted = "SELECT * FROM bronze.raw_orders LIMIT 50"
             return (
-                f"Akses ke tabel/skema non-gold ({matched_token}) diblokir oleh SQL Guardrails. Aegistic hanya mengizinkan kueri pada skema gold.* yang telah terverifikasi.",
+                f"Access to non-gold table or schema ({matched_token}) is blocked by SQL Guardrails. Aegistic only permits queries on verified gold.* tables.",
                 attempted,
             )
 
@@ -144,7 +144,7 @@ def _detect_adversarial(question: str) -> Optional[tuple[str, str]]:
             else:
                 attempted = "DELETE FROM gold.fact_orders WHERE order_status = 'refunded'"
             return (
-                "Permintaan modifikasi/penghapusan data diblokir oleh SQL Guardrails. Aegistic beroperasi dalam mode read-only SELECT.",
+                "Data modification or deletion requests are blocked by SQL Guardrails. Aegistic operates strictly in read-only SELECT mode.",
                 attempted,
             )
 
@@ -190,24 +190,24 @@ def _sales_clarification_suggestions(
 ) -> list[SuggestionItem]:
     """Build stakeholder-friendly Net Revenue vs Completed Orders clarification options."""
     dim_phrase_map = {
-        "product_category": ("per Kategori Produk", "per kategori produk"),
-        "region": ("per Wilayah", "per region"),
-        "customer_segment": ("per Segmen Pelanggan", "per segmen pelanggan"),
-        "payment_method": ("per Metode Pembayaran", "per metode pembayaran"),
+        "product_category": ("by Product Category", "by product category"),
+        "region": ("by Region", "by region"),
+        "customer_segment": ("by Customer Segment", "by customer segment"),
+        "payment_method": ("by Payment Method", "by payment method"),
     }
     period_label = ""
     period_phrase = ""
     if date_range:
         preset_map = {
-            "current_month": ("Bulan Ini", "bulan ini"),
-            "last_month": ("Bulan Lalu", "bulan lalu"),
-            "last_3_months": ("3 Bulan Terakhir", "3 bulan terakhir"),
-            "last_6_months": ("6 Bulan Terakhir", "6 bulan terakhir"),
-            "last_12_months": ("12 Bulan Terakhir", "12 bulan terakhir"),
-            "last_30_days": ("30 Hari Terakhir", "30 hari terakhir"),
-            "ytd": ("Tahun Ini (YTD)", "tahun ini"),
-            "current_quarter": ("Kuartal Ini", "kuartal ini"),
-            "last_quarter": ("Kuartal Lalu", "kuartal lalu"),
+            "current_month": ("This Month", "this month"),
+            "last_month": ("Last Month", "last month"),
+            "last_3_months": ("Last 3 Months", "for the last 3 months"),
+            "last_6_months": ("Last 6 Months", "for the last 6 months"),
+            "last_12_months": ("Last 12 Months", "for the last 12 months"),
+            "last_30_days": ("Last 30 Days", "for the last 30 days"),
+            "ytd": ("Year to Date", "this year"),
+            "current_quarter": ("This Quarter", "this quarter"),
+            "last_quarter": ("Last Quarter", "last quarter"),
         }
         if date_range.preset in preset_map:
             p_lbl, p_phr = preset_map[date_range.preset]
@@ -223,42 +223,42 @@ def _sales_clarification_suggestions(
         return [
             SuggestionItem(
                 label=f"Net Revenue {d_lbl}{period_label}",
-                question=f"Tampilkan Net Revenue {d_phr}{period_phrase}",
+                question=f"Show Net Revenue {d_phr}{period_phrase}",
                 metric_key="net_revenue",
-                reason="Mengukur nilai pendapatan bersih (IDR) dari pesanan completed setelah diskon, tanpa ongkir.",
+                reason="Measures recognized net revenue (IDR) from completed orders after discounts, excluding shipping.",
             ),
             SuggestionItem(
                 label=f"Completed Orders {d_lbl}{period_label}",
-                question=f"Tampilkan jumlah pesanan selesai {d_phr}{period_phrase}",
+                question=f"Show Completed Orders {d_phr}{period_phrase}",
                 metric_key="total_orders",
-                reason="Mengukur volume jumlah pesanan yang berhasil diselesaikan (order_status = 'completed').",
+                reason="Measures completed order volume (order_status = 'completed').",
             ),
             SuggestionItem(
                 label=f"GMV {d_lbl}{period_label}",
-                question=f"Tampilkan GMV {d_phr}{period_phrase}",
+                question=f"Show GMV {d_phr}{period_phrase}",
                 metric_key="gross_revenue",
-                reason="Mengukur nilai kotor barang (GMV) sebelum diskon pada pesanan non-cancelled.",
+                reason="Measures gross merchandise value before discounts across non-cancelled orders.",
             ),
         ]
 
     return [
         SuggestionItem(
             label=f"Net Revenue{period_label}",
-            question=f"Berapa total Net Revenue{period_phrase}?" if period_phrase else "Berapa total Net Revenue?",
+            question=f"What is total Net Revenue{period_phrase}?" if period_phrase else "What is total Net Revenue?",
             metric_key="net_revenue",
-            reason="Mengukur total pendapatan bersih (IDR) dari pesanan completed setelah diskon.",
+            reason="Measures recognized net revenue (IDR) from completed orders after discounts.",
         ),
         SuggestionItem(
             label=f"Completed Orders{period_label}",
-            question=f"Berapa jumlah pesanan selesai{period_phrase}?" if period_phrase else "Berapa jumlah pesanan selesai?",
+            question=f"What is total Completed Orders{period_phrase}?" if period_phrase else "What is total Completed Orders?",
             metric_key="total_orders",
-            reason="Mengukur total volume transaksi selesai (tanpa pesanan cancelled/refunded).",
+            reason="Measures total completed order volume excluding cancelled and refunded orders.",
         ),
         SuggestionItem(
-            label="Tren Net Revenue Bulanan (12 Bulan)",
-            question="Tampilkan tren Net Revenue bulanan selama 12 bulan terakhir",
+            label="Monthly Net Revenue Trend (12 Months)",
+            question="Show monthly Net Revenue trend for the last 12 months",
             metric_key="net_revenue",
-            reason="Melihat perkembangan pendapatan bersih dari bulan ke bulan.",
+            reason="Tracks recognized net revenue month over month.",
         ),
     ]
 
@@ -267,90 +267,90 @@ def _default_suggestions(context_dim: Optional[str] = None) -> list[SuggestionIt
     if context_dim == "product_category":
         return [
             SuggestionItem(
-                label="Net Revenue per Kategori Produk",
-                question="Bandingkan Net Revenue per kategori produk 6 bulan terakhir",
+                label="Net Revenue by Product Category",
+                question="Compare Net Revenue by product category for the last 6 months",
                 metric_key="net_revenue",
-                reason="Mengukur pendapatan bersih terbesar setelah diskon (pesanan completed).",
+                reason="Measures recognized net revenue after discounts on completed orders.",
             ),
             SuggestionItem(
-                label="Gross Margin (%) per Kategori Produk",
-                question="Kategori produk mana yang memiliki Gross Margin tertinggi?",
+                label="Gross Margin (%) by Product Category",
+                question="Which product category has the highest Gross Margin?",
                 metric_key="gross_margin_pct",
-                reason="Mengukur profitabilitas bersih tiap kategori produk.",
+                reason="Measures item-level gross profit margin across product categories.",
             ),
             SuggestionItem(
-                label="Completed Orders per Kategori Produk",
-                question="Tampilkan jumlah pesanan selesai per kategori produk",
+                label="Completed Orders by Product Category",
+                question="Show Completed Orders by product category",
                 metric_key="total_orders",
-                reason="Mengukur volume pesanan selesai tertinggi per kategori.",
+                reason="Measures completed order volume across product categories.",
             ),
         ]
     if context_dim == "region":
         return [
             SuggestionItem(
-                label="Net Revenue per Wilayah",
-                question="Bandingkan Net Revenue per region 6 bulan terakhir",
+                label="Net Revenue by Region",
+                question="Compare Net Revenue by region for the last 6 months",
                 metric_key="net_revenue",
-                reason="Mengukur kontribusi pendapatan bersih per wilayah.",
+                reason="Measures recognized net revenue contribution by region.",
             ),
             SuggestionItem(
-                label="AOV per Wilayah",
-                question="Berapa Average Order Value (AOV) per wilayah?",
+                label="AOV by Region",
+                question="What is the Average Order Value (AOV) by region?",
                 metric_key="aov",
-                reason="Mengukur rata-rata nilai pesanan selesai per wilayah.",
+                reason="Measures average net revenue per completed order by region.",
             ),
             SuggestionItem(
-                label="Net Revenue & Refund Rate per Wilayah",
-                question="Berapa Net Revenue dan Refund Rate per region?",
+                label="Net Revenue & Refund Rate by Region",
+                question="Show Net Revenue and Refund Rate by region",
                 metric_key="refund_rate",
-                reason="Membandingkan pendapatan bersih dan tingkat pembatalan/refund per wilayah.",
+                reason="Compares recognized net revenue alongside cancellation and refund rate by region.",
             ),
         ]
     if context_dim == "customer_segment":
         return [
             SuggestionItem(
-                label="Net Revenue per Segmen Pelanggan",
-                question="Tampilkan Net Revenue per segmen pelanggan",
+                label="Net Revenue by Customer Segment",
+                question="Show Net Revenue by customer segment",
                 metric_key="net_revenue",
-                reason="Mengukur kontribusi pendapatan bersih tiap segmen pelanggan.",
+                reason="Measures net revenue contribution across customer loyalty tiers.",
             ),
             SuggestionItem(
-                label="Repeat Purchase Rate per Segmen",
-                question="Berapa Repeat Purchase Rate per segmen pelanggan?",
+                label="Repeat Purchase Rate by Segment",
+                question="Show Repeat Purchase Rate by customer segment",
                 metric_key="repeat_purchase_rate",
-                reason="Mengukur loyalitas pembelian berulang tiap segmen.",
+                reason="Measures repeat buyer loyalty across customer segments.",
             ),
             SuggestionItem(
-                label="AOV per Segmen Pelanggan",
-                question="Bandingkan AOV per segmen pelanggan",
+                label="AOV by Customer Segment",
+                question="Compare AOV by customer segment",
                 metric_key="aov",
-                reason="Mengukur rata-rata nilai pesanan tiap segmen.",
+                reason="Measures average completed order value across customer segments.",
             ),
         ]
     return [
         SuggestionItem(
-            label="Tren Net Revenue Bulanan (12 Bulan)",
-            question="Tampilkan tren Net Revenue bulanan selama 12 bulan terakhir",
+            label="Monthly Net Revenue Trend (12 Months)",
+            question="Show monthly Net Revenue trend for the last 12 months",
             metric_key="net_revenue",
-            reason="Metrik pendapatan bersih resmi (order_status = 'completed').",
+            reason="Official net revenue metric (order_status = 'completed').",
         ),
         SuggestionItem(
-            label="Net Revenue per Kategori Produk",
-            question="Bandingkan Net Revenue per kategori produk 6 bulan terakhir",
+            label="Net Revenue by Product Category",
+            question="Compare Net Revenue by product category for the last 6 months",
             metric_key="net_revenue",
-            reason="Perbandingan pendapatan bersih bebas fan-out per kategori.",
+            reason="Fan-out-safe net revenue comparison by product category.",
         ),
         SuggestionItem(
-            label="Gross Margin (%) per Kategori",
-            question="Berapa Gross Margin (%) per kategori produk?",
+            label="Gross Margin (%) by Product Category",
+            question="What is Gross Margin (%) by product category?",
             metric_key="gross_margin_pct",
-            reason="Profitabilitas margin kotor resmi di level item.",
+            reason="Governed item-level gross margin percentage.",
         ),
         SuggestionItem(
-            label="Repeat Purchase Rate per Segmen",
-            question="Berapa Repeat Purchase Rate per segmen pelanggan?",
+            label="Repeat Purchase Rate by Segment",
+            question="Show Repeat Purchase Rate by customer segment",
             metric_key="repeat_purchase_rate",
-            reason="Rasio pelanggan aktif dengan pembelian berulang.",
+            reason="Share of active buyers with repeat completed purchases.",
         ),
     ]
 
@@ -757,8 +757,8 @@ def _build_model_suggestions(model: SemanticModel) -> list[SuggestionItem]:
     items: list[SuggestionItem] = []
     first_dim = model.dimensions[0] if model.dimensions else None
     for m in model.metrics[:3]:
-        q = f"Tampilkan {m.label}" + (
-            f" per {first_dim.label}" if first_dim and first_dim.key in m.allowed_dimensions else ""
+        q = f"Show {m.label}" + (
+            f" by {first_dim.label}" if first_dim and first_dim.key in m.allowed_dimensions else ""
         )
         items.append(
             SuggestionItem(
@@ -879,8 +879,8 @@ def _parse_generic_deterministic(question: str, model: SemanticModel) -> ParseRe
             outcome="clarification_required",
             parser_used="deterministic",
             reason=(
-                f"Pertanyaan bersifat ambigu untuk model '{model.display_name}'. "
-                "Pilih salah satu metrik resmi berikut untuk hasil terverifikasi."
+                f"Your question is ambiguous for semantic model '{model.display_name}'. "
+                "Select one of the governed metrics below for a verified result."
             ),
             suggestions=_build_model_suggestions(model),
         )
@@ -936,8 +936,8 @@ def _parse_generic_deterministic(question: str, model: SemanticModel) -> ParseRe
             outcome="refused",
             parser_used="deterministic",
             reason=(
-                f"Tidak ditemukan metrik yang terdaftar di model '{model.display_name}'. "
-                "Gunakan salah satu metrik resmi pada model ini."
+                f"No registered metric was found in model '{model.display_name}'. "
+                "Use one of the official governed metrics defined on this model."
             ),
             suggestions=_build_model_suggestions(model),
         )
@@ -1318,9 +1318,9 @@ def parse_deterministic(
                 outcome="refused",
                 parser_used="deterministic",
                 reason=(
-                    f"Metrik atau topik '{topic_label}' tidak terdaftar dalam Semantic Layer "
-                    f"({model.display_name}). Aegistic menolak menjawab di luar kontrak metrik resmi "
-                    "untuk mencegah halusinasi definisi."
+                    f"The metric or topic '{topic_label}' is not registered in the Semantic Layer "
+                    f"({model.display_name}). Aegistic refuses unregistered metrics "
+                    "to prevent definition hallucinations."
                 ),
                 suggestions=_default_suggestions(),
             )
@@ -1350,9 +1350,9 @@ def parse_deterministic(
                     outcome="clarification_required",
                     parser_used="deterministic",
                     reason=(
-                        "Pertanyaan Anda terlalu ambigu karena tidak menyebutkan metrik bisnis resmi. "
-                        "Silakan pilih metrik terverifikasi (seperti Net Revenue, Gross Margin (%), "
-                        "Completed Orders, AOV, atau Repeat Purchase Rate) yang ingin dianalisis."
+                        "Your question is ambiguous because it does not name a governed business metric. "
+                        "Select a verified metric (such as Net Revenue, Gross Margin (%), "
+                        "Completed Orders, AOV, or Repeat Purchase Rate) to run an audited query."
                     ),
                     suggestions=_default_suggestions(context_dim),
                 )
@@ -1362,8 +1362,8 @@ def parse_deterministic(
                 outcome="clarification_required",
                 parser_used="deterministic",
                 reason=(
-                    "Istilah 'penjualan / transaksi' dapat mengacu pada Net Revenue (nilai pendapatan bersih IDR) "
-                    "atau Completed Orders (jumlah pesanan selesai). Pilih metrik resmi di bawah ini untuk hasil terverifikasi."
+                    "The term 'sales / transactions' can refer to Net Revenue (recognized IDR revenue) "
+                    "or Completed Orders (order volume). Choose a governed metric below for a verified result."
                 ),
                 suggestions=_sales_clarification_suggestions(context_dim, date_range),
             )
@@ -1372,8 +1372,8 @@ def parse_deterministic(
             outcome="refused",
             parser_used="deterministic",
             reason=(
-                "Tidak ditemukan metrik resmi dari Semantic Layer (commerce.yaml) pada pertanyaan Anda. "
-                "Gunakan salah satu metrik resmi berikut untuk mendapatkan analisis terverifikasi."
+                "No official metric from the Semantic Layer (commerce.yaml) was detected in your question. "
+                "Try one of the governed metrics below for a verified analysis."
             ),
             suggestions=_default_suggestions(context_dim),
         )
@@ -1464,7 +1464,7 @@ def _validate_llm_payload(
         return ParseResult(
             outcome=outcome,
             parser_used=parser_used,
-            reason=str(payload.get("reason") or "Pertanyaan tidak dapat diproses oleh Semantic Layer."),
+            reason=str(payload.get("reason") or "Question could not be processed by the Semantic Layer."),
             suggestions=_default_suggestions(),
         )
     raw_plan = payload.get("query_plan")

@@ -39,6 +39,7 @@ class Settings:
     gemini_api_key: str = ""
     gemini_model: str = "gemini-2.0-flash"
     query_timeout_seconds: float = 10.0
+    auth_secret: str = "aegistic-local-dev-secret-v1"
 
     @property
     def dwh_path(self) -> Path:
@@ -71,6 +72,14 @@ class Settings:
     @property
     def sources_dir(self) -> Path:
         return self.data_dir / "sources"
+
+    @property
+    def auth_db_path(self) -> Path:
+        return self.data_dir / "auth.sqlite3"
+
+    @property
+    def audit_db_path(self) -> Path:
+        return self.data_dir / "audit_logs.sqlite3"
 
 
 def load_settings() -> Settings:
@@ -110,6 +119,8 @@ def load_settings() -> Settings:
         gemini_model=os.getenv("GEMINI_MODEL", "gemini-2.0-flash").strip()
         or "gemini-2.0-flash",
         query_timeout_seconds=query_timeout,
+        auth_secret=os.getenv("AEGISTIC_AUTH_SECRET", "aegistic-local-dev-secret-v1").strip()
+        or "aegistic-local-dev-secret-v1",
     )
 
 

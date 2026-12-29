@@ -42,16 +42,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               href="#why-aegistic"
               className="text-[13.5px] font-medium text-[#8A8F98] hover:text-[#F7F8F8] transition-colors"
             >
-              Why AegisticBI
+              Why Us
             </a>
           </nav>
 
           <button
             type="button"
-            onClick={() => onNavigate('/app')}
+            onClick={() => onNavigate('/auth')}
             className="px-3.5 py-1.5 rounded-md bg-[#FFFFFF] hover:bg-[#E5E7EB] text-[#08090A] text-[13px] font-semibold transition-colors whitespace-nowrap shrink-0"
           >
-            Launch Workspace
+            Try It Now
           </button>
         </div>
       </header>
@@ -62,17 +62,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
             {/* Left Column */}
             <div className="lg:col-span-5 space-y-6">
-              <h1 className="font-display text-[36px] sm:text-[44px] lg:text-[48px] font-semibold leading-[1.08] tracking-[-0.035em] text-[#F7F8F8]">
+              <h1
+                className="font-display text-[36px] sm:text-[44px] lg:text-[48px] font-semibold leading-[1.08] tracking-[-0.035em] text-[#FFFFFF]"
+                style={{
+                  textShadow:
+                    '0 0 28px rgba(255, 255, 255, 0.45), 0 0 10px rgba(255, 255, 255, 0.25)',
+                }}
+              >
                 <span className="block">Ask your data anything.</span>
-                <span
-                  className="block text-[#FFFFFF]"
-                  style={{
-                    textShadow:
-                      '0 0 28px rgba(255, 255, 255, 0.45), 0 0 10px rgba(255, 255, 255, 0.25)',
-                  }}
-                >
-                  Audit every number.
-                </span>
+                <span className="block">Audit every number.</span>
               </h1>
 
               <p className="text-[15.5px] font-normal leading-[1.65] text-[#8A8F98] max-w-[44ch]">
@@ -84,10 +82,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <div className="flex flex-wrap items-center gap-4 pt-1">
                 <button
                   type="button"
-                  onClick={() => onNavigate('/app')}
+                  onClick={() => onNavigate('/auth')}
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md bg-[#FFFFFF] hover:bg-[#E5E7EB] text-[#08090A] text-[14px] font-semibold transition-colors"
                 >
-                  <span>Launch Workspace</span>
+                  <span>Try It Now</span>
                   <span aria-hidden="true">→</span>
                 </button>
                 <button
@@ -151,7 +149,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       <footer className="relative z-10 border-t border-white/[0.08] bg-[#08090A]/90">
         <div className="max-w-[1280px] mx-auto px-6 sm:px-10 py-6 flex flex-wrap items-center justify-between gap-4 text-[12.5px] text-[#5F646D]">
           <span className="font-medium text-[#8A8F98]">
-            Aegistic · Verified Self-Service BI
+            Aegistic BI · Verified Self-Service BI
           </span>
           <span>
             Metrics-as-Code YAML · Read-Only SQL AST · Full Audit Trail

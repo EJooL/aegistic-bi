@@ -145,8 +145,8 @@ def run_sanity_checks(
                 severity="warning",
                 title="Partial Period Detected",
                 message=(
-                    f"Periode bulan berjalan ({partial_period_label}) belum berakhir sepenuhnya. "
-                    "Angka bulan berjalan mungkin lebih rendah dari bulan penuh."
+                    f"The current calendar month ({partial_period_label}) is still in progress. "
+                    "Metrics for this period may appear lower than completed months."
                 ),
             )
         )
@@ -202,8 +202,8 @@ def run_sanity_checks(
                         severity="warning",
                         title="Missing Dates in Time Series",
                         message=(
-                            f"Terdeteksi {len(missing_dates)} tanggal kosong pada deret waktu harian "
-                            f"({min_d.isoformat()} s/d {max_d.isoformat()}), misalnya: {sample}{more}."
+                            f"Detected {len(missing_dates)} missing date(s) in the daily time series "
+                            f"({min_d.isoformat()} to {max_d.isoformat()}), e.g. {sample}{more}."
                         ),
                     )
                 )
@@ -244,8 +244,8 @@ def run_sanity_checks(
                 severity="warning",
                 title="High NULL Ratio Detected",
                 message=(
-                    f"Kolom dengan proporsi nilai NULL > 10% terdeteksi: {col_summary}. "
-                    "Periksa filter atau kelengkapan data dimensi terkait."
+                    f"Columns exceeding the 10% NULL threshold were detected: {col_summary}. "
+                    "Check active filters or source dimension completeness."
                 ),
             )
         )
@@ -275,8 +275,8 @@ def run_sanity_checks(
                 severity="warning",
                 title="Empty Result Set",
                 message=(
-                    "Kueri berhasil dieksekusi namun menghasilkan 0 baris data "
-                    "untuk kombinasi filter dan rentang waktu yang dipilih."
+                    "Query executed successfully but returned 0 rows "
+                    "for the selected filter and date range combination."
                 ),
             )
         )

@@ -285,10 +285,10 @@ def test_stakeholder_sales_clarification_returns_helpful_suggestions(tmp_path: P
     client = _isolated_client(tmp_path)
 
     for q, expected_fragment in [
-        ("tampilkan penjualan per kategori", "kategori"),
-        ("distribusi penjualan per kategori", "kategori"),
+        ("tampilkan penjualan per kategori", "category"),
+        ("distribusi penjualan per kategori", "category"),
         ("bagaimana penjualan per region?", "region"),
-        ("tampilkan penjualan bulan ini", "bulan ini"),
+        ("tampilkan penjualan bulan ini", "this month"),
     ]:
         res = client.post("/api/v1/query", json={"question": q})
         assert res.status_code == 200

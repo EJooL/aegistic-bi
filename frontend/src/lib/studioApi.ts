@@ -1,0 +1,213 @@
+// Studio, Auth & Audit API helpers (separate from api.ts to avoid merge conflicts)
+import {
+  API_BASE_URL,
+  ApiError,
+  type DashboardBoard,
+  type DashboardCard,
+} from './api';
+
+// ---------------------------------------------------------------------------
+// Auth Types & Session Storage
+// ---------------------------------------------------------------------------
+export type UserRole = 'admin' | 'analyst' | 'viewer' | string;
+
+export interface StudioAuthUser {
+  id?: string;
+  name: string;
+  email: string;
+  workspace: string;
+  role?: UserRole;
+  rls_region?: string | null;
+}
+
+export interface AuthResponse {
+  token: string;
+  user: StudioAuthUser;
+}
+
+export interface SignupPayload {
+  name: string;
+  email: string;
+  password: string;
+  workspace?: string;
+  role?: UserRole;
+  rls_region?: string | null;
+}
+
+export interface LoginPayload {
+  email: string;
+  password: string;
+}
+
+export const AUTH_USER_STORAGE_KEY = 'aegistic_user';
+export const AUTH_TOKEN_STORAGE_KEY = 'aegistic_token';
+
+export function getStoredAuthToken(): string | null {
+  try {
+    return window.localStorage.getItem(AUTH_TOKEN_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function saveAuthSession(user: StudioAuthUser, token?: string | null): void {
+  try {
+    window.localStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify(user));
+    if (token) {
+      window.localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, token);
+    } else {
+      window.localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage quota issues
+  }
+}
+
+export function clearAuthSession(): void {
+  try {
+    window.localStorage.removeItem(AUTH_USER_STORAGE_KEY);
+    window.localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
+  } catch {
+    // Ignore
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Source Preview Types — GET /api/v1/sources/{source_id}/preview
+// ---------------------------------------------------------------------------
+export interface SourcePreviewColumn {
+  name: string;
+  type: string;
+}
+
+export interface SourcePreviewResponse {
+  source_id: string;
+  table_name: string;
+  columns: SourcePreviewColumn[];
+  rows: Record<string, string | number | boolean | null>[];
+  total_rows?: number;
+}
+
+// ---------------------------------------------------------------------------
+// Audit Log Types — GET /api/v1/audit/logs
+// ---------------------------------------------------------------------------
+export interface AuditLogEntry {
+  id: string | number;
+  timestamp: string;
+  user_email: string;
+  workspace: string;
+  question: string;
+  status: string;
+  latency_ms: number;
+  metrics?: string[];
+  compiled_sql?: string | null;
+}
+
+export interface AuditLogsResponse {
+  logs: AuditLogEntry[];
+  total?: number;
+}
+
+// ---------------------------------------------------------------------------
+// Internal Fetch Wrapper
+// ---------------------------------------------------------------------------
+async function studioFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = getStoredAuthToken();
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...((init?.headers as Record<string, string>) ?? {}),
+  };
+  if (token && !headers.Authorization) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  const res = await fetch(`${API_BASE_URL}${path}`, {
+    ...init,
+    headers,
+  });
+
+  if (!res.ok) {
+    let detail = `HTTP ${res.status} ${res.statusText}`;
+    try {
+      const payload = await res.json();
+      if (typeof payload?.detail === 'string') {
+        detail = payload.detail;
+      } else if (payload?.detail) {
+        detail = JSON.stringify(payload.detail);
+      }
+    } catch {
+      // Ignore JSON parse errors
+    }
+    throw new ApiError(res.status, detail);
+  }
+
+  return (await res.json()) as T;
+}
+
+// ---------------------------------------------------------------------------
+// API Calls
+// ---------------------------------------------------------------------------
+export function fetchSourcePreview(
+  sourceId: string,
+  limit = 15,
+  tableName?: string
+): Promise<SourcePreviewResponse> {
+  const params = new URLSearchParams({ limit: String(limit) });
+  if (tableName) {
+    params.set('table_name', tableName);
+  }
+  return studioFetch<SourcePreviewResponse>(
+    `/api/v1/sources/${encodeURIComponent(sourceId)}/preview?${params.toString()}`
+  );
+}
+
+export function signupUser(payload: SignupPayload): Promise<AuthResponse> {
+  return studioFetch<AuthResponse>('/api/v1/auth/signup', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function loginUser(payload: LoginPayload): Promise<AuthResponse> {
+  return studioFetch<AuthResponse>('/api/v1/auth/login', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchCurrentUser(): Promise<{ user: StudioAuthUser }> {
+  return studioFetch<{ user: StudioAuthUser }>('/api/v1/auth/me');
+}
+
+export function fetchAuditLogs(options?: {
+  limit?: number;
+  status?: string;
+}): Promise<AuditLogsResponse> {
+  const params = new URLSearchParams();
+  if (options?.limit) params.set('limit', String(options.limit));
+  if (options?.status && options.status !== 'all') {
+    params.set('status', options.status);
+  }
+  const qs = params.toString();
+  return studioFetch<AuditLogsResponse>(`/api/v1/audit/logs${qs ? `?${qs}` : ''}`);
+}
+
+export interface AutoGenerateDashboardResponse {
+  board: DashboardBoard;
+  cards: DashboardCard[];
+  generated_count: number;
+  model_name: string;
+}
+
+export function autoGenerateDashboardFromStudio(
+  modelName: string,
+  boardName?: string
+): Promise<AutoGenerateDashboardResponse> {
+  return studioFetch<AutoGenerateDashboardResponse>('/api/v1/dashboards/auto-generate', {
+    method: 'POST',
+    body: JSON.stringify({
+      model_name: modelName,
+      board_name: boardName ?? null,
+    }),
+  });
+}

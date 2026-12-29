@@ -14,7 +14,7 @@ export const InteractiveGridBackdrop: React.FC = () => {
         className="absolute inset-0"
         style={{
           backgroundImage:
-            'linear-gradient(to right, rgba(255, 255, 255, 0.055) 1px, transparent 1px), linear-gradient(to bottom, rgba(255, 255, 255, 0.055) 1px, transparent 1px)',
+            'linear-gradient(to right, rgba(255, 255, 255, 0.028) 1px, transparent 1px), linear-gradient(to bottom, rgba(255, 255, 255, 0.028) 1px, transparent 1px)',
           backgroundSize: '48px 48px',
         }}
       />
@@ -22,7 +22,7 @@ export const InteractiveGridBackdrop: React.FC = () => {
         className="absolute inset-0"
         style={{
           background:
-            'radial-gradient(ellipse 75% 70% at 50% 45%, transparent 25%, rgba(8, 9, 10, 0.72) 76%, #08090A 100%)',
+            'radial-gradient(ellipse 72% 68% at 50% 45%, transparent 18%, rgba(8, 9, 10, 0.82) 72%, #08090A 100%)',
         }}
       />
     </div>

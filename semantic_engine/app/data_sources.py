@@ -17,8 +17,10 @@ import psycopg
 import yaml
 
 from semantic_engine.app.config import Settings
+from semantic_engine.app.executor import _serialize_cell
 from semantic_engine.app.schemas import (
     DataSourceItem,
+    DataSourcePreviewResponse,
     DataSourceTableColumn,
     DataSourceTableInfo,
     PostgresCreateRequest,
@@ -629,3 +631,98 @@ class DataSourceStore:
         if row["duckdb_path"]:
             Path(row["duckdb_path"]).unlink(missing_ok=True)
         return True
+
+    def preview_source(
+        self,
+        source_id: str,
+        limit: int = 15,
+        table_name: Optional[str] = None,
+    ) -> DataSourcePreviewResponse:
+        """Return table schema and up to `limit` sample rows for a registered source."""
+        clamped_limit = max(1, min(int(limit), 100))
+        resolved = self.resolve_connection(source_id)
+
+        if resolved.source_type in {"duckdb", "duckdb_upload"}:
+            db_path = resolved.duckdb_path
+            if db_path is None or not db_path.exists():
+                raise FileNotFoundError(f"DuckDB file for source '{source_id}' not found.")
+            tables = _profile_duckdb_tables(db_path, resolved.schema_name)
+            if not tables:
+                raise FileNotFoundError(
+                    f"No tables found in schema '{resolved.schema_name}' for source '{source_id}'."
+                )
+
+            selected = self._select_preview_table(tables, table_name, resolved.schema_name)
+            conn = duckdb.connect(str(db_path), read_only=True)
+            try:
+                cur = conn.execute(
+                    f'SELECT * FROM "{selected.schema_name}"."{selected.name}" LIMIT {clamped_limit}'
+                )
+                col_names = [d[0] for d in (cur.description or [])]
+                raw_rows = cur.fetchall()
+            finally:
+                conn.close()
+
+            rows = [
+                {col_names[i]: _serialize_cell(val) for i, val in enumerate(r)}
+                for r in raw_rows
+            ]
+            return DataSourcePreviewResponse(
+                source_id=source_id,
+                table_name=f"{selected.schema_name}.{selected.name}",
+                columns=selected.columns,
+                rows=rows,
+            )
+
+        if resolved.source_type == "postgres" and resolved.pg_dsn:
+            tables = _profile_postgres_tables(resolved.pg_dsn, resolved.schema_name)
+            if not tables:
+                raise FileNotFoundError(
+                    f"No tables found in schema '{resolved.schema_name}' for PostgreSQL source '{source_id}'."
+                )
+            selected = self._select_preview_table(tables, table_name, resolved.schema_name)
+            with psycopg.connect(
+                resolved.pg_dsn,
+                connect_timeout=5,
+                options="-c default_transaction_read_only=on",
+            ) as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        f'SELECT * FROM "{selected.schema_name}"."{selected.name}" LIMIT %s',
+                        (clamped_limit,),
+                    )
+                    col_names = [d.name for d in (cur.description or [])]
+                    raw_rows = cur.fetchall()
+            rows = [
+                {col_names[i]: _serialize_cell(val) for i, val in enumerate(r)}
+                for r in raw_rows
+            ]
+            return DataSourcePreviewResponse(
+                source_id=source_id,
+                table_name=f"{selected.schema_name}.{selected.name}",
+                columns=selected.columns,
+                rows=rows,
+            )
+
+        raise FileNotFoundError(f"Unsupported or unconfigured data source '{source_id}'.")
+
+    @staticmethod
+    def _select_preview_table(
+        tables: list[DataSourceTableInfo],
+        requested: Optional[str],
+        default_schema: str,
+    ) -> DataSourceTableInfo:
+        if requested and requested.strip():
+            req_clean = requested.strip().lower()
+            for t in tables:
+                full = f"{t.schema_name}.{t.name}".lower()
+                if req_clean in {t.name.lower(), full}:
+                    return t
+            raise FileNotFoundError(
+                f"Table '{requested}' not found in schema '{default_schema}'."
+            )
+        # Prefer fact_orders on built-in DWH if present
+        for t in tables:
+            if t.name == "fact_orders":
+                return t
+        return tables[0]
