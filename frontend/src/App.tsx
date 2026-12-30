@@ -21,6 +21,7 @@ import { AuditLogView } from './components/AuditLogView';
 import { BenchmarkView } from './components/BenchmarkView';
 import { BillingView } from './components/BillingView';
 import { GuideView } from './components/GuideView';
+import { SettingsView } from './components/SettingsView';
 import { clearAuthSession } from './lib/studioApi';
 
 interface RouteState {
@@ -62,6 +63,9 @@ function parseLocation(): RouteState {
     if (rawView === 'billing') return { page: 'app', view: 'billing' };
     if (rawView === 'guide' || rawView === 'tutorial') {
       return { page: 'app', view: 'guide' };
+    }
+    if (rawView === 'settings') {
+      return { page: 'app', view: 'settings' };
     }
     return { page: 'app', view: 'ask' };
   }
@@ -112,6 +116,18 @@ export const App: React.FC = () => {
   const [activeModelName, setActiveModelName] = useState<string>('nusantara_commerce');
   const [selectedBoardId, setSelectedBoardId] = useState<string | null>(null);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [visitedTabs, setVisitedTabs] = useState<Set<NavTab>>(
+    () => new Set([route.view])
+  );
+
+  useEffect(() => {
+    setVisitedTabs((prev) => {
+      if (prev.has(route.view)) return prev;
+      const next = new Set(prev);
+      next.add(route.view);
+      return next;
+    });
+  }, [route.view]);
 
   const navigate = useCallback((targetPath: string) => {
     const normalized = targetPath.startsWith('/') ? targetPath : `/${targetPath}`;
@@ -284,66 +300,104 @@ export const App: React.FC = () => {
       />
 
       <main className="flex-1 min-w-0 flex flex-col">
-        {route.view === 'ask' && (
-          <QueryWorkspace
-            externalQuestion={queuedQuestion}
-            onExternalQuestionConsumed={handleExternalQuestionConsumed}
-            onCardPinned={() => void loadPinnedCount()}
-            onNavigateDashboard={() => handleSelectTab('dashboard')}
-            parserMode={parserMode}
-            models={models}
-            activeModelName={activeModelName}
-            onSelectModel={setActiveModelName}
-          />
+        {visitedTabs.has('ask') && (
+          <div className={route.view === 'ask' ? 'flex-1 flex flex-col min-w-0' : 'hidden'}>
+            <QueryWorkspace
+              externalQuestion={queuedQuestion}
+              onExternalQuestionConsumed={handleExternalQuestionConsumed}
+              onCardPinned={() => void loadPinnedCount()}
+              onNavigateDashboard={() => handleSelectTab('dashboard')}
+              parserMode={parserMode}
+              models={models}
+              activeModelName={activeModelName}
+              onSelectModel={setActiveModelName}
+            />
+          </div>
         )}
 
-        {route.view === 'dashboard' && (
-          <PinnedDashboardView
-            onCardsChanged={setPinnedCount}
-            onAskQuestion={handleAskQuestion}
-            models={models}
-            activeModelName={activeModelName}
-            initialBoardId={selectedBoardId}
-          />
+        {visitedTabs.has('dashboard') && (
+          <div className={route.view === 'dashboard' ? 'flex-1 flex flex-col min-w-0' : 'hidden'}>
+            <PinnedDashboardView
+              onCardsChanged={setPinnedCount}
+              onAskQuestion={handleAskQuestion}
+              models={models}
+              activeModelName={activeModelName}
+              initialBoardId={selectedBoardId}
+            />
+          </div>
         )}
 
-        {route.view === 'metrics' && (
-          <MetricCatalogView
-            onAskMetric={handleAskQuestion}
-            models={models}
-            activeModelName={activeModelName}
-            onSelectModel={setActiveModelName}
-          />
+        {visitedTabs.has('metrics') && (
+          <div className={route.view === 'metrics' ? 'flex-1 flex flex-col min-w-0' : 'hidden'}>
+            <MetricCatalogView
+              onAskMetric={handleAskQuestion}
+              models={models}
+              activeModelName={activeModelName}
+              onSelectModel={setActiveModelName}
+            />
+          </div>
         )}
 
-        {route.view === 'sources' && (
-          <DataSourcesView
-            activeModelName={activeModelName}
-            onSelectModelAndQuery={(modelName, starterQ) => {
-              setActiveModelName(modelName);
-              if (starterQ) setQueuedQuestion(starterQ);
-              handleSelectTab('ask');
-            }}
-            onModelsChanged={() => void loadModels()}
-            onOpenGeneratedBoard={(boardId) => {
-              setSelectedBoardId(boardId);
-              void loadPinnedCount();
-              navigate('/app?view=dashboard');
-            }}
-          />
+        {visitedTabs.has('sources') && (
+          <div className={route.view === 'sources' ? 'flex-1 flex flex-col min-w-0' : 'hidden'}>
+            <DataSourcesView
+              activeModelName={activeModelName}
+              onSelectModelAndQuery={(modelName, starterQ) => {
+                setActiveModelName(modelName);
+                if (starterQ) setQueuedQuestion(starterQ);
+                handleSelectTab('ask');
+              }}
+              onModelsChanged={() => void loadModels()}
+              onOpenGeneratedBoard={(boardId) => {
+                setSelectedBoardId(boardId);
+                void loadPinnedCount();
+                navigate('/app?view=dashboard');
+              }}
+            />
+          </div>
         )}
 
-        {route.view === 'audit' && <AuditLogView />}
+        {visitedTabs.has('audit') && (
+          <div className={route.view === 'audit' ? 'flex-1 flex flex-col min-w-0' : 'hidden'}>
+            <AuditLogView />
+          </div>
+        )}
 
-        {route.view === 'benchmark' && <BenchmarkView />}
+        {visitedTabs.has('benchmark') && (
+          <div className={route.view === 'benchmark' ? 'flex-1 flex flex-col min-w-0' : 'hidden'}>
+            <BenchmarkView />
+          </div>
+        )}
 
-        {route.view === 'billing' && <BillingView />}
+        {visitedTabs.has('billing') && (
+          <div className={route.view === 'billing' ? 'flex-1 flex flex-col min-w-0' : 'hidden'}>
+            <BillingView />
+          </div>
+        )}
 
-        {route.view === 'guide' && (
-          <GuideView
-            onSelectTab={handleSelectTab}
-            onAskQuestion={handleAskQuestion}
-          />
+        {visitedTabs.has('guide') && (
+          <div className={route.view === 'guide' ? 'flex-1 flex flex-col min-w-0' : 'hidden'}>
+            <GuideView
+              onSelectTab={handleSelectTab}
+              onAskQuestion={handleAskQuestion}
+            />
+          </div>
+        )}
+
+        {visitedTabs.has('settings') && (
+          <div className={route.view === 'settings' ? 'flex-1 flex flex-col min-w-0' : 'hidden'}>
+            <SettingsView
+              currentUser={currentUser}
+              onUpdateUser={setCurrentUser}
+              onSignOut={handleSignOut}
+              parserMode={parserMode}
+              onParserModeChange={setParserMode}
+              models={models}
+              activeModelName={activeModelName}
+              onSelectModel={setActiveModelName}
+              onNavigateTab={(tab) => handleSelectTab(tab)}
+            />
+          </div>
         )}
       </main>
     </div>

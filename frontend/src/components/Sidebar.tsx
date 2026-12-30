@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   Compass,
   CreditCard,
+  Settings,
 } from 'lucide-react';
 import type { HealthResponse, ParserMode } from '../lib/api';
 import { AegisticLogo } from './AegisticLogo';
@@ -26,7 +27,8 @@ export type NavTab =
   | 'audit'
   | 'benchmark'
   | 'billing'
-  | 'guide';
+  | 'guide'
+  | 'settings';
 
 interface SidebarUser {
   name: string;
@@ -64,8 +66,16 @@ const NAV_ITEMS: {
   { id: 'sources', label: 'Data & Studio', icon: Database },
   { id: 'audit', label: 'Audit Log', icon: ShieldCheck },
   { id: 'benchmark', label: 'Evaluation Benchmark', icon: BarChart3 },
-  { id: 'billing', label: 'Billing & Plan', icon: CreditCard },
+];
+
+const FOOTER_NAV_ITEMS: {
+  id: NavTab;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+}[] = [
   { id: 'guide', label: 'Getting Started', icon: Compass },
+  { id: 'billing', label: 'Billing & Plan', icon: CreditCard },
+  { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -120,7 +130,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <>
       <div>
         {/* Clickable Brand Header -> Returns to / */}
-        <div className="px-4 h-[58px] border-b border-white/[0.08] flex items-center justify-between gap-2">
+        <div className="px-4 h-[60px] border-b border-white/[0.08] flex items-center justify-between gap-2">
           <AegisticLogo
             onClick={onNavigateHome}
             showSubtitle
@@ -213,8 +223,44 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </nav>
       </div>
 
-      {/* Bottom Stack: User Profile + Engine Info */}
+      {/* Bottom Stack: Getting Started & Billing + User Profile + Engine Info */}
       <div>
+        <nav
+          className="px-2.5 py-2 border-t border-white/[0.08] space-y-0.5"
+          aria-label="Help and Billing"
+        >
+          {FOOTER_NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleNavClick(item.id)}
+                aria-current={isActive ? 'page' : undefined}
+                className={`relative w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-left transition-colors duration-150 focus:outline-none ${
+                  isActive
+                    ? 'bg-[#1A1B1F] text-[#F7F8F8]'
+                    : 'bg-transparent text-[#8A8F98] hover:bg-[#141518] hover:text-[#F7F8F8]'
+                }`}
+              >
+                <Icon
+                  className={`w-[15px] h-[15px] shrink-0 ${
+                    isActive ? 'text-[#5E6AD2]' : 'text-[#5F646D]'
+                  }`}
+                />
+                <span
+                  className={`text-[13px] truncate ${
+                    isActive ? 'font-medium text-[#F7F8F8]' : 'font-normal'
+                  }`}
+                >
+                  {item.label}
+                </span>
+              </button>
+            );
+          })}
+        </nav>
+
         {currentUser && (
           <div className="px-3.5 py-3 border-t border-white/[0.08] flex items-center justify-between gap-2.5">
             <div className="flex items-center gap-2.5 min-w-0">

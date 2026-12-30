@@ -57,7 +57,7 @@ export const AuditTrailDrawer: React.FC<AuditTrailDrawerProps> = ({
   const drawerInner = (
     <div className="w-[min(420px,92vw)] xl:w-[420px] h-full bg-[#0F1012] flex flex-col overflow-hidden">
       {/* Header */}
-      <div className="px-5 h-[58px] border-b border-white/[0.08] flex items-center justify-between bg-[#0F1012] shrink-0">
+      <div className="px-5 h-[60px] border-b border-white/[0.08] flex items-center justify-between bg-[#0F1012] shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
           <span
             className={`w-7 h-7 rounded-md border flex items-center justify-center shrink-0 ${

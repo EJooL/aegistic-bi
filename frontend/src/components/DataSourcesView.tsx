@@ -488,7 +488,7 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
   return (
     <div className="flex-1 min-w-0 min-h-screen bg-[#08090A] text-[#F7F8F8] flex flex-col">
       {/* Header */}
-      <header className="sticky top-[56px] lg:top-0 z-10 bg-[#08090A]/95 backdrop-blur-md border-b border-white/[0.08] px-5 sm:px-8 h-[68px] flex items-center justify-between gap-4">
+      <header className="sticky top-[56px] lg:top-0 z-10 bg-[#08090A]/95 backdrop-blur-md border-b border-white/[0.08] px-5 sm:px-8 h-[60px] flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
           <h1 className="font-display text-[19px] font-semibold tracking-[-0.02em] text-[#F7F8F8] leading-tight shrink-0">
             Data &amp; Semantic Studio

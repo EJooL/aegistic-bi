@@ -225,7 +225,7 @@ export const BillingView: React.FC = () => {
   return (
     <div className="flex-1 min-w-0 min-h-screen bg-[#08090A] text-[#F7F8F8] flex flex-col">
       {/* Header */}
-      <header className="sticky top-[56px] lg:top-0 z-10 bg-[#08090A]/95 backdrop-blur-md border-b border-white/[0.08] px-5 sm:px-8 h-[68px] flex items-center justify-between gap-4">
+      <header className="sticky top-[56px] lg:top-0 z-10 bg-[#08090A]/95 backdrop-blur-md border-b border-white/[0.08] px-5 sm:px-8 h-[60px] flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-8 h-8 rounded-md bg-[#141518] border border-white/[0.08] flex items-center justify-center shrink-0">
             <CreditCard className="w-4 h-4 text-[#4EA7FC]" />
