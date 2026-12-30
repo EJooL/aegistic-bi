@@ -2,17 +2,20 @@
 
 from __future__ import annotations
 
+import csv
+import io
 import json
 import re
 import sqlite3
 import tempfile
 import uuid
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
 import duckdb
+import openpyxl
 import psycopg
 import yaml
 
@@ -462,6 +465,63 @@ class DataSourceStore:
             duckdb_path=Path(row["duckdb_path"]),
         )
 
+    def _convert_xlsx_to_csv(self, file_bytes: bytes, dest_csv: Path) -> None:
+        """Read the first worksheet of an .xlsx workbook and write a clean UTF-8 CSV."""
+        try:
+            wb = openpyxl.load_workbook(
+                io.BytesIO(file_bytes), read_only=True, data_only=True
+            )
+        except Exception as exc:
+            raise ValueError(f"Invalid Excel (.xlsx) workbook: {exc}") from exc
+
+        try:
+            ws = wb.active or (wb.worksheets[0] if wb.worksheets else None)
+            if ws is None:
+                raise ValueError("Uploaded Excel workbook contains no worksheets.")
+
+            header: Optional[list[str]] = None
+            data_rows = 0
+
+            def _cell_to_str(val: Any) -> str:
+                if val is None:
+                    return ""
+                if isinstance(val, datetime):
+                    if val.hour == 0 and val.minute == 0 and val.second == 0:
+                        return val.date().isoformat()
+                    return val.isoformat()
+                if isinstance(val, date):
+                    return val.isoformat()
+                return str(val)
+
+            with dest_csv.open("w", encoding="utf-8", newline="") as fh:
+                writer = csv.writer(fh)
+                for raw_row in ws.iter_rows(values_only=True):
+                    if raw_row is None or all(
+                        c is None or str(c).strip() == "" for c in raw_row
+                    ):
+                        continue
+                    if header is None:
+                        seen: dict[str, int] = {}
+                        cleaned_header: list[str] = []
+                        for idx, cell in enumerate(raw_row):
+                            base = str(cell).strip() if cell is not None and str(cell).strip() else f"col_{idx + 1}"
+                            count = seen.get(base.lower(), 0)
+                            seen[base.lower()] = count + 1
+                            cleaned_header.append(f"{base}_{count + 1}" if count > 0 else base)
+                        header = cleaned_header
+                        writer.writerow(header)
+                    else:
+                        padded = list(raw_row[: len(header)])
+                        if len(padded) < len(header):
+                            padded.extend([None] * (len(header) - len(padded)))
+                        writer.writerow([_cell_to_str(c) for c in padded])
+                        data_rows += 1
+
+            if header is None or data_rows == 0:
+                raise ValueError("Uploaded Excel workbook contains no data rows.")
+        finally:
+            wb.close()
+
     def upload_tabular_file(
         self,
         file_bytes: bytes,
@@ -470,22 +530,33 @@ class DataSourceStore:
         table_name: Optional[str] = None,
     ) -> tuple[DataSourceItem, Path]:
         ext = Path(filename).suffix.lower()
-        if ext not in {".csv", ".parquet"}:
-            raise ValueError("Only .csv and .parquet files are supported.")
+        if ext not in {".csv", ".parquet", ".xlsx"}:
+            raise ValueError("Only .csv, .parquet, and .xlsx files are supported.")
         if not file_bytes:
             raise ValueError("Uploaded file is empty.")
         if len(file_bytes) > MAX_UPLOAD_BYTES:
             raise ValueError("File exceeds 50 MB MVP upload limit.")
 
         stem = Path(filename).stem
-        clean_table = sanitize_identifier(table_name or stem, fallback="uploaded_data")
+        clean_table = sanitize_identifier(table_name or stem, fallback="uploaded_table")
         clean_name = (source_name or _humanize_label(stem) or "Uploaded Dataset").strip()
         source_id = f"src_{uuid.uuid4().hex[:10]}"
         db_file = self.settings.sources_dir / f"{source_id}.duckdb"
 
-        with tempfile.NamedTemporaryFile(suffix=ext, delete=False) as tmp:
-            tmp.write(file_bytes)
-            tmp_path = Path(tmp.name)
+        if ext == ".xlsx":
+            with tempfile.NamedTemporaryFile(suffix=".csv", delete=False) as tmp:
+                tmp_path = Path(tmp.name)
+            try:
+                self._convert_xlsx_to_csv(file_bytes, tmp_path)
+            except Exception:
+                tmp_path.unlink(missing_ok=True)
+                raise
+            ingest_ext = ".csv"
+        else:
+            with tempfile.NamedTemporaryFile(suffix=ext, delete=False) as tmp:
+                tmp.write(file_bytes)
+                tmp_path = Path(tmp.name)
+            ingest_ext = ext
 
         try:
             conn = duckdb.connect(str(db_file))
@@ -493,7 +564,7 @@ class DataSourceStore:
                 conn.execute("CREATE SCHEMA IF NOT EXISTS gold;")
                 reader_sql = (
                     "read_csv_auto(?, header=true)"
-                    if ext == ".csv"
+                    if ingest_ext == ".csv"
                     else "read_parquet(?)"
                 )
                 conn.execute(

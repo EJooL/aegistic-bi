@@ -183,6 +183,11 @@ _GENERAL_SALES_CLARIFICATION_RE = re.compile(
     re.IGNORECASE,
 )
 
+_DIAGNOSTIC_WHY_RE = re.compile(
+    r"\b(why|mengapa|kenapa|sebab|penyebab|drop|dropped|decline|declined|decrease|decreased|fall|fell|spike|spiked|surge|surged|turun|menurun|penurunan|naik|meningkat|kenaikan|change|changed|berubah|perubahan|fluktuasi|anomali|anomaly)\b",
+    re.IGNORECASE,
+)
+
 
 def _sales_clarification_suggestions(
     context_dim: Optional[str] = None,
@@ -948,6 +953,23 @@ def _parse_generic_deterministic(question: str, model: SemanticModel) -> ParseRe
         allowed_set &= set(model.get_metric(mk).allowed_dimensions)
     matched_dims = [d for d in matched_dims if d in allowed_set]
 
+    # Smart Diagnostic ("why / drop / decline / change") auto-grouping when no dimension was named
+    if not matched_dims and _DIAGNOSTIC_WHY_RE.search(question):
+        diag_time = next(
+            (d for d in model.dimensions if d.type == "time" and d.key in allowed_set),
+            None,
+        )
+        if diag_time is not None:
+            matched_dims = [diag_time.key]
+            time_grain = "month"
+        else:
+            diag_cat = next(
+                (d for d in model.dimensions if d.type == "categorical" and d.key in allowed_set),
+                None,
+            )
+            if diag_cat is not None:
+                matched_dims = [diag_cat.key]
+
     sort_specs, limit = _extract_sort_and_limit(question, matched_metrics, matched_dims)
     if not sort_specs and matched_dims:
         first_dim_obj = model.get_dimension(matched_dims[0])
@@ -1384,6 +1406,11 @@ def parse_deterministic(
     for d in cat_dims:
         if d not in dimensions:
             dimensions.append(d)
+
+    # Smart Diagnostic ("why / drop / decline / turun / naik / change") auto-grouping
+    if not dimensions and _DIAGNOSTIC_WHY_RE.search(question):
+        dimensions = ["order_date"]
+        time_grain = "month"
 
     # If user explicitly asked for e.g. "Q3 vs Q2" (quarters comparison) + category, keep both
     sort_specs, limit = _extract_sort_and_limit(question, metrics, dimensions)

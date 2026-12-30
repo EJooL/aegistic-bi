@@ -43,6 +43,9 @@ class Settings:
     auth_secret: str = "aegistic-local-dev-secret-v1"
     google_client_id: Optional[str] = None
     database_url: Optional[str] = None
+    midtrans_server_key: Optional[str] = None
+    midtrans_client_key: Optional[str] = None
+    midtrans_is_production: bool = False
 
     @property
     def dwh_path(self) -> Path:
@@ -83,6 +86,10 @@ class Settings:
     @property
     def audit_db_path(self) -> Path:
         return self.data_dir / "audit_logs.sqlite3"
+
+    @property
+    def billing_db_path(self) -> Path:
+        return self.data_dir / "billing.sqlite3"
 
 
 def load_settings() -> Settings:
@@ -126,6 +133,10 @@ def load_settings() -> Settings:
         or "aegistic-local-dev-secret-v1",
         google_client_id=os.getenv("GOOGLE_CLIENT_ID", "").strip() or None,
         database_url=(os.getenv("DATABASE_URL") or "").strip() or None,
+        midtrans_server_key=(os.getenv("MIDTRANS_SERVER_KEY") or "").strip() or None,
+        midtrans_client_key=(os.getenv("MIDTRANS_CLIENT_KEY") or "").strip() or None,
+        midtrans_is_production=(os.getenv("MIDTRANS_IS_PRODUCTION") or "").strip().lower()
+        in {"true", "1", "yes"},
     )
 
 

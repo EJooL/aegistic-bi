@@ -20,6 +20,7 @@ import {
   Check,
   SlidersHorizontal,
   RotateCcw,
+  Printer,
 } from 'lucide-react';
 import {
   fetchDashboards,
@@ -165,26 +166,77 @@ export const PinnedDashboardView: React.FC<PinnedDashboardViewProps> = ({
     };
   }, [openCustomizeCardId]);
 
+  const syncTimersRef = useRef<Record<string, number>>({});
+
+  useEffect(() => {
+    const timers = syncTimersRef.current;
+    return () => {
+      Object.values(timers).forEach((t) => window.clearTimeout(t));
+    };
+  }, []);
+
+  const mergeServerCustomizations = useCallback((loadedCards: DashboardCard[]) => {
+    const localPrefs = loadChartPrefs();
+    let changed = false;
+    const merged: Record<string, ChartCustomization> = { ...localPrefs };
+    for (const card of loadedCards) {
+      if (card.customization && Object.keys(card.customization).length > 0) {
+        merged[card.id] = {
+          ...(localPrefs[card.id] ?? {}),
+          ...card.customization,
+        };
+        changed = true;
+      }
+    }
+    if (changed) {
+      saveChartPrefs(merged);
+      setChartPrefs(merged);
+    }
+  }, []);
+
   const updateCardPref = useCallback(
     (cardId: string, patch: Partial<ChartCustomization>) => {
+      let nextCardPref: ChartCustomization = {};
       setChartPrefs((prev) => {
+        nextCardPref = { ...(prev[cardId] ?? {}), ...patch };
         const next: Record<string, ChartCustomization> = {
           ...prev,
-          [cardId]: { ...(prev[cardId] ?? {}), ...patch },
+          [cardId]: nextCardPref,
         };
         saveChartPrefs(next);
         return next;
       });
+
+      const existingTimer = syncTimersRef.current[cardId];
+      if (existingTimer) {
+        window.clearTimeout(existingTimer);
+      }
+      syncTimersRef.current[cardId] = window.setTimeout(() => {
+        delete syncTimersRef.current[cardId];
+        void updateDashboardCardLayout(cardId, {
+          customization: nextCardPref,
+        }).catch(() => {
+          // Local customization remains saved if backend sync is unavailable
+        });
+      }, 400);
     },
     []
   );
 
   const resetCardPref = useCallback((cardId: string) => {
+    const existingTimer = syncTimersRef.current[cardId];
+    if (existingTimer) {
+      window.clearTimeout(existingTimer);
+      delete syncTimersRef.current[cardId];
+    }
     setChartPrefs((prev) => {
       const next = { ...prev };
       delete next[cardId];
       saveChartPrefs(next);
       return next;
+    });
+    void updateDashboardCardLayout(cardId, { customization: {} }).catch(() => {
+      // Ignore non-fatal sync error on reset
     });
   }, []);
 
@@ -322,6 +374,7 @@ export const PinnedDashboardView: React.FC<PinnedDashboardViewProps> = ({
         ]);
         setBoards(boardsRes.boards);
         setCards(cardsRes.cards);
+        mergeServerCustomizations(cardsRes.cards);
         onCardsChanged(allCardsRes.cards.length);
       } catch (err) {
         setError(
@@ -333,7 +386,7 @@ export const PinnedDashboardView: React.FC<PinnedDashboardViewProps> = ({
         setLoading(false);
       }
     },
-    [onCardsChanged]
+    [onCardsChanged, mergeServerCustomizations]
   );
 
   useEffect(() => {
@@ -594,7 +647,7 @@ export const PinnedDashboardView: React.FC<PinnedDashboardViewProps> = ({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="no-print flex flex-wrap items-center gap-2 shrink-0">
           {/* Auto-Generate Complete Dashboard Control */}
           <div className="inline-flex items-center gap-1.5">
             <select
@@ -695,6 +748,16 @@ export const PinnedDashboardView: React.FC<PinnedDashboardViewProps> = ({
 
               <button
                 type="button"
+                onClick={() => window.print()}
+                title="Export dashboard as an executive PDF report"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#141518] hover:bg-[#1A1B1F] border border-white/[0.08] text-[12.5px] font-medium text-[#F7F8F8] transition-colors"
+              >
+                <Printer className="w-3.5 h-3.5 text-[#8A8F98]" />
+                <span className="hidden md:inline">Export PDF</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={() => void handleRefreshAll()}
                 disabled={refreshingAll || loading || generatingDashboard}
                 title="Refresh all dashboard cards"
@@ -723,7 +786,7 @@ export const PinnedDashboardView: React.FC<PinnedDashboardViewProps> = ({
 
       <div className="flex-1 px-5 sm:px-8 py-6 max-w-[1400px] w-full mx-auto space-y-5">
         {/* Named Dashboards Tab Strip (Single Clean Horizontal Row) */}
-        <div className="flex items-center justify-between gap-3 border-b border-white/[0.08] pb-3">
+        <div className="no-print flex items-center justify-between gap-3 border-b border-white/[0.08] pb-3">
           <div className="flex items-center gap-1.5 overflow-x-auto min-w-0 flex-1 pb-0.5">
             {boards.map((board) => {
               const isActive = board.id === activeBoardId;
@@ -858,7 +921,7 @@ export const PinnedDashboardView: React.FC<PinnedDashboardViewProps> = ({
 
         {/* Global Cross-Filter Bar (Re-compiles all cards through 5-Gate Engine) */}
         {cards.length > 0 && (
-          <div className="bg-[#0F1012] border border-white/[0.08] rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="no-print bg-[#0F1012] border border-white/[0.08] rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2.5">
               <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#8A8F98]">
                 <Filter className="w-3.5 h-3.5 text-[#4EA7FC]" />
@@ -1191,7 +1254,7 @@ export const PinnedDashboardView: React.FC<PinnedDashboardViewProps> = ({
                         </div>
 
                         {/* Customize Studio Trigger + Layout & Actions */}
-                        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                        <div className="no-print flex flex-wrap items-center gap-1.5 shrink-0">
                           {canSwitchChart && (
                             <button
                               type="button"
@@ -1394,7 +1457,7 @@ export const PinnedDashboardView: React.FC<PinnedDashboardViewProps> = ({
 
         return (
           <div
-            className="fixed inset-0 z-50 bg-black/82 flex items-center justify-center p-4 sm:p-8"
+            className="no-print fixed inset-0 z-50 bg-black/82 flex items-center justify-center p-4 sm:p-8"
             onClick={() => setOpenCustomizeCardId(null)}
             role="presentation"
           >

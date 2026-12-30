@@ -162,3 +162,43 @@
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.24);
 }
+
+/* Executive PDF Export (@media print) */
+@media print {
+  @page {
+    size: landscape;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background-color: #08090A !important;
+    color: #F7F8F8 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  aside,
+  nav,
+  .no-print {
+    display: none !important;
+  }
+
+  header {
+    position: static !important;
+    backdrop-filter: none !important;
+  }
+
+  main,
+  .max-w-\[1400px\],
+  .max-w-\[1360px\] {
+    max-width: 100% !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  article {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+}

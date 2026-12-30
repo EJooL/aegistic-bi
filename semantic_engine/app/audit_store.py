@@ -70,7 +70,7 @@ class AuditLogStore:
                     seq INTEGER,
                     timestamp TEXT NOT NULL,
                     user_email TEXT NOT NULL,
-                    workspace TEXT NOT NULL,
+                    workspace TEXT NOT NULL DEFAULT 'default',
                     model_name TEXT NOT NULL DEFAULT 'nusantara_commerce',
                     question TEXT NOT NULL,
                     status TEXT NOT NULL,
@@ -81,6 +81,19 @@ class AuditLogStore:
                 )
                 """
             )
+            if self._use_pg:
+                conn.execute(
+                    f"ALTER TABLE {self._table} ADD COLUMN IF NOT EXISTS workspace TEXT NOT NULL DEFAULT 'default'"
+                )
+            else:
+                cols = {
+                    r["name"]
+                    for r in conn.execute(f"PRAGMA table_info({self._table})").fetchall()
+                }
+                if "workspace" not in cols:
+                    conn.execute(
+                        f"ALTER TABLE {self._table} ADD COLUMN workspace TEXT NOT NULL DEFAULT 'default'"
+                    )
             conn.execute(
                 f"CREATE INDEX IF NOT EXISTS {idx_prefix}_timestamp ON {self._table} (timestamp DESC)"
             )
@@ -155,6 +168,7 @@ class AuditLogStore:
         limit: int = 100,
         status: Optional[str] = None,
         search: Optional[str] = None,
+        workspace: Optional[str] = None,
     ) -> tuple[list[AuditLogEntry], int]:
         clamped_limit = max(1, min(int(limit), 500))
         where_parts: list[str] = []
@@ -162,6 +176,9 @@ class AuditLogStore:
         ph = self._ph
         like_op = "ILIKE" if self._use_pg else "LIKE"
 
+        if workspace and workspace.strip():
+            where_parts.append(f"workspace = {ph}")
+            params.append(workspace.strip())
         if status and status.lower() != "all":
             where_parts.append(f"status = {ph}")
             params.append(status.strip())

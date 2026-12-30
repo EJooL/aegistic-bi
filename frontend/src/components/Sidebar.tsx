@@ -12,6 +12,8 @@ import {
   LogOut,
   Building2,
   ShieldCheck,
+  Compass,
+  CreditCard,
 } from 'lucide-react';
 import type { HealthResponse, ParserMode } from '../lib/api';
 import { AegisticLogo } from './AegisticLogo';
@@ -22,7 +24,9 @@ export type NavTab =
   | 'metrics'
   | 'sources'
   | 'audit'
-  | 'benchmark';
+  | 'benchmark'
+  | 'billing'
+  | 'guide';
 
 interface SidebarUser {
   name: string;
@@ -60,6 +64,8 @@ const NAV_ITEMS: {
   { id: 'sources', label: 'Data & Studio', icon: Database },
   { id: 'audit', label: 'Audit Log', icon: ShieldCheck },
   { id: 'benchmark', label: 'Evaluation Benchmark', icon: BarChart3 },
+  { id: 'billing', label: 'Billing & Plan', icon: CreditCard },
+  { id: 'guide', label: 'Getting Started', icon: Compass },
 ];
 
 export const Sidebar: React.FC<SidebarProps> = ({

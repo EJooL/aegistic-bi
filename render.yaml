@@ -17,5 +17,11 @@ services:
         sync: false
       - key: DATABASE_URL
         sync: false
+      - key: MIDTRANS_SERVER_KEY
+        sync: false
+      - key: MIDTRANS_CLIENT_KEY
+        sync: false
+      - key: MIDTRANS_IS_PRODUCTION
+        value: "false"
       - key: AEGISTIC_CORS_ORIGINS
         sync: false

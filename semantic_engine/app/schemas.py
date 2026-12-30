@@ -207,6 +207,7 @@ class DashboardCard(BaseModel):
     dashboard_id: str = "default"
     col_span: int = 1
     position: int = 0
+    customization: Optional[dict[str, Any]] = None
     created_at: str
     refreshed_at: str
     response: QueryResponse
@@ -257,6 +258,12 @@ class UpdateCardLayoutRequest(BaseModel):
     col_span: Optional[int] = Field(default=None, ge=1, le=2)
     position: Optional[int] = Field(default=None, ge=0)
     dashboard_id: Optional[str] = None
+    customization: Optional[dict[str, Any]] = None
+
+
+class SharedDashboardResponse(BaseModel):
+    board: DashboardBoard
+    cards: list[DashboardCard] = Field(default_factory=list)
 
 
 class DashboardFilterDimension(BaseModel):
@@ -419,6 +426,8 @@ class AuthUser(BaseModel):
     workspace: str
     role: Literal["admin", "analyst", "viewer"] = "analyst"
     rls_region: Optional[str] = None
+    plan: str = "free"
+    plan_expires_at: Optional[str] = None
     created_at: str
 
 
@@ -485,3 +494,57 @@ class AuditLogEntry(BaseModel):
 class AuditLogListResponse(BaseModel):
     logs: list[AuditLogEntry] = Field(default_factory=list)
     total: int = 0
+
+
+# ----------------------------------------------------------------------------
+# 9. Tahap 2 — Midtrans Snap Billing & Plan Tiering
+# ----------------------------------------------------------------------------
+class PaymentRecord(BaseModel):
+    order_id: str
+    user_email: str
+    workspace: str
+    plan: str
+    amount_idr: int
+    status: str
+    snap_token: Optional[str] = None
+    redirect_url: Optional[str] = None
+    created_at: str
+    updated_at: str
+
+
+class BillingStatusResponse(BaseModel):
+    plan: str = "free"
+    plan_expires_at: Optional[str] = None
+    midtrans_enabled: bool = False
+    midtrans_client_key: Optional[str] = None
+    is_production: bool = False
+    pro_price_idr: int = 149000
+    payments: list[PaymentRecord] = Field(default_factory=list)
+
+
+class BillingCheckoutRequest(BaseModel):
+    plan: Literal["pro"] = "pro"
+
+
+class BillingCheckoutResponse(BaseModel):
+    order_id: str
+    snap_token: str
+    redirect_url: Optional[str] = None
+    client_key: Optional[str] = None
+    is_production: bool = False
+    amount_idr: int = 149000
+
+
+class BillingVerifyResponse(BaseModel):
+    order_id: str
+    status: str
+    plan: str
+    plan_expires_at: Optional[str] = None
+    upgraded: bool = False
+
+
+class BillingWebhookResponse(BaseModel):
+    received: bool = True
+    order_id: str
+    status: str
+    upgraded: bool = False

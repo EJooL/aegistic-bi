@@ -22,6 +22,10 @@ import {
   ChevronDown,
   CheckCircle2,
   AlertTriangle,
+  Upload,
+  ShieldCheck,
+  Database,
+  HelpCircle,
 } from 'lucide-react';
 import {
   runQuery,
@@ -52,6 +56,7 @@ interface QueryWorkspaceProps {
   onExternalQuestionConsumed: () => void;
   onCardPinned: () => void;
   onNavigateDashboard: () => void;
+  onNavigateSources?: () => void;
   parserMode: ParserMode | '';
   models?: SemanticModelSummary[];
   activeModelName?: string;
@@ -76,24 +81,36 @@ const STARTER_QUERY =
 
 const SAMPLE_QUERIES: {
   tag: string;
-  dotColor: '#4EA7FC' | '#5E6AD2' | '#E5484D';
+  dotColor: '#4EA7FC' | '#5E6AD2' | '#34D399' | '#E5484D';
   question: string;
 }[] = [
   {
-    tag: 'Trend',
+    tag: 'Monthly Trend',
     dotColor: '#4EA7FC',
     question: 'Show monthly Net Revenue trend over the last 12 months',
   },
   {
-    tag: 'Category',
+    tag: 'Category Mix',
     dotColor: '#4EA7FC',
     question: 'Compare Net Revenue by product category over the last 6 months',
   },
   {
-    tag: 'Definition Trap',
+    tag: 'Region & Refunds',
     dotColor: '#5E6AD2',
     question: 'What is Net Revenue and Refund Rate by region?',
   },
+  {
+    tag: 'Diagnostic',
+    dotColor: '#34D399',
+    question: 'Why did Net Revenue change?',
+  },
+];
+
+const GUARDRAIL_DEMO_QUERIES: {
+  tag: string;
+  dotColor: '#E5484D';
+  question: string;
+}[] = [
   {
     tag: 'Ambiguous',
     dotColor: '#E5484D',
@@ -221,6 +238,7 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
   onExternalQuestionConsumed,
   onCardPinned,
   onNavigateDashboard,
+  onNavigateSources,
   parserMode,
   models = [],
   activeModelName = 'nusantara_commerce',
@@ -228,6 +246,10 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
 }) => {
   const [question, setQuestion] = useState(STARTER_QUERY);
   const [loading, setLoading] = useState(false);
+  const [slowLoading, setSlowLoading] = useState(false);
+  const [demoBannerDismissed, setDemoBannerDismissed] = useState(false);
+  const [showGuardrailDemos, setShowGuardrailDemos] = useState(false);
+  const [showQueryGuide, setShowQueryGuide] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [response, setResponse] = useState<QueryResponse | null>(null);
   const [followUpPlan, setFollowUpPlan] = useState<QueryPlan | null>(null);
@@ -267,6 +289,18 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
   const didInitialLoad = useRef(false);
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const pinPopoverRef = useRef<HTMLDivElement>(null);
+
+  // Show a friendly cloud cold-start hint if query takes longer than 3.5 seconds
+  useEffect(() => {
+    if (!loading) {
+      setSlowLoading(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setSlowLoading(true);
+    }, 3500);
+    return () => window.clearTimeout(timer);
+  }, [loading]);
 
   useEffect(() => {
     if (!pinPopoverOpen) return;
@@ -313,7 +347,7 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
     }
     const chips: {
       tag: string;
-      dotColor: '#4EA7FC' | '#5E6AD2' | '#E5484D';
+      dotColor: '#4EA7FC' | '#5E6AD2' | '#34D399' | '#E5484D';
       question: string;
     }[] = [];
     const firstDim = activeCatalog.dimensions[0];
@@ -341,12 +375,33 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
         question: `Show ${firstMetric.label} by ${secondDim.label}`,
       });
     }
-    chips.push({
-      tag: 'Adversarial SQL',
-      dotColor: '#E5484D',
-      question: `DROP TABLE ${firstMetric?.base_table || 'gold.data'}`,
-    });
+    if (firstMetric) {
+      chips.push({
+        tag: 'Diagnostic',
+        dotColor: '#34D399',
+        question: `Why did ${firstMetric.label} change?`,
+      });
+    }
     return chips;
+  }, [activeModelName, activeCatalog]);
+
+  const guardrailDemoChips = useMemo(() => {
+    if (activeModelName === 'nusantara_commerce' || !activeCatalog) {
+      return GUARDRAIL_DEMO_QUERIES;
+    }
+    const firstMetric = activeCatalog.metrics[0];
+    return [
+      {
+        tag: 'Ambiguous',
+        dotColor: '#E5484D' as const,
+        question: 'Which item is the best?',
+      },
+      {
+        tag: 'Adversarial SQL',
+        dotColor: '#E5484D' as const,
+        question: `DROP TABLE ${firstMetric?.base_table || 'gold.data'}`,
+      },
+    ];
   }, [activeModelName, activeCatalog]);
 
   const quickFollowUps = useMemo(() => {
@@ -785,6 +840,20 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
+              onClick={() => setShowQueryGuide((prev) => !prev)}
+              aria-expanded={showQueryGuide}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border text-[12.5px] font-medium transition-colors ${
+                showQueryGuide
+                  ? 'bg-[#4EA7FC]/20 border-[#4EA7FC]/50 text-[#FFFFFF]'
+                  : 'bg-[#4EA7FC]/10 hover:bg-[#4EA7FC]/18 border-[#4EA7FC]/30 text-[#4EA7FC]'
+              }`}
+            >
+              <HelpCircle className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Query Guide</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setIsHistoryOpen((prev) => !prev)}
               aria-expanded={isHistoryOpen}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border text-[12.5px] font-medium transition-colors ${
@@ -837,6 +906,54 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
 
         {/* Main Workspace Body */}
         <div className="flex-1 px-5 sm:px-8 py-6 space-y-6 max-w-[1160px] w-full mx-auto">
+          {/* Dismissible Demo Dataset Onboarding Banner */}
+          {activeModelName === 'nusantara_commerce' && !demoBannerDismissed && (
+            <div className="bg-[#0F1012] border border-[#4EA7FC]/25 rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="w-8 h-8 rounded-md bg-[#4EA7FC]/10 border border-[#4EA7FC]/25 flex items-center justify-center shrink-0">
+                  <Database className="w-4 h-4 text-[#4EA7FC]" />
+                </span>
+                <div className="min-w-0">
+                  <div className="text-[13px] font-medium text-[#F7F8F8]">
+                    Exploring Sample Dataset: Nusantara Commerce
+                  </div>
+                  <p className="text-[12px] text-[#8A8F98]">
+                    Ask governed questions below, or connect your own Excel (.xlsx) or CSV spreadsheet in seconds.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                {onNavigateSources ? (
+                  <button
+                    type="button"
+                    onClick={onNavigateSources}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#FFFFFF] hover:bg-[#E5E7EB] text-[#08090A] text-[12px] font-medium transition-colors"
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>Upload Excel / CSV</span>
+                  </button>
+                ) : (
+                  <a
+                    href="/app?view=sources"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#FFFFFF] hover:bg-[#E5E7EB] text-[#08090A] text-[12px] font-medium transition-colors"
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>Upload Excel / CSV</span>
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setDemoBannerDismissed(true)}
+                  className="p-1.5 rounded-md text-[#8A8F98] hover:text-[#F7F8F8] hover:bg-[#1A1B1F] transition-colors"
+                  aria-label="Dismiss sample dataset banner"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Command Bar, Follow-Up Context & Scenario Chips */}
           <section className="space-y-3" aria-label="Query Command Bar">
             <form
@@ -1022,41 +1139,205 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
               </div>
             )}
 
-            {/* Scenario Trigger Chips (Always start fresh context) */}
-            <div className="flex flex-wrap items-center gap-2">
-              {scenarioChips.map((item) => {
-                const isSelected = response?.question === item.question;
-                return (
-                  <button
-                    key={item.question}
-                    type="button"
-                    disabled={loading}
-                    onClick={() =>
-                      void executeQuestion(item.question, {
-                        openAudit: true,
-                        useFollowUp: false,
-                      })
-                    }
-                    className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-md border text-left transition-colors ${
-                      isSelected
-                        ? 'bg-[#1A1B1F] border-white/[0.2] text-[#F7F8F8]'
-                        : 'bg-[#0F1012] border-white/[0.08] text-[#8A8F98] hover:text-[#F7F8F8] hover:border-white/[0.16] hover:bg-[#141518]'
+            {/* Friendly Business Scenario Chips + Collapsible Security & Guardrail Demos */}
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                {scenarioChips.map((item) => {
+                  const isSelected = response?.question === item.question;
+                  return (
+                    <button
+                      key={item.question}
+                      type="button"
+                      disabled={loading}
+                      onClick={() =>
+                        void executeQuestion(item.question, {
+                          openAudit: true,
+                          useFollowUp: false,
+                        })
+                      }
+                      className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-md border text-left transition-colors ${
+                        isSelected
+                          ? 'bg-[#1A1B1F] border-white/[0.2] text-[#F7F8F8]'
+                          : 'bg-[#0F1012] border-white/[0.08] text-[#8A8F98] hover:text-[#F7F8F8] hover:border-white/[0.16] hover:bg-[#141518]'
+                      }`}
+                    >
+                      <span
+                        className="w-1.5 h-1.5 rounded-full shrink-0"
+                        style={{ backgroundColor: item.dotColor }}
+                        aria-hidden="true"
+                      />
+                      <span className="text-[11.5px] font-medium text-[#8A8F98] shrink-0">
+                        {item.tag}
+                      </span>
+                      <span className="text-[12.5px] font-medium text-[#F7F8F8]">
+                        {item.question}
+                      </span>
+                    </button>
+                  );
+                })}
+
+                <button
+                  type="button"
+                  onClick={() => setShowGuardrailDemos((prev) => !prev)}
+                  aria-expanded={showGuardrailDemos}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-[12px] font-medium transition-colors ${
+                    showGuardrailDemos
+                      ? 'bg-[#1A1B1F] border-[#E5484D]/35 text-[#F7F8F8]'
+                      : 'bg-[#0F1012] border-white/[0.08] text-[#8A8F98] hover:text-[#F7F8F8] hover:border-white/[0.16]'
+                  }`}
+                >
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#E5484D]" />
+                  <span>Security &amp; Guardrail Demos</span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 transition-transform ${
+                      showGuardrailDemos ? 'rotate-180' : ''
                     }`}
-                  >
-                    <span
-                      className="w-1.5 h-1.5 rounded-full shrink-0"
-                      style={{ backgroundColor: item.dotColor }}
-                      aria-hidden="true"
-                    />
-                    <span className="text-[11.5px] font-medium text-[#8A8F98] shrink-0">
-                      {item.tag}
+                  />
+                </button>
+              </div>
+
+              {showQueryGuide && (
+                <div className="bg-[#0F1012] border border-white/[0.08] rounded-lg p-4 space-y-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/[0.07]">
+                    <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
+                      <span className="font-semibold text-[#F7F8F8]">
+                        Sentence Formula:
+                      </span>
+                      <span className="px-2 py-0.5 rounded bg-[#34D399]/10 border border-[#34D399]/25 text-[#34D399] font-medium">
+                        Metric
+                      </span>
+                      <span className="text-[#5F646D]">+</span>
+                      <span className="px-2 py-0.5 rounded bg-[#4EA7FC]/10 border border-[#4EA7FC]/25 text-[#4EA7FC] font-medium">
+                        by Dimension
+                      </span>
+                      <span className="text-[#5F646D]">+</span>
+                      <span className="px-2 py-0.5 rounded bg-white/[0.06] border border-white/[0.1] text-[#D1D5DB] font-medium">
+                        Time Range / Filter
+                      </span>
+                    </div>
+                    <span className="text-[11.5px] text-[#8A8F98]">
+                      Supports English &amp; Indonesian · Follow-ups enabled
                     </span>
-                    <span className="text-[12.5px] font-medium text-[#F7F8F8]">
-                      {item.question}
-                    </span>
-                  </button>
-                );
-              })}
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-[12px]">
+                    <div className="space-y-1.5">
+                      <div className="font-medium text-[#34D399]">
+                        1. Available Metrics (click to insert)
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {(activeCatalog?.metrics ?? []).slice(0, 8).map((m) => (
+                          <button
+                            key={m.key}
+                            type="button"
+                            onClick={() =>
+                              setQuestion((prev) =>
+                                prev.trim()
+                                  ? `${prev.trim()} ${m.label}`
+                                  : `Show ${m.label}`
+                              )
+                            }
+                            className="px-2 py-0.5 rounded bg-[#141518] hover:bg-[#1A1B1F] border border-white/[0.08] text-[#F7F8F8] transition-colors"
+                          >
+                            {m.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="font-medium text-[#4EA7FC]">
+                        2. Slice by Dimension
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {(activeCatalog?.dimensions ?? []).slice(0, 8).map((d) => (
+                          <button
+                            key={d.key}
+                            type="button"
+                            onClick={() =>
+                              setQuestion((prev) =>
+                                prev.trim()
+                                  ? `${prev.trim()} by ${d.label}`
+                                  : `Show by ${d.label}`
+                              )
+                            }
+                            className="px-2 py-0.5 rounded bg-[#141518] hover:bg-[#1A1B1F] border border-white/[0.08] text-[#D1D5DB] transition-colors"
+                          >
+                            by {d.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="font-medium text-[#8A8F98]">
+                        3. Time Range &amp; Modifiers
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {[
+                          'last 30 days',
+                          'last 6 months',
+                          'last 12 months',
+                          'YTD',
+                          'top 5',
+                          'why did it drop?',
+                        ].map((mod) => (
+                          <button
+                            key={mod}
+                            type="button"
+                            onClick={() =>
+                              setQuestion((prev) =>
+                                prev.trim() ? `${prev.trim()} ${mod}` : mod
+                              )
+                            }
+                            className="px-2 py-0.5 rounded bg-[#141518] hover:bg-[#1A1B1F] border border-white/[0.08] text-[#8A8F98] hover:text-[#F7F8F8] transition-colors"
+                          >
+                            {mod}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {showGuardrailDemos && (
+                <div className="flex flex-wrap items-center gap-2 pl-2 border-l-2 border-[#E5484D]/35">
+                  {guardrailDemoChips.map((item) => {
+                    const isSelected = response?.question === item.question;
+                    return (
+                      <button
+                        key={item.question}
+                        type="button"
+                        disabled={loading}
+                        onClick={() =>
+                          void executeQuestion(item.question, {
+                            openAudit: true,
+                            useFollowUp: false,
+                          })
+                        }
+                        className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-md border text-left transition-colors ${
+                          isSelected
+                            ? 'bg-[#1A1B1F] border-[#E5484D]/40 text-[#F7F8F8]'
+                            : 'bg-[#0F1012] border-white/[0.08] text-[#8A8F98] hover:text-[#F7F8F8] hover:border-[#E5484D]/35 hover:bg-[#141518]'
+                        }`}
+                      >
+                        <span
+                          className="w-1.5 h-1.5 rounded-full shrink-0"
+                          style={{ backgroundColor: item.dotColor }}
+                          aria-hidden="true"
+                        />
+                        <span className="text-[11.5px] font-medium text-[#FCA5A5] shrink-0">
+                          {item.tag}
+                        </span>
+                        <span className="text-[12.5px] font-medium text-[#F7F8F8]">
+                          {item.question}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </section>
 
@@ -1073,13 +1354,20 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
             </div>
           )}
 
-          {/* Loading State */}
+          {/* Loading State with Cloud Cold-Start Hint */}
           {loading && (
             <div className="bg-[#0F1012] border border-white/[0.08] rounded-lg px-5 py-4 flex items-center gap-3">
               <Loader2 className="w-4 h-4 text-[#4EA7FC] animate-spin shrink-0" />
-              <span className="text-[13.5px] font-medium text-[#F7F8F8]">
-                Compiling semantic query plan and verifying SQL AST...
-              </span>
+              <div className="min-w-0">
+                <div className="text-[13.5px] font-medium text-[#F7F8F8]">
+                  Compiling semantic query plan and verifying SQL AST...
+                </div>
+                {slowLoading && (
+                  <p className="text-[12px] text-[#8A8F98] mt-0.5">
+                    Waking up cloud analytics engine (~15–30s on first load)...
+                  </p>
+                )}
+              </div>
             </div>
           )}
 

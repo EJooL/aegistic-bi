@@ -19,6 +19,8 @@ import { MetricCatalogView } from './components/MetricCatalogView';
 import { DataSourcesView } from './components/DataSourcesView';
 import { AuditLogView } from './components/AuditLogView';
 import { BenchmarkView } from './components/BenchmarkView';
+import { BillingView } from './components/BillingView';
+import { GuideView } from './components/GuideView';
 import { clearAuthSession } from './lib/studioApi';
 
 interface RouteState {
@@ -57,6 +59,10 @@ function parseLocation(): RouteState {
     }
     if (rawView === 'audit') return { page: 'app', view: 'audit' };
     if (rawView === 'benchmark') return { page: 'app', view: 'benchmark' };
+    if (rawView === 'billing') return { page: 'app', view: 'billing' };
+    if (rawView === 'guide' || rawView === 'tutorial') {
+      return { page: 'app', view: 'guide' };
+    }
     return { page: 'app', view: 'ask' };
   }
   return { page: 'landing', view: 'ask' };
@@ -69,6 +75,7 @@ export interface AuthUser {
   workspace: string;
   role?: string;
   rls_region?: string | null;
+  plan?: string;
 }
 
 function loadStoredUser(): AuthUser | null {
@@ -166,12 +173,12 @@ export const App: React.FC = () => {
   }, [activeModelName]);
 
   useEffect(() => {
-    if (route.page === 'app') {
+    if (route.page === 'app' && currentUser) {
       void loadHealth();
       void loadPinnedCount();
       void loadModels();
     }
-  }, [route.page, loadHealth, loadPinnedCount, loadModels]);
+  }, [route.page, currentUser, loadHealth, loadPinnedCount, loadModels]);
 
   const handleSelectTab = useCallback(
     (tab: NavTab) => {
@@ -227,6 +234,18 @@ export const App: React.FC = () => {
       <LandingPage
         onNavigate={navigate}
         onLaunchQuestion={handleAskQuestion}
+      />
+    );
+  }
+
+  if (route.page === 'app' && !currentUser) {
+    return (
+      <AuthPage
+        initialMode="login"
+        onNavigate={navigate}
+        onAuthenticated={(user) => {
+          setCurrentUser(user);
+        }}
       />
     );
   }
@@ -317,6 +336,15 @@ export const App: React.FC = () => {
         {route.view === 'audit' && <AuditLogView />}
 
         {route.view === 'benchmark' && <BenchmarkView />}
+
+        {route.view === 'billing' && <BillingView />}
+
+        {route.view === 'guide' && (
+          <GuideView
+            onSelectTab={handleSelectTab}
+            onAskQuestion={handleAskQuestion}
+          />
+        )}
       </main>
     </div>
   );

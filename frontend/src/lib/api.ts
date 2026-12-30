@@ -278,9 +278,22 @@ export interface DashboardCard {
   dashboard_id?: string;
   col_span?: number;
   position?: number;
+  customization?: ChartCustomization | null;
   created_at: string;
   refreshed_at: string;
   response: QueryResponse;
+}
+
+export interface UpdateCardLayoutRequest {
+  col_span?: number;
+  position?: number;
+  dashboard_id?: string;
+  customization?: ChartCustomization | null;
+}
+
+export interface SharedDashboardResponse {
+  board: DashboardBoard;
+  cards: DashboardCard[];
 }
 
 export interface DashboardListResponse {
@@ -540,7 +553,7 @@ export function refreshAllDashboardCards(payload?: {
 
 export function updateDashboardCardLayout(
   cardId: string,
-  payload: { col_span?: number; position?: number; dashboard_id?: string }
+  payload: UpdateCardLayoutRequest
 ): Promise<DashboardCard> {
   return apiFetch<DashboardCard>(
     `/api/v1/dashboards/${encodeURIComponent(cardId)}/layout`,
@@ -549,6 +562,30 @@ export function updateDashboardCardLayout(
       body: JSON.stringify(payload),
     }
   );
+}
+
+export async function fetchSharedDashboard(
+  boardId: string
+): Promise<SharedDashboardResponse> {
+  try {
+    return await apiFetch<SharedDashboardResponse>(
+      `/api/v1/dashboards/shared/${encodeURIComponent(boardId)}`
+    );
+  } catch {
+    const [boardsRes, cardsRes] = await Promise.all([
+      fetchDashboardBoards(),
+      fetchDashboards(boardId),
+    ]);
+    const matched = boardsRes.boards.find((b) => b.id === boardId) ?? {
+      id: boardId,
+      name: 'Shared Executive Dashboard',
+      description: '',
+      is_default: boardId === 'default',
+      card_count: cardsRes.cards.length,
+      created_at: new Date().toISOString(),
+    };
+    return { board: matched, cards: cardsRes.cards };
+  }
 }
 
 export function pinToDashboard(payload: PinRequest): Promise<DashboardCard> {

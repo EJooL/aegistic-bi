@@ -109,15 +109,39 @@ class AuthStore:
                     workspace TEXT NOT NULL DEFAULT 'Nusantara Commerce',
                     role TEXT NOT NULL DEFAULT 'analyst',
                     rls_region TEXT,
+                    plan TEXT NOT NULL DEFAULT 'free',
+                    plan_expires_at TEXT,
                     created_at TEXT NOT NULL
                 )
                 """
             )
-            if not self._use_pg:
+            if self._use_pg:
+                conn.execute(
+                    f"ALTER TABLE {self._table} ADD COLUMN IF NOT EXISTS plan TEXT NOT NULL DEFAULT 'free'"
+                )
+                conn.execute(
+                    f"ALTER TABLE {self._table} ADD COLUMN IF NOT EXISTS plan_expires_at TEXT"
+                )
+            else:
+                cols = {
+                    r["name"]
+                    for r in conn.execute(f"PRAGMA table_info({self._table})").fetchall()
+                }
+                if "plan" not in cols:
+                    conn.execute(
+                        f"ALTER TABLE {self._table} ADD COLUMN plan TEXT NOT NULL DEFAULT 'free'"
+                    )
+                if "plan_expires_at" not in cols:
+                    conn.execute(
+                        f"ALTER TABLE {self._table} ADD COLUMN plan_expires_at TEXT"
+                    )
                 conn.commit()
 
     def _row_to_user(self, row: Any) -> AuthUser:
+        keys = set(row.keys())
         role_val = row["role"] if row["role"] in {"admin", "analyst", "viewer"} else "analyst"
+        plan_val = (row["plan"] if "plan" in keys and row["plan"] else "free")
+        expires_val = row["plan_expires_at"] if "plan_expires_at" in keys else None
         return AuthUser(
             id=row["id"],
             name=row["name"],
@@ -125,6 +149,8 @@ class AuthStore:
             workspace=row["workspace"],
             role=role_val,
             rls_region=row["rls_region"],
+            plan=plan_val,
+            plan_expires_at=expires_val,
             created_at=row["created_at"],
         )
 
@@ -304,6 +330,31 @@ class AuthStore:
             workspace=clean_workspace,
             role="analyst",
             rls_region=None,
+            plan="free",
+            plan_expires_at=None,
             created_at=now,
         )
         return user.model_dump(), self.create_token(user)
+
+    def update_user_plan(
+        self,
+        email: str,
+        plan: str,
+        expires_at: Optional[str],
+    ) -> Optional[AuthUser]:
+        """Update a user's subscription plan tier and expiration timestamp."""
+        normalized_email = email.strip().lower()
+        clean_plan = (plan or "free").strip().lower()
+        ph = self._ph
+        with self._connect() as conn:
+            conn.execute(
+                f"""
+                UPDATE {self._table}
+                SET plan = {ph}, plan_expires_at = {ph}
+                WHERE email = {ph}
+                """,
+                (clean_plan, expires_at, normalized_email),
+            )
+            if not self._use_pg:
+                conn.commit()
+        return self.get_user_by_email(normalized_email)

@@ -539,7 +539,7 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
                   <div className="flex items-center gap-2">
                     <Upload className="w-4 h-4 text-[#4EA7FC]" />
                     <h2 className="font-display text-[15.5px] font-semibold text-[#F7F8F8]">
-                      Upload CSV or Parquet
+                      Upload Excel (.xlsx), CSV, or Parquet
                     </h2>
                   </div>
                   <span className="px-2 py-0.5 bg-[#4EA7FC]/10 border border-[#4EA7FC]/25 rounded-full text-[11px] font-medium text-[#4EA7FC]">
@@ -548,16 +548,16 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
                 </div>
 
                 <p className="text-[13px] text-[#8A8F98] leading-relaxed">
-                  Ingests any `.csv` or `.parquet` file into an isolated DuckDB `gold.*` schema and optionally generates a ready-to-query Semantic Model YAML.
+                  Ingests any `.xlsx`, `.csv`, or `.parquet` file into an isolated DuckDB `gold.*` schema and optionally generates a ready-to-query Semantic Model YAML.
                 </p>
 
                 <div>
                   <label className="block text-[12px] font-medium text-[#8A8F98] mb-1.5">
-                    Dataset File (.csv, .parquet)
+                    Dataset File (.xlsx, .csv, .parquet)
                   </label>
                   <input
                     type="file"
-                    accept=".csv,.parquet"
+                    accept=".csv,.parquet,.xlsx"
                     onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)}
                     className="block w-full text-[13px] text-[#F7F8F8] border border-white/[0.08] rounded-md bg-[#141518] p-2 cursor-pointer"
                   />

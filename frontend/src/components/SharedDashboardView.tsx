@@ -1,8 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { RefreshCw, ArrowUpRight, Loader2, ShieldCheck, Check, Share2 } from 'lucide-react';
+import { RefreshCw, ArrowUpRight, Loader2, ShieldCheck, Check, Share2, Printer } from 'lucide-react';
 import {
-  fetchDashboardBoards,
-  fetchDashboards,
+  fetchSharedDashboard,
   loadChartPrefs,
   formatTimestamp,
   formatValue,
@@ -47,13 +46,9 @@ export const SharedDashboardView: React.FC<SharedDashboardViewProps> = ({
     setLoading(true);
     setError(null);
     try {
-      const [boardsRes, cardsRes] = await Promise.all([
-        fetchDashboardBoards(),
-        fetchDashboards(boardId),
-      ]);
-      const matched = boardsRes.boards.find((b) => b.id === boardId) ?? null;
-      setBoard(matched);
-      setCards(cardsRes.cards);
+      const res = await fetchSharedDashboard(boardId);
+      setBoard(res.board);
+      setCards(res.cards);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Unable to load shared dashboard.'
@@ -121,11 +116,20 @@ export const SharedDashboardView: React.FC<SharedDashboardViewProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="no-print flex items-center gap-2 shrink-0">
             <span className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#34D399]/10 border border-[#34D399]/25 text-[11.5px] font-medium text-[#34D399]">
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>Verified by Aegistic BI</span>
             </span>
+
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#141518] hover:bg-[#1A1B1F] border border-white/[0.08] text-[12.5px] font-medium text-[#F7F8F8] transition-colors"
+            >
+              <Printer className="w-3.5 h-3.5 text-[#8A8F98]" />
+              <span className="hidden sm:inline">Export PDF</span>
+            </button>
 
             <button
               type="button"
@@ -230,7 +234,12 @@ export const SharedDashboardView: React.FC<SharedDashboardViewProps> = ({
             {visualCards.length > 0 && (
               <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                 {visualCards.map((card) => {
-                  const pref = savedPrefs[card.id];
+                  const dbPref =
+                    card.customization &&
+                    Object.keys(card.customization).length > 0
+                      ? card.customization
+                      : undefined;
+                  const pref = dbPref ?? savedPrefs[card.id];
                   const defaultType = card.response.chart_spec?.chart_type ?? 'bar';
                   const activeType =
                     chartOverrides[card.id] ?? pref?.chartType ?? defaultType;
@@ -259,7 +268,7 @@ export const SharedDashboardView: React.FC<SharedDashboardViewProps> = ({
                           </p>
                         </div>
 
-                        <div className="inline-flex flex-wrap items-center p-0.5 rounded-md bg-[#141518] border border-white/[0.08]">
+                        <div className="no-print inline-flex flex-wrap items-center p-0.5 rounded-md bg-[#141518] border border-white/[0.08]">
                           {CHART_MODES.map((m) => (
                             <button
                               key={m.id}
